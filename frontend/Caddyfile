@@ -1,3 +1,5 @@
+import /config/portal-sites/*.caddy
+
 {$APP_DOMAIN} {
 	encode zstd gzip
 
