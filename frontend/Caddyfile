@@ -3,6 +3,21 @@ import /config/portal-sites/*.caddy
 {$APP_DOMAIN} {
 	encode zstd gzip
 
+	@indexHtml path /index.html
+	redir @indexHtml /{?query} 301
+
+	@htmlPage {
+		path_regexp htmlPage ^(/.+)\.html$
+		not path /api/*
+	}
+	redir @htmlPage {re.htmlPage.1}{?query} 301
+
+	@trailingSlash {
+		path_regexp trailingSlash ^(/.+)/$
+		not path /api/*
+	}
+	redir @trailingSlash {re.trailingSlash.1}{?query} 301
+
 	handle /api/* {
 		reverse_proxy backend:5000
 	}
@@ -13,8 +28,15 @@ import /config/portal-sites/*.caddy
 		file_server
 	}
 
-	handle /not-found {
+	@errorPages path /not-found /404
+	handle @errorPages {
 		error 404
+	}
+
+	handle / {
+		root * /srv/main
+		rewrite * /index.html
+		file_server
 	}
 
 	@extensionless path_regexp extensionless ^(.+?)/?$
