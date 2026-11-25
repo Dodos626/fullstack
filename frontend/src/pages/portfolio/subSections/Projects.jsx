@@ -115,7 +115,9 @@ export const Projects = () => {
                         className={`${styles.projectDetailsLink} ${styles.projectActionButton}`}
                         to={`/projects/${project.slug}`}
                     >
-                        More <FaArrowRight aria-hidden="true" />
+                        More
+                        <span className={styles.visuallyHidden}> about {project.projectName}</span>
+                        <FaArrowRight aria-hidden="true" />
                     </Link>
                 </div>
             ),

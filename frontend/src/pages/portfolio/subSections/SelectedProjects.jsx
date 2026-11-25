@@ -22,7 +22,9 @@ export const selectedProjectsSection = () => {
                             </a>
                         )}
                         <Link className={styles.projectDetailsLink} to={`/projects/${slug}`}>
-                            More <FaArrowRight aria-hidden="true" />
+                            More
+                            <span className={styles.visuallyHidden}> about {projectName}</span>
+                            <FaArrowRight aria-hidden="true" />
                         </Link>
                     </div>
                 </div>
