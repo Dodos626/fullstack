@@ -10,12 +10,12 @@ export const Hero = () => {
             <div className={styles.heroCopy}>
                 <div className={styles.eyebrow}>Software Engineer · Heraklion, Greece · Remote</div>
                 <h1 id="hero-title" className={styles.title}>
-                    Theodoros Chalkidis — Software Engineer building reliable products and systems.
+                    Theodoros Chalkidis — Full-Stack Software Engineer
                 </h1>
                 <p className={styles.summary}>
-                    I work across React applications, backend services, distributed systems,
-                    compilers, and graphics programming—with an emphasis on clear architecture and
-                    maintainable software.
+                    I build reliable products and systems, working across React applications,
+                    backend services, distributed systems, compilers, and graphics programming—with
+                    an emphasis on clear architecture and maintainable software.
                 </p>
                 <div className={styles.actions}>
                     <Link className={`${styles.action} ${styles.primaryAction}`} to="/projects">

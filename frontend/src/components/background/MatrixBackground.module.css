@@ -1,4 +1,6 @@
 .matrixContainer {
+    --matrix-speed: 0.2;
+    --matrix-blur: 2px;
     position: fixed;
     z-index: 0;
     inset: 0;
@@ -25,8 +27,249 @@
     line-height: 18px;
     font-weight: 700;
     white-space: nowrap;
-    animation: fall var(--duration) linear var(--delay) infinite;
+    animation: fall calc(var(--duration) / var(--matrix-speed)) linear
+        calc(var(--delay) / var(--matrix-speed)) infinite;
     will-change: transform, opacity;
+}
+
+.matrixColumn:nth-child(1) {
+    --column: 0;
+    --delay: -2s;
+    --duration: 8s;
+}
+
+.matrixColumn:nth-child(2) {
+    --column: 1;
+    --delay: -4.3s;
+    --duration: 9.7s;
+}
+
+.matrixColumn:nth-child(3) {
+    --column: 2;
+    --delay: -6.6s;
+    --duration: 11.4s;
+}
+
+.matrixColumn:nth-child(4) {
+    --column: 3;
+    --delay: -3.9s;
+    --duration: 8.1s;
+}
+
+.matrixColumn:nth-child(5) {
+    --column: 4;
+    --delay: -6.2s;
+    --duration: 9.8s;
+}
+
+.matrixColumn:nth-child(6) {
+    --column: 5;
+    --delay: -3.5s;
+    --duration: 11.5s;
+}
+
+.matrixColumn:nth-child(7) {
+    --column: 6;
+    --delay: -5.8s;
+    --duration: 8.2s;
+}
+
+.matrixColumn:nth-child(8) {
+    --column: 7;
+    --delay: -3.1s;
+    --duration: 9.9s;
+}
+
+.matrixColumn:nth-child(9) {
+    --column: 8;
+    --delay: -5.4s;
+    --duration: 11.6s;
+}
+
+.matrixColumn:nth-child(10) {
+    --column: 9;
+    --delay: -2.7s;
+    --duration: 8.3s;
+}
+
+.matrixColumn:nth-child(11) {
+    --column: 10;
+    --delay: -5s;
+    --duration: 10s;
+}
+
+.matrixColumn:nth-child(12) {
+    --column: 11;
+    --delay: -2.3s;
+    --duration: 11.7s;
+}
+
+.matrixColumn:nth-child(13) {
+    --column: 12;
+    --delay: -4.6s;
+    --duration: 8.4s;
+}
+
+.matrixColumn:nth-child(14) {
+    --column: 13;
+    --delay: -6.9s;
+    --duration: 10.1s;
+}
+
+.matrixColumn:nth-child(15) {
+    --column: 14;
+    --delay: -4.2s;
+    --duration: 11.8s;
+}
+
+.matrixColumn:nth-child(16) {
+    --column: 15;
+    --delay: -6.5s;
+    --duration: 8.5s;
+}
+
+.matrixColumn:nth-child(17) {
+    --column: 16;
+    --delay: -3.8s;
+    --duration: 10.2s;
+}
+
+.matrixColumn:nth-child(18) {
+    --column: 17;
+    --delay: -6.1s;
+    --duration: 11.9s;
+}
+
+.matrixColumn:nth-child(19) {
+    --column: 18;
+    --delay: -3.4s;
+    --duration: 8.6s;
+}
+
+.matrixColumn:nth-child(20) {
+    --column: 19;
+    --delay: -5.7s;
+    --duration: 10.3s;
+}
+
+.matrixColumn:nth-child(21) {
+    --column: 20;
+    --delay: -3s;
+    --duration: 12s;
+}
+
+.matrixColumn:nth-child(22) {
+    --column: 21;
+    --delay: -5.3s;
+    --duration: 8.7s;
+}
+
+.matrixColumn:nth-child(23) {
+    --column: 22;
+    --delay: -2.6s;
+    --duration: 10.4s;
+}
+
+.matrixColumn:nth-child(24) {
+    --column: 23;
+    --delay: -4.9s;
+    --duration: 12.1s;
+}
+
+.matrixColumn:nth-child(25) {
+    --column: 24;
+    --delay: -2.2s;
+    --duration: 8.8s;
+}
+
+.matrixColumn:nth-child(26) {
+    --column: 25;
+    --delay: -4.5s;
+    --duration: 10.5s;
+}
+
+.matrixColumn:nth-child(27) {
+    --column: 26;
+    --delay: -6.8s;
+    --duration: 12.2s;
+}
+
+.matrixColumn:nth-child(28) {
+    --column: 27;
+    --delay: -4.1s;
+    --duration: 8.9s;
+}
+
+.matrixColumn:nth-child(29) {
+    --column: 28;
+    --delay: -6.4s;
+    --duration: 10.6s;
+}
+
+.matrixColumn:nth-child(30) {
+    --column: 29;
+    --delay: -3.7s;
+    --duration: 12.3s;
+}
+
+.matrixColumn:nth-child(31) {
+    --column: 30;
+    --delay: -6s;
+    --duration: 9s;
+}
+
+.matrixColumn:nth-child(32) {
+    --column: 31;
+    --delay: -3.3s;
+    --duration: 10.7s;
+}
+
+.matrixColumn:nth-child(33) {
+    --column: 32;
+    --delay: -5.6s;
+    --duration: 12.4s;
+}
+
+.matrixColumn:nth-child(34) {
+    --column: 33;
+    --delay: -2.9s;
+    --duration: 9.1s;
+}
+
+.matrixColumn:nth-child(35) {
+    --column: 34;
+    --delay: -5.2s;
+    --duration: 10.8s;
+}
+
+.matrixColumn:nth-child(36) {
+    --column: 35;
+    --delay: -2.5s;
+    --duration: 12.5s;
+}
+
+.matrixColumn:nth-child(37) {
+    --column: 36;
+    --delay: -4.8s;
+    --duration: 9.2s;
+}
+
+.matrixColumn:nth-child(38) {
+    --column: 37;
+    --delay: -2.1s;
+    --duration: 10.9s;
+}
+
+.matrixColumn:nth-child(39) {
+    --column: 38;
+    --delay: -4.4s;
+    --duration: 12.6s;
+}
+
+.matrixColumn:nth-child(40) {
+    --column: 39;
+    --delay: -6.7s;
+    --duration: 9.3s;
 }
 
 .matrixPaused .matrixColumn {
@@ -98,7 +341,7 @@
 
 @media (max-width: 480px) {
     .matrixColumn {
-        font-size: 11px;
+        font-size: 12px;
         line-height: 14px;
     }
 }

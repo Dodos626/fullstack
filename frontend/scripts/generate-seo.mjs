@@ -7,7 +7,8 @@ const distDir = path.join(rootDir, 'dist');
 const serverDir = path.join(rootDir, 'dist-server');
 const template = await readFile(path.join(distDir, 'index.html'), 'utf8');
 const serverEntry = await import(pathToFileURL(path.join(serverDir, 'entry-server.js')).href);
-const { publicSeoRoutes, render } = serverEntry;
+const { absoluteUrl, publicSeoRoutes, render } = serverEntry;
+const siteUrl = absoluteUrl('/');
 
 const escapeAttribute = (value) =>
     String(value)
@@ -19,10 +20,7 @@ const escapeAttribute = (value) =>
 const safeJson = (value) => JSON.stringify(value).replaceAll('<', '\\u003c');
 
 const metadataMarkup = (route) => {
-    const canonicalUrl = new URL(
-        route.path,
-        publicSeoRoutes[0].structuredData['@graph'][1].url
-    ).toString();
+    const canonicalUrl = new URL(route.path, siteUrl).toString();
     const imageUrl = new URL(route.image || '/social-preview.png', canonicalUrl).toString();
     const imageAlt = route.imageAlt || 'Theodoros Chalkidis — Software Engineer';
     const robots =
@@ -32,6 +30,8 @@ const metadataMarkup = (route) => {
         `<meta name="description" content="${escapeAttribute(route.description)}" />`,
         `<meta name="robots" content="${escapeAttribute(robots)}" />`,
         `<link rel="canonical" href="${escapeAttribute(canonicalUrl)}" />`,
+        `<link rel="alternate" hreflang="en" href="${escapeAttribute(canonicalUrl)}" />`,
+        `<link rel="alternate" hreflang="x-default" href="${escapeAttribute(canonicalUrl)}" />`,
         `<meta property="og:site_name" content="Theodoros Chalkidis" />`,
         `<meta property="og:locale" content="en_US" />`,
         `<meta property="og:title" content="${escapeAttribute(route.title)}" />`,
@@ -78,14 +78,10 @@ const indexedRoutes = publicSeoRoutes.filter((route) => route.index);
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${indexedRoutes
-    .map((route) => {
-        const siteUrl = publicSeoRoutes[0].structuredData['@graph'][1].url;
-        return `    <url><loc>${new URL(route.path, siteUrl).toString()}</loc></url>`;
-    })
+    .map((route) => `    <url><loc>${new URL(route.path, siteUrl).toString()}</loc></url>`)
     .join('\n')}
 </urlset>
 `;
-const siteUrl = publicSeoRoutes[0].structuredData['@graph'][1].url;
 const robots = `User-agent: *
 Allow: /
 Disallow: /login

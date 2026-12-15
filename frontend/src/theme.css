@@ -23,8 +23,9 @@
     --nav-pill: var(--palette-color-c-80);
     --nav-divider: color-mix(in hsl, var(--nav-text) 24%, transparent);
     --nav-button-bg: color-mix(in hsl, var(--nav-text) 8%, transparent);
-    --button-accent: var(--palette-color-c);
-    --button-surface: var(--palette-color-c);
+    /* Darker than --palette-color-c to meet WCAG AA contrast with light text. */
+    --button-accent: #a8442a;
+    --button-surface: #a8442a;
     --button-text: var(--letters-over-bg-opossite);
     --button-accent-soft: color-mix(in hsl, var(--button-accent) 18%, var(--surface-strong));
     --button-accent-text: var(--letters-over-bg-opossite);

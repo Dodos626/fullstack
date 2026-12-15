@@ -18,6 +18,16 @@
     align-items: start;
 }
 
+.ratioWideLeft {
+    --split-left: 0.6fr;
+    --split-right: 0.4fr;
+}
+
+.ratioWideRight {
+    --split-left: 0.4fr;
+    --split-right: 0.6fr;
+}
+
 .column {
     display: flex;
     flex-direction: column;

@@ -24,11 +24,20 @@ const toRatio = (ratio) => {
     };
 };
 
+const ratioClassNames = {
+    '0.6fr/0.4fr': styles.ratioWideLeft,
+    '0.4fr/0.6fr': styles.ratioWideRight,
+    '0.5fr/0.5fr': null,
+    '1fr/1fr': null,
+};
+
 export const SplitContainers = ({ sections = [] }) => {
     return (
         <div className={styles.splitContainers}>
             {sections.map((section, index) => {
                 const { left, right } = toRatio(section.ratio);
+                const ratioKey = `${left}/${right}`;
+                const hasRatioClass = ratioKey in ratioClassNames;
                 const isRightSticky = section.stickySide !== 'left';
                 const showTitle = Boolean(section.title);
                 const mobileOrderClass =
@@ -45,13 +54,18 @@ export const SplitContainers = ({ sections = [] }) => {
                             </h2>
                         )}
                         <section
-                            className={[styles.splitRow, mobileOrderClass]
+                            className={[
+                                styles.splitRow,
+                                ratioClassNames[ratioKey],
+                                mobileOrderClass,
+                            ]
                                 .filter(Boolean)
                                 .join(' ')}
-                            style={{
-                                '--split-left': left,
-                                '--split-right': right,
-                            }}
+                            style={
+                                hasRatioClass
+                                    ? undefined
+                                    : { '--split-left': left, '--split-right': right }
+                            }
                         >
                             <div
                                 className={[

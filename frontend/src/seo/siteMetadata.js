@@ -2,9 +2,9 @@ import { projects } from '../data/portfolio';
 import { buildUrl, getPublicUrl } from '../config/apps';
 
 const SITE_NAME = 'Theodoros Chalkidis';
-const DEFAULT_TITLE = 'Theodoros Chalkidis — Full-Stack & Distributed Systems Engineer';
+const DEFAULT_TITLE = 'Theodoros Chalkidis — Full-Stack Software Engineer';
 const DEFAULT_DESCRIPTION =
-    'Portfolio of Theodoros Chalkidis, a software engineer building full-stack products, distributed systems, compilers, developer tooling, and graphics applications.';
+    'Theodoros Chalkidis, a full-stack software engineer in Greece building web products, distributed systems, and developer tools.';
 const DEFAULT_IMAGE_PATH = '/social-preview.png';
 const DEFAULT_ROBOTS = 'index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1';
 const NO_INDEX_ROBOTS = 'noindex,follow,noarchive';
@@ -17,8 +17,9 @@ const person = {
     '@id': `${absoluteUrl('/')}#person`,
     name: 'Theodoros Chalkidis',
     url: absoluteUrl('/'),
+    image: absoluteImageUrl(),
     jobTitle: 'Software Engineer',
-    email: 'mailto:chlktheo@gmail.com',
+    email: 'chlktheo@gmail.com',
     address: {
         '@type': 'PostalAddress',
         addressLocality: 'Heraklion',
@@ -85,10 +86,11 @@ const projectItemList = {
     })),
 };
 
+const SITE_LAST_MODIFIED = new Date().toISOString();
+
 const homeStructuredData = {
     '@context': 'https://schema.org',
     '@graph': [
-        person,
         website,
         {
             '@type': 'ProfilePage',
@@ -97,7 +99,8 @@ const homeStructuredData = {
             name: DEFAULT_TITLE,
             description: DEFAULT_DESCRIPTION,
             inLanguage: 'en',
-            mainEntity: { '@id': person['@id'] },
+            dateModified: SITE_LAST_MODIFIED,
+            mainEntity: person,
             isPartOf: { '@id': website['@id'] },
         },
     ],
@@ -140,9 +143,9 @@ const getProjectStructuredData = (project) => ({
 });
 
 const projectsDescription =
-    'Explore software engineering projects by Theodoros Chalkidis across full-stack development, distributed systems, real-time applications, compilers, databases, and graphics.';
+    'Software projects by Theodoros Chalkidis across full-stack development, distributed systems, compilers, databases, and graphics.';
 const appsDescription =
-    'Explore standalone web applications by Theodoros Chalkidis, including a real-time multiplayer Steam game recommendation and voting experience.';
+    'Web apps by Theodoros Chalkidis, including a real-time multiplayer Steam game recommendation and voting experience.';
 
 const publicSeoRoutes = [
     {
@@ -156,17 +159,19 @@ const publicSeoRoutes = [
         path: '/about',
         title: 'About Theodoros Chalkidis — Software Engineer',
         description:
-            'Learn about Theodoros Chalkidis, a software engineer in Heraklion focused on product engineering, full-stack architecture, distributed systems, and technical ownership.',
+            'Software engineer in Heraklion focused on product engineering, full-stack architecture, distributed systems, and technical ownership.',
         structuredData: {
             '@context': 'https://schema.org',
             '@graph': [
-                person,
                 website,
                 {
                     '@type': 'ProfilePage',
+                    '@id': `${absoluteUrl('/about')}#profile`,
                     url: absoluteUrl('/about'),
                     name: 'About Theodoros Chalkidis',
-                    mainEntity: { '@id': person['@id'] },
+                    inLanguage: 'en',
+                    dateModified: SITE_LAST_MODIFIED,
+                    mainEntity: person,
                     isPartOf: { '@id': website['@id'] },
                 },
                 breadcrumbStructuredData([

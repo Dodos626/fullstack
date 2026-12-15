@@ -11,7 +11,7 @@ function App({ RouterComponent = Router, routerProps = {} }) {
             <ScrollToTop />
             <AuthProvider>
                 <DayModeProvider>
-                    <MatrixBackground speed={0.2} blur={2} />
+                    <MatrixBackground />
                     <div className="app-content">
                         <AppRoutes />
                     </div>
