@@ -1,6 +1,17 @@
 import { useState } from 'react';
 import { Sheet } from '../components/Sheet';
-import { Button, Chip, ErrorBox, Field, Input, Select, Textarea, useToast } from '../components/ui';
+import {
+    Button,
+    Chip,
+    ErrorBox,
+    Field,
+    Input,
+    Segmented,
+    Select,
+    Textarea,
+    useToast,
+} from '../components/ui';
+import formStyles from './RecordGameSheet.module.css';
 import { PlayerSearch } from './PlayerSearch';
 import { api } from '../api/client';
 import { useI18n } from '../i18n/I18nContext';
@@ -13,6 +24,7 @@ const TournamentFormBody = ({
     open,
     leaderboard,
     tournament,
+    structure,
     placePlayers: givenPlayers,
     onClose,
     onSaved,
@@ -22,6 +34,14 @@ const TournamentFormBody = ({
     const toast = useToast();
     const clubPlayers = useApi(givenPlayers ? null : '/scoreboard/players');
     const kinds = getGame(leaderboard?.gameType)?.tournamentKinds || [];
+    const defaultsFor = (kindId) => {
+        const kind = kinds.find((entry) => entry.id === kindId) || kinds[0];
+        return {
+            structure: kind?.structure || 'manual',
+            scoring: kind?.scoring || 'mtr',
+            roundMinutes: kind?.roundMinutes ?? '',
+        };
+    };
     const [form, setForm] = useState(() =>
         tournament
             ? {
@@ -29,14 +49,30 @@ const TournamentFormBody = ({
                   kind: tournament.kind,
                   notes: tournament.notes || '',
                   players: [],
+                  structure: structure?.structure || 'manual',
+                  scoring: structure?.scoring || 'mtr',
+                  rounds: structure?.rounds ?? '',
+                  cut: structure?.cut ?? '',
+                  roundMinutes: structure?.roundMinutes ?? '',
               }
             : {
                   name: `${leaderboard.name} · ${formatDate(new Date())}`,
                   kind: kinds[0]?.id || '',
                   notes: '',
                   players: [],
+                  rounds: '',
+                  cut: '',
+                  ...defaultsFor(kinds[0]?.id),
               }
     );
+    const paired = Boolean(structure && Object.keys(structure.pairings || {}).length);
+    const numberOrNull = (value) => (value === '' || value === null ? null : Number(value));
+    const config = {
+        structure: form.structure,
+        scoring: form.scoring,
+        rounds: numberOrNull(form.rounds),
+        cut: numberOrNull(form.cut),
+    };
 
     const { busy, error, run } = useSubmit(async () => {
         const saved = tournament
@@ -44,6 +80,10 @@ const TournamentFormBody = ({
                   name: form.name,
                   kind: form.kind,
                   notes: form.notes,
+                  ...(paired ? { scoring: config.scoring } : config),
+                  rounds: config.rounds,
+                  cut: config.cut,
+                  defaultRoundMinutes: numberOrNull(form.roundMinutes),
               })
             : await api.post('/scoreboard/tournaments', {
                   leaderboardId: leaderboard.id,
@@ -51,6 +91,8 @@ const TournamentFormBody = ({
                   kind: form.kind,
                   notes: form.notes,
                   playerIds: form.players.map((player) => player.id),
+                  ...config,
+                  roundMinutes: numberOrNull(form.roundMinutes),
               });
         toast(t('common.save'));
         onSaved?.(saved);
@@ -105,7 +147,13 @@ const TournamentFormBody = ({
                 <Field label={t('tournament.kind')}>
                     <Select
                         value={form.kind}
-                        onChange={(event) => setForm({ ...form, kind: event.target.value })}
+                        onChange={(event) =>
+                            setForm({
+                                ...form,
+                                kind: event.target.value,
+                                ...(tournament ? {} : defaultsFor(event.target.value)),
+                            })
+                        }
                     >
                         {kinds.map((kind) => (
                             <option key={kind.id} value={kind.id}>
@@ -114,6 +162,97 @@ const TournamentFormBody = ({
                         ))}
                     </Select>
                 </Field>
+                <Field label={t('structure.format')} hint={t(`structure.hint.${form.structure}`)}>
+                    <Segmented
+                        value={form.structure}
+                        onChange={(value) =>
+                            !paired &&
+                            setForm({
+                                ...form,
+                                structure: value,
+                                scoring:
+                                    value === 'pods'
+                                        ? form.scoring === 'placement'
+                                            ? 'placement'
+                                            : 'cedh'
+                                        : leaderboard.gameType === 'fab'
+                                          ? 'fab'
+                                          : 'mtr',
+                            })
+                        }
+                        options={['swiss', 'pods', 'manual'].map((value) => ({
+                            value,
+                            label: t(`structure.kind.${value}`),
+                        }))}
+                    />
+                </Field>
+                {form.structure !== 'manual' && (
+                    <>
+                        <Field label={t('structure.scoring')}>
+                            <Select
+                                value={form.scoring}
+                                onChange={(event) =>
+                                    setForm({ ...form, scoring: event.target.value })
+                                }
+                            >
+                                {(form.structure === 'pods'
+                                    ? ['cedh', 'placement']
+                                    : ['mtr', 'fab']
+                                ).map((value) => (
+                                    <option key={value} value={value}>
+                                        {t(`structure.scoringName.${value}`)}
+                                    </option>
+                                ))}
+                            </Select>
+                        </Field>
+                        <div className={formStyles.threeCol}>
+                            <Field label={t('structure.rounds')}>
+                                <Input
+                                    type="number"
+                                    inputMode="numeric"
+                                    min={1}
+                                    max={15}
+                                    value={form.rounds}
+                                    placeholder={t('structure.auto')}
+                                    onChange={(event) =>
+                                        setForm({ ...form, rounds: event.target.value })
+                                    }
+                                />
+                            </Field>
+                            <Field label={t('structure.cut')}>
+                                <Select
+                                    value={form.cut}
+                                    onChange={(event) =>
+                                        setForm({ ...form, cut: event.target.value })
+                                    }
+                                >
+                                    <option value="">{t('structure.auto')}</option>
+                                    <option value="0">{t('structure.noCut')}</option>
+                                    {(form.structure === 'pods' ? [4, 16] : [2, 4, 8]).map(
+                                        (size) => (
+                                            <option key={size} value={size}>
+                                                {t('structure.topN', { n: size })}
+                                            </option>
+                                        )
+                                    )}
+                                </Select>
+                            </Field>
+                            <Field label={t('structure.minutes')}>
+                                <Input
+                                    type="number"
+                                    inputMode="numeric"
+                                    min={0}
+                                    max={600}
+                                    value={form.roundMinutes}
+                                    onChange={(event) =>
+                                        setForm({ ...form, roundMinutes: event.target.value })
+                                    }
+                                />
+                            </Field>
+                        </div>
+                        <span className="small muted">{t('structure.autoHint')}</span>
+                    </>
+                )}
                 {!tournament && (
                     <div className="stack">
                         <span className="small" style={{ fontWeight: 600 }}>

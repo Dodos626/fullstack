@@ -81,11 +81,32 @@ const signatures = (data) => {
     return map;
 };
 
+// "Round 2 of 3", "Top 8", "Final" for structured events; "Round 2" otherwise.
+const roundLabel = (round, data, t) => {
+    if (!round) return t('tournament.rounds');
+    const structure = data.structure;
+    if (round.phase === 'cut') {
+        const size = round.games.reduce((sum, game) => sum + game.participants.length, 0);
+        return round.games.length === 1
+            ? t('structure.final')
+            : t('structure.playoff', { n: size });
+    }
+    if (!structure || structure.structure === 'manual') {
+        return t('tournament.round', { n: round.round });
+    }
+    return t('structure.swissRound', {
+        n: round.round,
+        total: structure.rounds || structure.recommended.rounds,
+    });
+};
+
 const TableCard = ({ game, shortName, flash }) => {
     const { t } = useI18n();
     const done = game.status === 'completed';
     const parts = [...game.participants].sort((a, b) =>
-        done ? (a.placement ?? 99) - (b.placement ?? 99) : 0
+        done
+            ? (a.placement ?? 99) - (b.placement ?? 99)
+            : (a.meta?.seat ?? 99) - (b.meta?.seat ?? 99)
     );
     const isVersus = game.shape === '1v1' && parts.length === 2;
     const winner = parts.find((part) => part.result === 'win');
@@ -136,8 +157,13 @@ const TableCard = ({ game, shortName, flash }) => {
                                 key={part.playerId}
                                 className={part.result === 'win' ? styles.winner : ''}
                             >
-                                {done && part.placement && game.shape !== 'coop' && (
+                                {done && part.placement && game.shape !== 'coop' ? (
                                     <span className={styles.place}>{part.placement}</span>
+                                ) : (
+                                    !done &&
+                                    part.meta?.seat && (
+                                        <span className={styles.place}>{part.meta.seat}</span>
+                                    )
                                 )}
                                 {shortName(part.player)}
                             </span>
@@ -184,7 +210,7 @@ const TvTimer = ({ tournament, serverTime }) => {
     );
 };
 
-const StandingsBoard = ({ rows, paged, shortName }) => {
+const StandingsBoard = ({ rows, paged, shortName, pods }) => {
     const { t } = useI18n();
     const [tick, setTick] = useState(0);
     const visible = rows.filter((row) => !row.dropped || row.games);
@@ -217,7 +243,12 @@ const StandingsBoard = ({ rows, paged, shortName }) => {
                                 {paged ? shortName(row.player) : row.player?.displayName}
                             </span>
                             <span className={styles.record}>
-                                {row.wins ?? 0}–{row.losses ?? 0}–{row.draws ?? 0}
+                                {pods
+                                    ? t('structure.podRecord', {
+                                          wins: row.wins ?? 0,
+                                          games: row.games ?? 0,
+                                      })
+                                    : `${row.wins ?? 0}–${row.losses ?? 0}–${row.draws ?? 0}`}
                             </span>
                             <strong className={styles.points}>{row.points ?? 0}</strong>
                         </li>
@@ -344,11 +375,7 @@ export const LiveTournament = () => {
                                         </Badge>
                                         {tv && <span>{leaderboard.name}</span>}
                                         {tournament.currentRound > 0 && (
-                                            <strong>
-                                                {t('tournament.round', {
-                                                    n: tournament.currentRound,
-                                                })}
-                                            </strong>
+                                            <strong>{roundLabel(round, data, t)}</strong>
                                         )}
                                     </div>
                                 </div>
@@ -384,13 +411,7 @@ export const LiveTournament = () => {
                             )}
 
                             <div className={styles.grid}>
-                                <Section
-                                    title={
-                                        round
-                                            ? t('tournament.round', { n: round.round })
-                                            : t('tournament.rounds')
-                                    }
-                                >
+                                <Section title={roundLabel(round, data, t)}>
                                     {games.length ? (
                                         <div className={styles.tables}>
                                             {games.map((game) => (
@@ -405,10 +426,26 @@ export const LiveTournament = () => {
                                     ) : (
                                         <p className="muted">{t('tournament.noTables')}</p>
                                     )}
+                                    {round?.byes?.length > 0 && (
+                                        <p className={styles.byes}>
+                                            {t('structure.byeFor', {
+                                                names: round.byes
+                                                    .map((playerId) =>
+                                                        shortName(
+                                                            data.entrants.find(
+                                                                (entry) => entry.id === playerId
+                                                            )
+                                                        )
+                                                    )
+                                                    .join(', '),
+                                            })}
+                                        </p>
+                                    )}
                                 </Section>
                                 <aside className={styles.side}>
                                     <Section title={t('tournament.standings')}>
                                         <StandingsBoard
+                                            pods={data.structure?.structure === 'pods'}
                                             rows={data.standings}
                                             paged={tv}
                                             shortName={shortName}

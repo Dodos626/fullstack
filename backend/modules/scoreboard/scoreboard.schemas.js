@@ -105,6 +105,16 @@ const tournamentCreateSchema = z.object({
     startsAt: z.coerce.date().optional(),
     notes: optionalText(2000),
     playerIds: z.array(id).max(256).default([]),
+    structure: z.enum(['swiss', 'pods', 'manual']).optional(),
+    scoring: z.enum(['mtr', 'fab', 'cedh', 'placement']).optional(),
+    rounds: z.coerce.number().int().min(1).max(15).nullable().optional(),
+    cut: z.coerce
+        .number()
+        .int()
+        .refine((value) => [0, 2, 4, 8, 16].includes(value))
+        .nullable()
+        .optional(),
+    roundMinutes: z.coerce.number().int().min(0).max(600).nullable().optional(),
 });
 
 const tournamentUpdateSchema = z.object({
@@ -114,6 +124,16 @@ const tournamentUpdateSchema = z.object({
     status: z.enum(['draft', 'live', 'finished']).optional(),
     currentRound: z.coerce.number().int().min(0).max(99).optional(),
     roundMinutes: z.coerce.number().int().min(0).max(600).optional(),
+    structure: z.enum(['swiss', 'pods', 'manual']).optional(),
+    scoring: z.enum(['mtr', 'fab', 'cedh', 'placement']).optional(),
+    rounds: z.coerce.number().int().min(1).max(15).nullable().optional(),
+    cut: z.coerce
+        .number()
+        .int()
+        .refine((value) => [0, 2, 4, 8, 16].includes(value))
+        .nullable()
+        .optional(),
+    defaultRoundMinutes: z.coerce.number().int().min(0).max(600).nullable().optional(),
 });
 
 const tournamentEntriesSchema = z.object({

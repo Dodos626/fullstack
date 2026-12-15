@@ -40,9 +40,25 @@ module.exports = {
     score: { label: label('Score', 'Σκορ') },
     catalog,
     tournamentKinds: [
-        { id: 'game-night', name: label('Game night', 'Βραδιά επιτραπέζιων') },
-        { id: 'league', name: label('League', 'Πρωτάθλημα') },
-        { id: 'tournament', name: label('Tournament', 'Τουρνουά') },
+        {
+            id: 'game-night',
+            name: label('Game night', 'Βραδιά επιτραπέζιων'),
+            structure: 'manual',
+            scoring: 'placement',
+        },
+        {
+            id: 'league',
+            name: label('League', 'Πρωτάθλημα'),
+            structure: 'manual',
+            scoring: 'placement',
+        },
+        {
+            id: 'tournament',
+            name: label('Tournament', 'Τουρνουά'),
+            structure: 'pods',
+            scoring: 'placement',
+            roundMinutes: 90,
+        },
     ],
     gameFields: [
         {

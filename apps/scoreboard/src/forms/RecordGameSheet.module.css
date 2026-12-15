@@ -206,3 +206,65 @@
 .pick {
     min-height: 92px;
 }
+
+.threeCol {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.matchHead {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+}
+
+.matchHead > span {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.matchHead strong {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.scoreGrid {
+    display: grid;
+    gap: 8px;
+}
+
+.scoreOption {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 56px;
+    padding: 0 16px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface-solid);
+    color: var(--text);
+    font-size: 1rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.scoreOption strong {
+    min-width: 44px;
+    font-size: 1.3rem;
+}
+
+.scoreOption:hover {
+    border-color: var(--accent);
+}
+
+.scoreOptionActive {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 16%, var(--surface-solid));
+}

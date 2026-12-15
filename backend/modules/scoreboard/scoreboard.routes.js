@@ -208,6 +208,16 @@ router.patch(
     )
 );
 router.post(
+    '/tournaments/:id/pair',
+    editor,
+    handle((req) => tournaments.pairNextRound(req, id(req)))
+);
+router.delete(
+    '/tournaments/:id/pair',
+    editor,
+    handle((req) => tournaments.unpairRound(req, id(req)))
+);
+router.post(
     '/tournaments/:id/entries',
     editor,
     handle((req) =>

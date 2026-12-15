@@ -106,12 +106,51 @@ module.exports = {
         },
     ],
     tournamentKinds: [
-        { id: 'commander-night', name: label('Commander night', 'Βραδιά Commander') },
-        { id: 'fnm', name: label('Friday Night Magic') },
-        { id: 'draft', name: label('Draft') },
-        { id: 'sealed', name: label('Sealed / Prerelease') },
-        { id: 'constructed', name: label('Constructed event', 'Τουρνουά constructed') },
-        { id: 'league', name: label('League', 'Πρωτάθλημα') },
+        // `structure` and `scoring` are the defaults when creating an event of this kind.
+        {
+            id: 'commander-night',
+            name: label('Commander night', 'Βραδιά Commander'),
+            structure: 'pods',
+            scoring: 'placement',
+            roundMinutes: 90,
+        },
+        {
+            id: 'cedh',
+            name: label('cEDH tournament', 'Τουρνουά cEDH'),
+            structure: 'pods',
+            scoring: 'cedh',
+            roundMinutes: 80,
+        },
+        {
+            id: 'fnm',
+            name: label('Friday Night Magic'),
+            structure: 'swiss',
+            scoring: 'mtr',
+            roundMinutes: 50,
+        },
+        {
+            id: 'draft',
+            name: label('Draft'),
+            structure: 'swiss',
+            scoring: 'mtr',
+            roundMinutes: 50,
+            rounds: 3,
+        },
+        {
+            id: 'sealed',
+            name: label('Sealed / Prerelease'),
+            structure: 'swiss',
+            scoring: 'mtr',
+            roundMinutes: 50,
+        },
+        {
+            id: 'constructed',
+            name: label('Constructed event', 'Τουρνουά constructed'),
+            structure: 'swiss',
+            scoring: 'mtr',
+            roundMinutes: 50,
+        },
+        { id: 'league', name: label('League', 'Πρωτάθλημα'), structure: 'manual', scoring: 'mtr' },
     ],
     gameFields: [
         {

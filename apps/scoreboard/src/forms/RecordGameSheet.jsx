@@ -55,7 +55,7 @@ const initialState = (game, leaderboard) => {
                 game.participants.map((entry) => [entry.playerId, entry.meta || {}])
             ),
             outcome: coop ? game.participants[0]?.result : undefined,
-            placeMode: 'select',
+            placeMode: game.status === 'completed' ? 'select' : 'tap',
             draw: game.shape === '1v1' && game.participants[0]?.result === 'draw',
             meta: game.meta || {},
             notes: game.notes || '',
@@ -576,7 +576,7 @@ const RecordGameSheetBody = ({
             : start;
     });
     const [guestOpen, setGuestOpen] = useState(false);
-    const [detailsOpen, setDetailsOpen] = useState(Boolean(game));
+    const [detailsOpen, setDetailsOpen] = useState(game?.status === 'completed');
     const [suggestions, setSuggestions] = useState({});
     const clubPlayers = useApi(placePlayers ? null : '/scoreboard/players');
     const recent = useApi(
@@ -785,7 +785,9 @@ const RecordGameSheetBody = ({
             open={open}
             title={
                 game
-                    ? t('game.editTitle')
+                    ? game.status === 'completed'
+                        ? t('game.editTitle')
+                        : `${t('structure.enterResult')}${game.tableNumber ? ` · ${t('game.table')} ${game.tableNumber}` : ''}`
                     : tournament
                       ? `${t('tournament.addTable')} · ${t('tournament.round', { n: Math.max(1, tournament.currentRound) })}`
                       : t('game.record')

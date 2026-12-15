@@ -480,3 +480,10 @@
         transition: none;
     }
 }
+
+.byes {
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: clamp(0.95rem, 1.3vw, 1.5rem);
+    font-weight: 600;
+}

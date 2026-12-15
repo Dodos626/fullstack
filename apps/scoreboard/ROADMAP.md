@@ -103,13 +103,26 @@ Based on [RESEARCH.md](./RESEARCH.md).
 - [x] Installable app (PWA), offline reading, games saved offline sync later, screen kept awake
 - [x] TV mode for the live tournament view
 
+## Phase 1.7 — Tournament structures ✅ (done)
+
+Engine: `backend/modules/scoreboard/scoreboard.tournament.js` (pure, unit tested).
+Config is stored in `ScoreboardTournaments.meta` (structure, scoring, rounds, cut, pairings).
+
+- [x] Swiss 1v1 (FNM, constructed, draft, sealed; FaB Armory/Skirmish/ProQuest): random round 1,
+      then paired within point groups, no rematches (backtracking search), bye to the
+      lowest-ranked player without one; recommended rounds from the MTR table
+- [x] MTR scoring and tiebreakers: win 3 / draw 1, bye = 2-0 win, OMW%, GW%, OGW% with 1/3 floor
+- [x] Flesh and Blood scoring: win 1, tiebreakers CMP, MLP, opponents' MLP and CMP
+- [x] Commander pods: pods of 4 (3 when needed, 5 for exactly five), random round 1, then by
+      points with swaps to avoid repeat opponents; seats assigned; cEDH scoring (5/1/0,
+      opponent win % with 0.20 floor) or casual placement points (4/3/2/1)
+- [x] Top cut: 1v1 top 2/4/8 (1v8, 4v5, 2v7, 3v6), pods top 4 (final pod) or top 16 (four pods
+      then a final); winners advance automatically
+- [x] Tournament page: "Pair round N", tap a table to report 2-0 / 2-1 / 1-1 or pod places,
+      re-pair an untouched round, tiebreaker table; TV view shows "Round 2 of 3", seats, byes
+
 ## Phase 2 — Running events (next)
 
-- [ ] Swiss pairings for 1v1 events (by points, avoid rematches, byes to the lowest-ranked player)
-- [ ] Commander pod generator (pods of 4, 3 or 5 when the count does not divide; random first round,
-      then by points; seat order)
-- [ ] Tiebreakers: opponent match win %, game win %, opponent game win % (MTG standard)
-- [ ] Top 4 / top 8 single-elimination cut after Swiss
 - [ ] Round robin generator for small groups
 - [ ] Players can report their own table result; a member confirms it
 - [ ] Real-time updates over the existing Socket.IO server instead of polling

@@ -77,7 +77,7 @@ export const rankRows = (rows, { minGames = 0 } = {}) => {
     };
 };
 
-const Row = ({ row, mine, unranked }) => {
+const Row = ({ row, mine, unranked, recordLabel }) => {
     const { t } = useI18n();
     return (
         <Link
@@ -119,7 +119,9 @@ const Row = ({ row, mine, unranked }) => {
                             </span>
                         ) : (
                             <>
-                                <span title={t('leaderboard.record')}>{record(row)}</span>
+                                <span title={t('leaderboard.record')}>
+                                    {recordLabel ? recordLabel(row) : record(row)}
+                                </span>
                                 <span>{row.winRate}%</span>
                                 {row.form?.length > 0 && <Form results={row.form} />}
                             </>
@@ -137,7 +139,7 @@ const Row = ({ row, mine, unranked }) => {
 
 // `minGames` hides players with fewer games under an "Unranked" heading (leaderboards only;
 // tournaments rank everyone). The logged-in player's row is highlighted.
-export const Standings = ({ rows, empty, minGames = 0 }) => {
+export const Standings = ({ rows, empty, minGames = 0, recordLabel }) => {
     const { t } = useI18n();
     const { me } = useAuth();
     const myId = me?.player?.id;
@@ -178,7 +180,12 @@ export const Standings = ({ rows, empty, minGames = 0 }) => {
             {ranked.length > 0 && (
                 <div className={styles.standings} role="list">
                     {ranked.map((row) => (
-                        <Row key={row.playerId} row={row} mine={row.playerId === myId} />
+                        <Row
+                            key={row.playerId}
+                            row={row}
+                            mine={row.playerId === myId}
+                            recordLabel={recordLabel}
+                        />
                     ))}
                 </div>
             )}

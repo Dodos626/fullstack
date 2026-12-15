@@ -23,10 +23,28 @@ module.exports = {
         },
     ],
     tournamentKinds: [
-        { id: 'armory', name: label('Armory') },
-        { id: 'skirmish', name: label('Skirmish') },
-        { id: 'proquest', name: label('ProQuest') },
-        { id: 'league', name: label('League', 'Πρωτάθλημα') },
+        {
+            id: 'armory',
+            name: label('Armory'),
+            structure: 'swiss',
+            scoring: 'fab',
+            roundMinutes: 55,
+        },
+        {
+            id: 'skirmish',
+            name: label('Skirmish'),
+            structure: 'swiss',
+            scoring: 'fab',
+            roundMinutes: 55,
+        },
+        {
+            id: 'proquest',
+            name: label('ProQuest'),
+            structure: 'swiss',
+            scoring: 'fab',
+            roundMinutes: 55,
+        },
+        { id: 'league', name: label('League', 'Πρωτάθλημα'), structure: 'manual', scoring: 'fab' },
     ],
     gameFields: [],
     participantFields: [

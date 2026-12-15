@@ -50,6 +50,11 @@ const prepareGame = async (leaderboard, input, transaction) => {
             participant.meta
         );
         errors.push(...parsed.errors);
+        // Seat order is assigned by tournament pairing and kept through edits.
+        const seat = Number(participant.meta?.seat);
+        if (Number.isInteger(seat) && seat >= 1 && seat <= 16) {
+            parsed.meta.seat = seat;
+        }
         return {
             playerId: participant.playerId,
             team: participant.team ?? null,
