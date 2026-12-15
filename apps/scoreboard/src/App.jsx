@@ -13,6 +13,7 @@ import { LiveTournament } from './pages/LiveTournament';
 import { GameDetail } from './pages/GameDetail';
 import { Players } from './pages/Players';
 import { PlayerProfile } from './pages/PlayerProfile';
+import { Summary } from './pages/Summary';
 import { Rivalry, RivalryPicker } from './pages/Rivalry';
 import { Account } from './pages/Account';
 import { Manage } from './pages/Manage';
@@ -40,6 +41,7 @@ export const App = () => (
                                 <Route element={<Layout />}>
                                     <Route index element={<Home />} />
                                     <Route path="players" element={<Players />} />
+                                    <Route path="players/:username/summary" element={<Summary />} />
                                     <Route path="players/:username" element={<PlayerProfile />} />
                                     <Route path="vs" element={<RivalryPicker />} />
                                     <Route path="vs/:a" element={<RivalryPicker />} />

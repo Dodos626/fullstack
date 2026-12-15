@@ -2,13 +2,14 @@ import { Link } from 'react-router-dom';
 import styles from './domain.module.css';
 import { Avatar, Empty, Form } from './ui';
 import { useI18n } from '../i18n/I18nContext';
-import { Medal } from './Icon';
+import { useAuth } from '../auth/AuthContext';
+import { Icon, Medal } from './Icon';
 
 const record = (row) => `${row.wins}-${row.losses}-${row.draws}`;
 
-export const Podium = ({ rows }) => {
+export const Podium = ({ rows, minGames = 0 }) => {
     const { t } = useI18n();
-    const top = rows.slice(0, 3);
+    const top = rankRows(rows, { minGames }).ranked.slice(0, 3);
 
     if (top.length < 3 || top[0].games === 0) {
         return null;
@@ -40,54 +41,164 @@ export const Podium = ({ rows }) => {
     );
 };
 
-export const Standings = ({ rows, empty }) => {
+// Players need this many games before they get a rank on a leaderboard.
+export const MIN_RANKED_GAMES = 3;
+
+const Movement = ({ row }) => {
     const { t } = useI18n();
-
-    if (!rows?.length) {
-        return <Empty>{empty || t('leaderboard.noGames')}</Empty>;
+    if (!row.previousRank || !row.rank || row.previousRank === row.rank) {
+        return null;
     }
-
+    const up = row.previousRank > row.rank;
     return (
-        <div className={styles.standings} role="list">
-            {rows.map((row) => (
-                <Link
-                    key={row.playerId}
-                    role="listitem"
-                    to={`/players/${row.player?.username}`}
-                    className={`${styles.standingRow} ${row.dropped ? styles.dropped : ''}`}
-                >
-                    <span className={styles.rank}>
-                        {row.rank && row.rank <= 3 ? (
-                            <Medal rank={row.rank} size={28} />
-                        ) : (
-                            (row.rank ?? '–')
+        <span
+            className={`${styles.move} ${up ? styles.moveUp : styles.moveDown}`}
+            title={t(up ? 'quick.movedUp' : 'quick.movedDown', {
+                n: Math.abs(row.previousRank - row.rank),
+            })}
+        >
+            <Icon name={up ? 'up' : 'down'} size={12} strokeWidth={3} />
+            {Math.abs(row.previousRank - row.rank)}
+        </span>
+    );
+};
+
+// Splits standings into ranked rows and newcomers with too few games, and marks shared ranks.
+export const rankRows = (rows, { minGames = 0 } = {}) => {
+    const ranked = rows.filter((row) => !minGames || (row.games ?? minGames) >= minGames);
+    const unranked = rows.filter((row) => minGames && (row.games ?? minGames) < minGames);
+    const counts = ranked.reduce(
+        (map, row) => map.set(row.rank, (map.get(row.rank) || 0) + 1),
+        new Map()
+    );
+    return {
+        ranked: ranked.map((row) => ({ ...row, tied: counts.get(row.rank) > 1 })),
+        unranked,
+    };
+};
+
+const Row = ({ row, mine, unranked }) => {
+    const { t } = useI18n();
+    return (
+        <Link
+            role="listitem"
+            to={`/players/${row.player?.username}`}
+            className={`${styles.standingRow} ${row.dropped ? styles.dropped : ''} ${mine ? styles.mine : ''}`}
+            aria-current={mine ? 'true' : undefined}
+        >
+            <span className={styles.rank}>
+                {unranked ? (
+                    '–'
+                ) : row.rank && row.rank <= 3 && !row.tied ? (
+                    <Medal rank={row.rank} size={28} />
+                ) : (
+                    <span>
+                        {row.tied ? 'T' : ''}
+                        {row.rank ?? '–'}
+                    </span>
+                )}
+                <Movement row={row} />
+            </span>
+            <span className={styles.who}>
+                <Avatar player={row.player} />
+                <span className={styles.whoText}>
+                    <span className={styles.whoName}>
+                        {row.player?.displayName || '?'}
+                        {mine && <span className={styles.youTag}>{t('quick.you')}</span>}
+                        {row.dropped && (
+                            <span className="small muted"> · {t('tournament.dropped')}</span>
                         )}
                     </span>
-                    <span className={styles.who}>
-                        <Avatar player={row.player} />
-                        <span className={styles.whoText}>
-                            <span className={styles.whoName}>
-                                {row.player?.displayName || '?'}
-                                {row.dropped && (
-                                    <span className="small muted">
-                                        {' '}
-                                        · {t('tournament.dropped')}
-                                    </span>
-                                )}
+                    <span className={styles.whoSub}>
+                        {unranked ? (
+                            <span>
+                                {t('quick.unrankedProgress', {
+                                    n: row.games,
+                                    min: MIN_RANKED_GAMES,
+                                })}
                             </span>
-                            <span className={styles.whoSub}>
+                        ) : (
+                            <>
                                 <span title={t('leaderboard.record')}>{record(row)}</span>
                                 <span>{row.winRate}%</span>
                                 {row.form?.length > 0 && <Form results={row.form} />}
-                            </span>
-                        </span>
+                            </>
+                        )}
                     </span>
-                    <span className={styles.points}>
-                        <span className={styles.pointsValue}>{row.points}</span>
-                        <span className={styles.pointsLabel}>{t('leaderboard.points')}</span>
+                </span>
+            </span>
+            <span className={styles.points}>
+                <span className={styles.pointsValue}>{row.points}</span>
+                <span className={styles.pointsLabel}>{t('leaderboard.points')}</span>
+            </span>
+        </Link>
+    );
+};
+
+// `minGames` hides players with fewer games under an "Unranked" heading (leaderboards only;
+// tournaments rank everyone). The logged-in player's row is highlighted.
+export const Standings = ({ rows, empty, minGames = 0 }) => {
+    const { t } = useI18n();
+    const { me } = useAuth();
+    const myId = me?.player?.id;
+
+    if (!rows?.length) {
+        return <Empty icon="trophy">{empty || t('leaderboard.noGames')}</Empty>;
+    }
+
+    const { ranked, unranked } = rankRows(rows, { minGames });
+    const mineIndex = ranked.findIndex((row) => row.playerId === myId);
+    const mine = ranked[mineIndex];
+    const ahead =
+        mineIndex > 0
+            ? ranked
+                  .slice(0, mineIndex)
+                  .reverse()
+                  .find((row) => row.points > mine.points)
+            : null;
+
+    return (
+        <div className="stack">
+            {mine && (
+                <div className={styles.youBar}>
+                    <span>
+                        <strong>
+                            {t('quick.youRank', { rank: `${mine.tied ? 'T' : ''}${mine.rank}` })}
+                        </strong>
+                        {' · '}
+                        {ahead
+                            ? t('quick.behind', {
+                                  n: ahead.points - mine.points,
+                                  name: ahead.player?.firstName || ahead.player?.displayName,
+                              })
+                            : t('quick.leading')}
                     </span>
-                </Link>
-            ))}
+                </div>
+            )}
+            {ranked.length > 0 && (
+                <div className={styles.standings} role="list">
+                    {ranked.map((row) => (
+                        <Row key={row.playerId} row={row} mine={row.playerId === myId} />
+                    ))}
+                </div>
+            )}
+            {unranked.length > 0 && (
+                <>
+                    <span className="small muted">
+                        {t('quick.unrankedHint', { min: MIN_RANKED_GAMES })}
+                    </span>
+                    <div className={styles.standings} role="list">
+                        {unranked.map((row) => (
+                            <Row
+                                key={row.playerId}
+                                row={row}
+                                mine={row.playerId === myId}
+                                unranked
+                            />
+                        ))}
+                    </div>
+                </>
+            )}
         </div>
     );
 };

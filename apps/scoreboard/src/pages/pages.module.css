@@ -417,3 +417,30 @@
     display: grid;
     gap: 14px;
 }
+
+.welcome {
+    border-color: var(--border-strong);
+    background:
+        radial-gradient(
+            120% 80% at 100% 0%,
+            color-mix(in srgb, var(--accent) 14%, transparent),
+            transparent 60%
+        ),
+        var(--surface);
+}
+
+.findChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 4px 14px 4px 4px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface-solid);
+    font-weight: 600;
+}
+
+.findChip:hover {
+    border-color: var(--border-strong);
+}

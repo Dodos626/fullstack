@@ -260,14 +260,18 @@ export const Fab = ({ children, ...props }) => (
 
 const ToastContext = createContext(() => {});
 
+// toast('Saved') or toast('Saved', { actions: [{ label, icon, onClick }], duration }).
 export const ToastProvider = ({ children }) => {
-    const [message, setMessage] = useState(null);
+    const [toast, setToast] = useState(null);
     const timer = useRef(null);
 
-    const show = useCallback((text) => {
+    const show = useCallback((text, { actions = [], duration } = {}) => {
         clearTimeout(timer.current);
-        setMessage(text);
-        timer.current = setTimeout(() => setMessage(null), 2400);
+        setToast({ text, actions, key: Date.now() });
+        timer.current = setTimeout(
+            () => setToast(null),
+            duration ?? (actions.length ? 7000 : 2400)
+        );
     }, []);
 
     useEffect(() => () => clearTimeout(timer.current), []);
@@ -275,10 +279,25 @@ export const ToastProvider = ({ children }) => {
     return (
         <ToastContext.Provider value={show}>
             {children}
-            {message && (
-                <div className={styles.toast} role="status">
+            {toast && (
+                <div key={toast.key} className={styles.toast} role="status">
                     <Icon name="check" size={18} />
-                    {message}
+                    <span className={styles.toastText}>{toast.text}</span>
+                    {toast.actions.map((action) => (
+                        <button
+                            key={action.label}
+                            type="button"
+                            className={styles.toastAction}
+                            onClick={() => {
+                                clearTimeout(timer.current);
+                                setToast(null);
+                                action.onClick();
+                            }}
+                        >
+                            {action.icon && <Icon name={action.icon} size={16} />}
+                            {action.label}
+                        </button>
+                    ))}
                 </div>
             )}
         </ToastContext.Provider>

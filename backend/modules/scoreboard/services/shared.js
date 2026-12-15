@@ -143,7 +143,7 @@ const loadStatGames = async (where, { participantWhere } = {}) => {
             {
                 model: ScoreboardGameParticipant,
                 as: 'participants',
-                attributes: ['playerId', 'team', 'placement', 'result', 'meta'],
+                attributes: ['playerId', 'team', 'placement', 'result', 'score', 'meta'],
             },
             {
                 model: ScoreboardLeaderboard,

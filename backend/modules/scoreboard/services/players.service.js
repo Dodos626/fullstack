@@ -16,6 +16,8 @@ const {
     computePlayerInsights,
     pickRivals,
 } = require('../scoreboard.stats');
+const { computeBadges } = require('../scoreboard.badges');
+const { computeSummary, yearsPlayed } = require('../scoreboard.summary');
 const { HttpError, notFound } = require('../scoreboard.errors');
 const {
     isEditor,
@@ -187,9 +189,12 @@ const getPlayerProfile = async (username, viewer) => {
           })
         : [];
 
+    const clubGames = await loadVisibleGames(viewer);
+
     return {
         player: serializePlayer(player, { viewer }),
         overall,
+        badges: computeBadges(games, player.id, { allGames: clubGames }),
         leaderboards: perLeaderboard.sort((a, b) => (b.games || 0) - (a.games || 0)),
         headToHead: withPlayers,
         rivals: {
@@ -439,7 +444,52 @@ const listAudit = async ({ page, pageSize }) => {
     };
 };
 
+// Every completed game on leaderboards the viewer can see (club-wide context for badges).
+const loadVisibleGames = async (viewer) => {
+    const games = await loadStatGames({});
+    if (isEditor(viewer)) {
+        return games;
+    }
+    const active = await ScoreboardLeaderboard.findAll({
+        where: { active: true },
+        attributes: ['id'],
+    });
+    const ids = new Set(active.map((leaderboard) => leaderboard.id));
+    return games.filter((game) => ids.has(game.leaderboardId));
+};
+
+// Year in review for one player; `year` defaults to the latest year with games.
+const getPlayerSummary = async (username, viewer, { year } = {}) => {
+    const player = await findPlayer(username);
+    const clubGames = await loadVisibleGames(viewer);
+    const games = clubGames.filter((game) =>
+        game.participants.some((entry) => entry.playerId === player.id)
+    );
+    const years = yearsPlayed(games, player.id);
+    const currentYear = new Date().getUTCFullYear();
+    const selected = year || (years.includes(currentYear) ? currentYear : years[0] || currentYear);
+    const summary = computeSummary(games, player.id, selected, { allGames: clubGames });
+    const rivalIds = [
+        summary.mostPlayedOpponent,
+        summary.nemesis,
+        summary.favouriteOpponent,
+    ].filter(Boolean);
+    const withPlayers = await attachPlayers(rivalIds, { viewer });
+    const rival = (entry) =>
+        entry ? withPlayers.find((item) => item.playerId === entry.playerId) || null : null;
+
+    return {
+        player: serializePlayer(player, { viewer }),
+        years: years.length ? years : [selected],
+        ...summary,
+        mostPlayedOpponent: rival(summary.mostPlayedOpponent),
+        nemesis: rival(summary.nemesis),
+        favouriteOpponent: rival(summary.favouriteOpponent),
+    };
+};
+
 module.exports = {
+    getPlayerSummary,
     searchPlayers,
     createPlayer,
     updatePlayer,

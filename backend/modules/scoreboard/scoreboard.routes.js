@@ -134,6 +134,11 @@ router.get(
     editor,
     handle((req) => leaderboards.getSuggestions(id(req)))
 );
+router.get(
+    '/leaderboards/:id/recent',
+    editor,
+    handle((req) => leaderboards.getRecent(id(req)))
+);
 router.post(
     '/leaderboards',
     editor,
@@ -238,6 +243,14 @@ router.get(
 router.get(
     '/players/:username',
     handle((req) => players.getPlayerProfile(req.params.username, req.user))
+);
+router.get(
+    '/players/:username/summary',
+    handle((req) =>
+        players.getPlayerSummary(req.params.username, req.user, {
+            year: z.coerce.number().int().min(2000).max(2100).optional().parse(req.query.year),
+        })
+    )
 );
 router.post(
     '/players',

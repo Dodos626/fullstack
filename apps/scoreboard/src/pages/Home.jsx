@@ -68,6 +68,7 @@ export const Home = () => {
     const navigate = useNavigate();
     const state = useApi('/scoreboard/club');
     const [sheet, setSheet] = useState(null);
+    const [rematch, setRematch] = useState(null);
     const [gameType, setGameType] = useState('all');
 
     return (
@@ -213,7 +214,12 @@ export const Home = () => {
                         {canEdit && (
                             <>
                                 {data.leaderboards.some((entry) => entry.active) && (
-                                    <Fab onClick={() => setSheet('record')}>
+                                    <Fab
+                                        onClick={() => {
+                                            setRematch(null);
+                                            setSheet('record');
+                                        }}
+                                    >
                                         <Icon name="plus" size={22} />
                                         {t('place.recordGame')}
                                     </Fab>
@@ -230,12 +236,18 @@ export const Home = () => {
                                     onSaved={(leaderboard) => navigate(`/${leaderboard.slug}`)}
                                 />
                                 <RecordGameSheet
+                                    key={rematch?.id ?? 'new'}
                                     open={sheet === 'record'}
                                     leaderboards={data.leaderboards.filter((entry) => entry.active)}
+                                    rematch={rematch}
                                     onClose={() => setSheet(null)}
                                     onSaved={() => {
                                         setSheet(null);
                                         state.reload();
+                                    }}
+                                    onRematch={(saved) => {
+                                        setRematch(saved);
+                                        setSheet('record');
                                     }}
                                 />
                             </>

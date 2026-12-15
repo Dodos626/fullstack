@@ -491,13 +491,15 @@ textarea.input {
 .toast {
     position: fixed;
     left: 50%;
-    bottom: calc(var(--tabbar) + 88px);
+    top: calc(env(safe-area-inset-top, 0px) + 64px);
     z-index: 100;
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    max-width: calc(100vw - 32px);
-    padding: 12px 18px;
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    padding: 6px 8px 6px 16px;
+    min-height: 52px;
     border: 1px solid var(--border-strong);
     border-radius: 14px;
     background: var(--surface-solid);
@@ -508,14 +510,39 @@ textarea.input {
     animation: toastIn 200ms var(--ease);
 }
 
-.toast svg {
+.toast > svg {
+    flex: 0 0 auto;
     color: var(--success-text);
+}
+
+.toastText {
+    min-width: 0;
+}
+
+.toastAction {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 4px;
+    min-height: 40px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--accent-text);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.toastAction:hover,
+.toastAction:active {
+    background: var(--surface-2);
 }
 
 @keyframes toastIn {
     from {
         opacity: 0;
-        transform: translate(-50%, 12px);
+        transform: translate(-50%, -12px);
     }
 }
 

@@ -4,6 +4,7 @@ import styles from './pages.module.css';
 import { Avatar, Button, Card, ErrorBox, Field, Input, Segmented, Spinner } from '../components/ui';
 import { useI18n } from '../i18n/I18nContext';
 import { useAuth } from '../auth/AuthContext';
+import { useApi } from '../hooks/useApi';
 import { BACKGROUNDS, THEMES, useTheme } from '../theme/ThemeContext';
 import { Icon } from '../components/Icon';
 
@@ -82,6 +83,46 @@ const Preferences = () => {
     );
 };
 
+// Shown to visitors: what the club is, how to get on the board, and a quick way to
+// find your own profile.
+const Welcome = () => {
+    const { t } = useI18n();
+    const [query, setQuery] = useState('');
+    const term = query.trim();
+    const results = useApi(term.length >= 2 ? '/scoreboard/players' : null, { q: term });
+
+    return (
+        <Card className={`stack ${styles.welcome}`}>
+            <h2>{t('quick.newHere')}</h2>
+            <p>{t('quick.newHereBody')}</p>
+            <p className="small muted">{t('quick.newHereSteps')}</p>
+            <Field label={t('quick.findYourself')}>
+                <Input
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder={t('common.searchPlayers')}
+                    autoCapitalize="none"
+                />
+            </Field>
+            {term.length >= 2 && results.data?.length > 0 && (
+                <div className="row-wrap">
+                    {results.data.slice(0, 8).map((player) => (
+                        <Link
+                            key={player.id}
+                            to={`/players/${player.username}`}
+                            className={styles.findChip}
+                        >
+                            <Avatar player={player} />
+                            {player.displayName}
+                        </Link>
+                    ))}
+                </div>
+            )}
+        </Card>
+    );
+};
+
 const LoginForm = () => {
     const { t } = useI18n();
     const { login } = useAuth();
@@ -107,7 +148,7 @@ const LoginForm = () => {
         <Card>
             <form className={styles.loginCard} onSubmit={submit}>
                 <h2>{t('auth.login')}</h2>
-                <p className="small muted">{t('auth.memberOnly')}</p>
+                <p className="small muted">{t('quick.membersLogin')}</p>
                 <ErrorBox error={error} />
                 <Field label={t('auth.identifier')}>
                     <Input
@@ -150,6 +191,8 @@ export const Account = () => {
             <header className={styles.hero}>
                 <h1>{t('nav.account')}</h1>
             </header>
+
+            {!isLoggedIn && <Welcome />}
 
             {isLoggedIn ? (
                 <Card className="stack">

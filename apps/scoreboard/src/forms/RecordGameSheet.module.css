@@ -134,3 +134,75 @@
     padding: 8px 10px;
     text-align: center;
 }
+
+.lineupButton {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 60px;
+    padding: 10px 14px;
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--accent) 8%, var(--surface-solid));
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+}
+
+.lineupButton > svg {
+    color: var(--accent-text);
+}
+
+.lineupButton:active {
+    background: var(--surface-2);
+}
+
+.everyone summary {
+    min-height: 44px;
+    padding: 10px 0;
+    color: var(--accent-text);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.guest {
+    display: grid;
+    gap: 8px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-solid);
+}
+
+.guestRow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.detailsToggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+}
+
+.summary {
+    flex: 1 1 100% !important;
+    color: var(--muted);
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+.pick {
+    min-height: 92px;
+}

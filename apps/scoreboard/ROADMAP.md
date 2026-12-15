@@ -85,6 +85,24 @@ brief is in [README](./README).
 **Remaining manual step for production:** add a DNS A record for `scoreboard` pointing at the server
 (same as `gamefinder`), then push to `main`.
 
+## Phase 1.6 — Game-night UX, badges, sharing ✅ (done)
+
+Based on [RESEARCH.md](./RESEARCH.md).
+
+- [x] Faster game entry: "same players again", today's players and regulars first, each player's
+      last commander/hero/faction pre-filled, tap-in-finishing-order (with "winner only", dropdowns
+      kept for ties), details folded away, one-line result summary above Save
+- [x] Undo and Rematch on the "Game saved" toast; confirm before discarding a half-entered game
+- [x] Add a first-time player from the record sheet with just a name
+- [x] Standings: your row highlighted, "You: #5 · 2 pts behind Eleni", ▲/▼ since last game night,
+      shared ranks as T2, players unranked until 3 games
+- [x] Visitors: "New here?" card with "find yourself" search on the Account page
+- [x] Badges per game type (general, MTG, FaB, board games) with tiers and progress
+- [x] Year in review per player, shareable as an image
+- [x] Share images for tournament results and games
+- [x] Installable app (PWA), offline reading, games saved offline sync later, screen kept awake
+- [x] TV mode for the live tournament view
+
 ## Phase 2 — Running events (next)
 
 - [ ] Swiss pairings for 1v1 events (by points, avoid rematches, byes to the lowest-ranked player)
@@ -98,10 +116,10 @@ brief is in [README](./README).
 
 ## Phase 3 — Richer stats and games
 
+- [ ] League (replaces seasons): to be designed with the club
+
 - [ ] Win rate per commander, per colour identity, per archetype, across the whole site
-- [ ] Seasons: monthly / quarterly / yearly leaderboards with all-time kept
 - [ ] Rating (Elo/Glicko for 1v1, multiplayer TrueSkill-style for pods) computed from stored results
-- [ ] Achievements and badges (first win, 5-win streak, played 10 different commanders…)
 - [ ] MTG: how the game was won (combat, commander damage, combo, alt-win), turn order / who went first, saved decks per player
 - [ ] FaB: who went first, life remaining, matchup table (hero vs hero)
 - [ ] Board game catalog: more titles and covers (BoardGameGeek needs an approved app and token)
@@ -110,8 +128,6 @@ brief is in [README](./README).
 
 ## Phase 4 — Community and polish
 
-- [ ] Installable app (PWA): home-screen icon, offline viewing of the last loaded pages
-- [ ] Share a result or standings as an image; share links with previews
 - [ ] CSV export of a leaderboard or a tournament
 - [ ] Players claim their profile and edit their own name/photo
 - [ ] Event calendar and sign-ups for upcoming tournaments

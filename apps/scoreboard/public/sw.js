@@ -1,0 +1,91 @@
+// Hand-written service worker: app shell offline, hashed assets cache-first,
+// scoreboard API reads network-first so the last loaded pages work offline.
+const VERSION = 'v1';
+const SHELL_CACHE = `scoreboard-shell-${VERSION}`;
+const ASSET_CACHE = `scoreboard-assets-${VERSION}`;
+const API_CACHE = `scoreboard-api-${VERSION}`;
+const CACHES = [SHELL_CACHE, ASSET_CACHE, API_CACHE];
+const SHELL = ['/', '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png'];
+
+self.addEventListener('install', (event) => {
+    event.waitUntil(
+        caches
+            .open(SHELL_CACHE)
+            .then((cache) => cache.addAll(SHELL))
+            .then(() => self.skipWaiting())
+    );
+});
+
+self.addEventListener('activate', (event) => {
+    event.waitUntil(
+        caches
+            .keys()
+            .then((keys) =>
+                Promise.all(
+                    keys
+                        .filter((key) => key.startsWith('scoreboard-') && !CACHES.includes(key))
+                        .map((key) => caches.delete(key))
+                )
+            )
+            .then(() => self.clients.claim())
+    );
+});
+
+const isApiRead = (url) => url.pathname.startsWith('/api/scoreboard/');
+
+const networkFirst = async (request, cacheName, fallbackUrl) => {
+    const cache = await caches.open(cacheName);
+    try {
+        const response = await fetch(request);
+        if (response.ok) {
+            cache.put(fallbackUrl || request, response.clone());
+        }
+        return response;
+    } catch (error) {
+        const cached = await cache.match(fallbackUrl || request);
+        if (cached) {
+            return cached;
+        }
+        throw error;
+    }
+};
+
+const cacheFirst = async (request) => {
+    const cache = await caches.open(ASSET_CACHE);
+    const cached = await cache.match(request);
+    if (cached) {
+        return cached;
+    }
+    const response = await fetch(request);
+    if (response.ok) {
+        cache.put(request, response.clone());
+    }
+    return response;
+};
+
+self.addEventListener('fetch', (event) => {
+    const { request } = event;
+
+    if (request.method !== 'GET') {
+        return;
+    }
+
+    const url = new URL(request.url);
+
+    if (request.mode === 'navigate') {
+        // Every route is the same SPA shell; keep the latest copy under '/'.
+        event.respondWith(networkFirst(request, SHELL_CACHE, '/'));
+        return;
+    }
+
+    if (url.origin === self.location.origin && url.pathname.startsWith('/assets/')) {
+        event.respondWith(cacheFirst(request));
+        return;
+    }
+
+    // The API may live on another origin in development (VITE_API_URL). All scoreboard
+    // reads are public data; the signed-in member's own /me is never cached.
+    if (isApiRead(url) && url.pathname !== '/api/scoreboard/me') {
+        event.respondWith(networkFirst(request, API_CACHE));
+    }
+});

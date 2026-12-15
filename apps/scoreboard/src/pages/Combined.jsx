@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import styles from './pages.module.css';
 import { Chip, ChipRow, Loadable, Section, Segmented } from '../components/ui';
-import { Podium, Standings } from '../components/Standings';
+import { MIN_RANKED_GAMES, Podium, Standings } from '../components/Standings';
 import { FieldStats } from '../components/Stats';
 import { useApi } from '../hooks/useApi';
 import { useI18n } from '../i18n/I18nContext';
@@ -82,8 +82,8 @@ export const Combined = () => {
                                         players: data.totals.players,
                                     })}
                                 </p>
-                                <Podium rows={data.standings} />
-                                <Standings rows={data.standings} />
+                                <Podium rows={data.standings} minGames={MIN_RANKED_GAMES} />
+                                <Standings rows={data.standings} minGames={MIN_RANKED_GAMES} />
                                 <Section title={t('leaderboard.stats')}>
                                     <FieldStats
                                         stats={data.stats}

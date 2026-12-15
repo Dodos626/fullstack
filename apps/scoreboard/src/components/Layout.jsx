@@ -3,6 +3,7 @@ import styles from './Layout.module.css';
 import { useI18n } from '../i18n/I18nContext';
 import { useAuth } from '../auth/AuthContext';
 import { Icon } from './Icon';
+import { OutboxBanner } from './OutboxBanner';
 
 const TAB_ICONS = { club: 'trophy', players: 'users', manage: 'sliders', account: 'user' };
 
@@ -57,6 +58,7 @@ export const Layout = () => {
                     </NavLink>
                 </div>
             </header>
+            <OutboxBanner />
 
             <main id="main" className={styles.main}>
                 <Outlet />

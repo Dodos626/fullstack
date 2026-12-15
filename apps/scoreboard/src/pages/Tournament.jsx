@@ -23,6 +23,8 @@ import { RecordGameSheet } from '../forms/RecordGameSheet';
 import { TournamentForm } from '../forms/TournamentForm';
 import { EntrantsSheet } from '../forms/EntrantsSheet';
 import { Icon } from '../components/Icon';
+import { ShareButton } from '../share/ShareButton';
+import { tournamentResultImage } from '../share/images';
 
 const Controls = ({ data, onChange }) => {
     const { t } = useI18n();
@@ -112,9 +114,9 @@ const Controls = ({ data, onChange }) => {
 
 export const Tournament = () => {
     const { id } = useParams();
-    const { t, label, formatDate } = useI18n();
+    const { t, label, formatDate, language } = useI18n();
     const { canEdit } = useAuth();
-    const { getGame } = useGames();
+    const { getGame, getFormat } = useGames();
     const navigate = useNavigate();
     const toast = useToast();
     const state = useApi(`/scoreboard/tournaments/${id}`, null, { interval: 15000 });
@@ -186,6 +188,25 @@ export const Tournament = () => {
                             <Icon name="tv" />
                             {t('tournament.liveView')}
                         </ButtonLink>
+
+                        {data.standings.some((row) => row.games > 0) && (
+                            <ShareButton
+                                block
+                                label={t('share.results')}
+                                fileName={tournament.name}
+                                text={`${tournament.name} · ${leaderboard.name}`}
+                                render={() =>
+                                    tournamentResultImage(tournament, data.standings, leaderboard, {
+                                        language,
+                                        formatLabel:
+                                            label(
+                                                getFormat(leaderboard.gameType, leaderboard.format)
+                                                    ?.name
+                                            ) || label(kind?.name),
+                                    })
+                                }
+                            />
+                        )}
 
                         {canEdit && (
                             <Controls data={data} onChange={(next) => state.setData(next)} />

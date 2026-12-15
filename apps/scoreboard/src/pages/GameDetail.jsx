@@ -11,10 +11,12 @@ import { useAuth } from '../auth/AuthContext';
 import { useGames } from '../games/GamesContext';
 import { RecordGameSheet } from '../forms/RecordGameSheet';
 import { Icon } from '../components/Icon';
+import { ShareButton } from '../share/ShareButton';
+import { gameResultImage } from '../share/images';
 
 export const GameDetail = () => {
     const { id } = useParams();
-    const { t, label, formatDate } = useI18n();
+    const { t, label, formatDate, language } = useI18n();
     const { canEdit } = useAuth();
     const { gameFields, participantFields } = useGames();
     const navigate = useNavigate();
@@ -170,6 +172,20 @@ export const GameDetail = () => {
                             <Section title={t('common.notes')}>
                                 <p>{game.notes}</p>
                             </Section>
+                        )}
+
+                        {game.status === 'completed' && (
+                            <ShareButton
+                                block
+                                fileName={`${leaderboard.name}-${game.id}`}
+                                text={game.meta?.title || leaderboard.name}
+                                render={() =>
+                                    gameResultImage(game, leaderboard, {
+                                        language,
+                                        subtitle: t(`shape.${game.shape}`),
+                                    })
+                                }
+                            />
                         )}
 
                         {canEdit && (

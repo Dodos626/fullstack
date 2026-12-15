@@ -26,6 +26,7 @@
 
 .rank {
     display: grid;
+    gap: 2px;
     place-items: center;
     color: var(--muted);
     font-size: 1.05rem;
@@ -338,4 +339,48 @@ button.listItem {
 .chevron {
     display: grid;
     color: var(--muted);
+}
+
+.mine {
+    background: color-mix(in srgb, var(--accent) 14%, var(--surface-solid));
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.youTag {
+    margin-left: 8px;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    vertical-align: 2px;
+}
+
+.youBar {
+    padding: 10px 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--accent) 12%, var(--surface-solid));
+    color: var(--text);
+    font-size: 0.9rem;
+}
+
+.move {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.moveUp {
+    color: var(--success-text);
+}
+
+.moveDown {
+    color: var(--danger-text);
 }

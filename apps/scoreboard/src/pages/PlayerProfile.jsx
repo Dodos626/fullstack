@@ -23,6 +23,7 @@ import { useGames } from '../games/GamesContext';
 import { PlayerForm } from '../forms/PlayerForm';
 import { AccountSheet } from '../forms/AccountSheet';
 import { Icon } from '../components/Icon';
+import { Badges, RecentBadges } from '../components/Badges';
 
 const streakText = (streak, t) => (streak ? `${streak.count}${t(`result.${streak.type}`)}` : '–');
 
@@ -56,7 +57,7 @@ const RivalCard = ({ title, icon, entry, username, tone }) => {
     );
 };
 
-const Overview = ({ data }) => {
+const Overview = ({ data, onBadges }) => {
     const { t, label } = useI18n();
     const { getGame } = useGames();
     const { overall, insights, rivals, player } = data;
@@ -92,6 +93,8 @@ const Overview = ({ data }) => {
                     </div>
                 </div>
             </Card>
+
+            <RecentBadges badges={data.badges} onMore={onBadges} />
 
             <StatTiles
                 items={[
@@ -241,13 +244,21 @@ export const PlayerProfile = () => {
                             </div>
                         </header>
 
-                        <ButtonLink to={`/vs/${player.username}`} variant="primary" block>
-                            <Icon name="swords" size={20} />
-                            {t('rivalry.compare')}
-                        </ButtonLink>
+                        <div className="stack" style={{ gap: 8 }}>
+                            <ButtonLink to={`/vs/${player.username}`} variant="primary" block>
+                                <Icon name="swords" size={20} />
+                                {t('rivalry.compare')}
+                            </ButtonLink>
+                            {overall && (
+                                <ButtonLink to={`/players/${player.username}/summary`} block>
+                                    <Icon name="sparkles" size={20} />
+                                    {t('summary.open')}
+                                </ButtonLink>
+                            )}
+                        </div>
 
                         {!overall ? (
-                            <Empty>{t('player.noGames')}</Empty>
+                            <Empty icon="dice">{t('quick.noGamesYet')}</Empty>
                         ) : (
                             <>
                                 <Tabs
@@ -257,12 +268,17 @@ export const PlayerProfile = () => {
                                         { id: 'overview', label: t('player.overall') },
                                         { id: 'leaderboards', label: t('player.leaderboards') },
                                         { id: 'h2h', label: t('player.headToHead') },
+                                        { id: 'badges', label: t('badges.title') },
                                         { id: 'stats', label: t('player.stats') },
                                         { id: 'recent', label: t('player.recent') },
                                     ]}
                                 />
 
-                                {tab === 'overview' && <Overview data={data} />}
+                                {tab === 'overview' && (
+                                    <Overview data={data} onBadges={() => setTab('badges')} />
+                                )}
+
+                                {tab === 'badges' && <Badges badges={data.badges} />}
 
                                 {tab === 'leaderboards' && (
                                     <div className={dstyles.list}>

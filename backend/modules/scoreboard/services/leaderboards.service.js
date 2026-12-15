@@ -69,6 +69,23 @@ const statFieldKeys = (leaderboards) => {
     return { gameFieldKeys: [...gameFieldKeys], participantFieldKeys: [...participantFieldKeys] };
 };
 
+// Adds `previousRank`: the rank each player had before the most recent game night
+// (games within 12 hours of the latest one), so the UI can show movement arrows.
+const withRankChange = (games) => {
+    const current = computeStandings(games);
+    const latest = games.reduce((max, game) => Math.max(max, new Date(game.playedAt).getTime()), 0);
+    const before = games.filter(
+        (game) => new Date(game.playedAt).getTime() < latest - 12 * 60 * 60 * 1000
+    );
+
+    if (!before.length) {
+        return current;
+    }
+
+    const previous = new Map(computeStandings(before).map((row) => [row.playerId, row.rank]));
+    return current.map((row) => ({ ...row, previousRank: previous.get(row.playerId) ?? null }));
+};
+
 const validateDefinition = (gameType, format, shape) => {
     const game = getGame(gameType);
     const definition = getFormat(gameType, format);
@@ -203,7 +220,7 @@ const getLeaderboard = async (leaderboardSlug, viewer, query = {}) => {
 
     return {
         leaderboard: serializeLeaderboard(leaderboard),
-        standings: await attachPlayers(computeStandings(games), { viewer }),
+        standings: await attachPlayers(withRankChange(games), { viewer }),
         stats: computeFieldStats(games, statFieldKeys([leaderboard])),
         insights: {
             ...insights,
@@ -284,6 +301,94 @@ const getCombinedStandings = async (viewer, query) => {
     };
 };
 
+// Quick-entry helpers for the record sheet: the last few lineups on this leaderboard,
+// players who played today, each player's most recent participant details, and how
+// often each player plays here (to order the picker).
+const getRecent = async (leaderboardId) => {
+    const leaderboard = await ScoreboardLeaderboard.findByPk(leaderboardId);
+
+    if (!leaderboard) {
+        throw notFound('Leaderboard');
+    }
+
+    const games = await ScoreboardGame.findAll({
+        where: { leaderboardId, status: 'completed' },
+        attributes: ['id', 'shape', 'playedAt'],
+        include: [
+            {
+                association: 'participants',
+                attributes: ['playerId', 'team', 'meta'],
+                include: [
+                    {
+                        association: 'player',
+                        attributes: ['id', 'username', 'firstName', 'lastName'],
+                    },
+                ],
+            },
+        ],
+        order: [
+            ['playedAt', 'DESC'],
+            ['id', 'DESC'],
+        ],
+        limit: 200,
+    });
+
+    const dayStart = new Date();
+    dayStart.setHours(dayStart.getHours() - 12);
+    const players = new Map();
+    const counts = new Map();
+    const lastMeta = {};
+    const today = new Set();
+    const lineups = [];
+    const seenLineups = new Set();
+
+    for (const game of games) {
+        const ids = game.participants.map((entry) => entry.playerId).sort((a, b) => a - b);
+        const key = ids.join(',');
+        if (lineups.length < 3 && !seenLineups.has(key)) {
+            seenLineups.add(key);
+            lineups.push({ gameId: game.id, shape: game.shape, playerIds: ids });
+        }
+        for (const entry of game.participants) {
+            players.set(entry.playerId, entry.player);
+            counts.set(entry.playerId, (counts.get(entry.playerId) || 0) + 1);
+            if (!lastMeta[entry.playerId] && entry.meta && Object.keys(entry.meta).length) {
+                lastMeta[entry.playerId] = entry.meta;
+            }
+            if (game.playedAt >= dayStart) {
+                today.add(entry.playerId);
+            }
+        }
+    }
+
+    const serialize = (id) => {
+        const player = players.get(id);
+        return player
+            ? {
+                  id: player.id,
+                  username: player.username,
+                  firstName: player.firstName,
+                  lastName: player.lastName,
+                  displayName: `${player.firstName} ${player.lastName}`.trim(),
+              }
+            : null;
+    };
+
+    return {
+        lineups: lineups.map((lineup) => ({
+            ...lineup,
+            players: lineup.playerIds.map(serialize).filter(Boolean),
+        })),
+        today: [...today].map(serialize).filter(Boolean),
+        frequent: [...counts.entries()]
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 12)
+            .map(([id]) => serialize(id))
+            .filter(Boolean),
+        lastMeta,
+    };
+};
+
 // Previously entered values for suggest-enabled fields, most used first.
 const getSuggestions = async (leaderboardId) => {
     const leaderboard = await ScoreboardLeaderboard.findByPk(leaderboardId);
@@ -343,5 +448,6 @@ module.exports = {
     listLeaderboardGames,
     getCombinedStandings,
     getSuggestions,
+    getRecent,
     statFieldKeys,
 };

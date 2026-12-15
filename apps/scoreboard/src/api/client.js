@@ -93,9 +93,122 @@ const qs = (params = {}) => {
     return text ? `?${text}` : '';
 };
 
+// Offline outbox: game saves that fail because the network is down are kept in
+// localStorage and sent again later, in order.
+const OUTBOX_KEY = 'scoreboard.outbox';
+const FAILED_KEY = 'scoreboard.outbox.failed';
+const QUEUEABLE = ['/scoreboard/games'];
+const outboxListeners = new Set();
+let outboxCache = null;
+let flushing = null;
+
+const readList = (key) => {
+    try {
+        const value = JSON.parse(window.localStorage.getItem(key) || '[]');
+        return Array.isArray(value) ? value : [];
+    } catch {
+        return [];
+    }
+};
+
+const writeList = (key, list) => {
+    try {
+        window.localStorage.setItem(key, JSON.stringify(list));
+    } catch {
+        // Storage full or unavailable: the item stays only in memory.
+    }
+};
+
+export const getOutbox = () => {
+    if (!outboxCache) {
+        outboxCache = readList(OUTBOX_KEY);
+    }
+    return outboxCache;
+};
+
+const setOutbox = (list) => {
+    outboxCache = list;
+    writeList(OUTBOX_KEY, list);
+    outboxListeners.forEach((listener) => listener(list));
+};
+
+export const subscribeOutbox = (listener) => {
+    outboxListeners.add(listener);
+    return () => outboxListeners.delete(listener);
+};
+
+export const getOutboxFailures = () => readList(FAILED_KEY);
+
+// A fetch that never reached the server rejects with a TypeError.
+const isNetworkError = (error) => error instanceof TypeError && error.status === undefined;
+
+const post = async (path, body) => {
+    try {
+        return await request(path, { method: 'POST', body });
+    } catch (error) {
+        if (!QUEUEABLE.includes(path) || !isNetworkError(error)) {
+            throw error;
+        }
+        const item = {
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            path,
+            body,
+            queuedAt: new Date().toISOString(),
+        };
+        setOutbox([...getOutbox(), item]);
+        return { queued: true, outboxId: item.id };
+    }
+};
+
+// Sends queued posts in order. Stops at the first network failure (still offline) or
+// auth failure (not signed in yet); drops items the server rejects with another 4xx.
+export const flushOutbox = () => {
+    if (flushing) {
+        return flushing;
+    }
+
+    flushing = (async () => {
+        let sent = 0;
+        for (const item of [...getOutbox()]) {
+            try {
+                await request(item.path, { method: 'POST', body: item.body });
+                sent += 1;
+            } catch (error) {
+                const status = error.status;
+                const rejected = status >= 400 && status < 500 && status !== 401 && status !== 403;
+                if (!rejected) {
+                    break;
+                }
+                writeList(FAILED_KEY, [
+                    ...readList(FAILED_KEY),
+                    { ...item, status, error: error.message, failedAt: new Date().toISOString() },
+                ]);
+            }
+            setOutbox(getOutbox().filter((entry) => entry.id !== item.id));
+        }
+        return { sent, remaining: getOutbox().length };
+    })().finally(() => {
+        flushing = null;
+    });
+
+    return flushing;
+};
+
+if (typeof window !== 'undefined') {
+    window.addEventListener('online', () => {
+        flushOutbox();
+    });
+    window.addEventListener('storage', (event) => {
+        if (event.key === OUTBOX_KEY) {
+            outboxCache = null;
+            outboxListeners.forEach((listener) => listener(getOutbox()));
+        }
+    });
+}
+
 export const api = {
     get: (path, params) => request(`${path}${qs(params)}`),
-    post: (path, body) => request(path, { method: 'POST', body: body ?? {} }),
+    post: (path, body) => post(path, body ?? {}),
     put: (path, body) => request(path, { method: 'PUT', body }),
     patch: (path, body) => request(path, { method: 'PATCH', body }),
     delete: (path) => request(path, { method: 'DELETE' }),

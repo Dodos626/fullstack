@@ -8,6 +8,7 @@ import {
     ErrorBox,
     Field,
     Input,
+    ChipRow,
     Segmented,
     Select,
     Textarea,
@@ -22,6 +23,7 @@ import { useSubmit } from './useSubmit';
 import { useApi } from '../hooks/useApi';
 import { whenOpen } from './whenOpen';
 import { Icon } from '../components/Icon';
+import { getPresentation } from '../games/presentation';
 
 const toLocalInput = (date) => {
     const value = new Date(date);
@@ -53,6 +55,7 @@ const initialState = (game, leaderboard) => {
                 game.participants.map((entry) => [entry.playerId, entry.meta || {}])
             ),
             outcome: coop ? game.participants[0]?.result : undefined,
+            placeMode: 'select',
             draw: game.shape === '1v1' && game.participants[0]?.result === 'draw',
             meta: game.meta || {},
             notes: game.notes || '',
@@ -75,7 +78,193 @@ const initialState = (game, leaderboard) => {
         meta: {},
         notes: '',
         playedAt: toLocalInput(new Date()),
+        placeMode: 'tap',
     };
+};
+
+const usernameFor = (firstName, lastName) =>
+    `${firstName}${lastName ? `.${lastName}` : ''}`
+        .toLowerCase()
+        .normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^\p{L}\p{N}._-]+/gu, '')
+        .slice(0, 36);
+
+// Adds a first-time player straight from the record sheet, with just a name.
+const GuestForm = ({ onCreated, onCancel }) => {
+    const { t } = useI18n();
+    const [firstName, setFirstName] = useState('');
+    const [lastName, setLastName] = useState('');
+    const { busy, error, run } = useSubmit(async () => {
+        const base = usernameFor(firstName.trim(), lastName.trim()) || 'player';
+        for (let attempt = 0; attempt < 5; attempt += 1) {
+            const username = attempt ? `${base}${attempt + 1}` : base;
+            try {
+                const player = await api.post('/scoreboard/players', {
+                    firstName: firstName.trim(),
+                    lastName: lastName.trim(),
+                    username,
+                });
+                onCreated(player);
+                return;
+            } catch (caught) {
+                if (caught.status !== 409) {
+                    throw caught;
+                }
+            }
+        }
+        throw new Error(t('common.error'));
+    });
+
+    return (
+        <form
+            className={styles.guest}
+            onSubmit={(event) => {
+                event.preventDefault();
+                if (firstName.trim()) {
+                    run();
+                }
+            }}
+        >
+            <span className="small muted">{t('quick.guestHint')}</span>
+            <ErrorBox error={error} />
+            <div className={styles.guestRow}>
+                <Input
+                    value={firstName}
+                    onChange={(event) => setFirstName(event.target.value)}
+                    placeholder={t('quick.guestFirst')}
+                    aria-label={t('quick.guestFirst')}
+                    autoFocus
+                    required
+                    maxLength={60}
+                />
+                <Input
+                    value={lastName}
+                    onChange={(event) => setLastName(event.target.value)}
+                    placeholder={t('quick.guestLast')}
+                    aria-label={t('quick.guestLast')}
+                    maxLength={60}
+                />
+            </div>
+            <div className="row">
+                <Button size="small" onClick={onCancel}>
+                    {t('common.cancel')}
+                </Button>
+                <Button size="small" variant="primary" type="submit" disabled={busy}>
+                    <Icon name="userPlus" size={18} />
+                    {t('quick.guestAdd')}
+                </Button>
+            </div>
+        </form>
+    );
+};
+
+// Remembers the last leaderboard used for quick entry on the home page.
+const LAST_KEY = 'scoreboard.lastLeaderboard';
+const lastLeaderboard = (leaderboards) => {
+    try {
+        const id = Number(window.localStorage.getItem(LAST_KEY));
+        return leaderboards.find((entry) => entry.id === id) || leaderboards[0];
+    } catch {
+        return leaderboards[0];
+    }
+};
+
+// Tap players in finishing order. The last unplaced player fills in automatically;
+// "Winner only" ranks everyone else joint 2nd. Ties need the dropdown mode.
+const TapOrder = ({ state, setState, ordinal }) => {
+    const { t } = useI18n();
+    const { players, placements } = state;
+    const placed = Object.keys(placements).length;
+    const tap = (player) => {
+        const copy = { ...placements };
+        if (copy[player.id]) {
+            // Untap: remove this player and everyone placed after them.
+            const cut = copy[player.id];
+            for (const [id, place] of Object.entries(copy)) {
+                if (place >= cut) {
+                    delete copy[id];
+                }
+            }
+        } else {
+            copy[player.id] = Math.max(0, ...Object.values(copy)) + 1;
+            const left = players.filter((entry) => !copy[entry.id]);
+            if (left.length === 1) {
+                copy[left[0].id] = Math.max(...Object.values(copy)) + 1;
+            }
+        }
+        setState({ ...state, placements: copy });
+    };
+
+    return (
+        <div className="stack">
+            <span className="small muted">{t('quick.tapOrderHint')}</span>
+            <div className={styles.picker}>
+                {players.map((player) => {
+                    const place = placements[player.id];
+                    return (
+                        <button
+                            key={player.id}
+                            type="button"
+                            className={`${styles.pick} ${place === 1 ? styles.pickWinner : place ? styles.pickActive : ''}`}
+                            aria-pressed={Boolean(place)}
+                            aria-label={`${player.displayName || player.username}${place ? ` · ${ordinal(place)}` : ''}`}
+                            onClick={() => tap(player)}
+                        >
+                            {place && (
+                                <span className={styles.pickBadge}>
+                                    {place === 1 ? (
+                                        <Icon name="crown" size={14} strokeWidth={2.4} />
+                                    ) : (
+                                        ordinal(place)
+                                    )}
+                                </span>
+                            )}
+                            <Avatar player={player} />
+                            <span>{player.firstName || player.displayName}</span>
+                        </button>
+                    );
+                })}
+            </div>
+            <div className="row-wrap">
+                {players.length > 2 && (
+                    <Chip
+                        onClick={() => {
+                            const winner =
+                                Object.entries(placements).find(([, place]) => place === 1)?.[0] ??
+                                null;
+                            if (!winner) {
+                                return;
+                            }
+                            setState({
+                                ...state,
+                                placements: Object.fromEntries(
+                                    players.map((entry) => [
+                                        entry.id,
+                                        String(entry.id) === winner ? 1 : 2,
+                                    ])
+                                ),
+                            });
+                        }}
+                        disabled={!Object.values(placements).includes(1)}
+                    >
+                        <Icon name="crown" size={16} />
+                        {t('quick.winnerOnly')}
+                    </Chip>
+                )}
+                <Chip onClick={() => setState({ ...state, placeMode: 'select' })}>
+                    <Icon name="sliders" size={16} />
+                    {t('quick.dropdowns')}
+                </Chip>
+                {placed > 0 && (
+                    <Chip onClick={() => setState({ ...state, placements: {} })}>
+                        <Icon name="undo" size={16} />
+                        {t('quick.reset')}
+                    </Chip>
+                )}
+            </div>
+        </div>
+    );
 };
 
 // Tap-first result entry: pick players, then tap the winner or the finishing order.
@@ -254,7 +443,12 @@ const ResultPicker = ({ state, setState }) => {
         );
     }
 
-    // Free-for-all: each player picks a finishing place; equal places are ties.
+    // Free-for-all: tap players in finishing order (fast), or pick places from dropdowns
+    // when there are ties. Both write the same placements map.
+    if (state.placeMode !== 'select') {
+        return <TapOrder state={state} setState={setState} ordinal={ordinal} />;
+    }
+
     const setPlace = (playerId, value) => {
         const copy = { ...placements };
         if (value) {
@@ -273,7 +467,14 @@ const ResultPicker = ({ state, setState }) => {
     return (
         <div className="stack">
             <div className="spread">
-                <span className={styles.step}>{t('game.setOrder')}</span>
+                <Button
+                    size="small"
+                    variant="ghost"
+                    onClick={() => setState({ ...state, placeMode: 'tap' })}
+                >
+                    <Icon name="listOrdered" size={18} />
+                    {t('quick.tapOrder')}
+                </Button>
                 <Button
                     size="small"
                     variant="ghost"
@@ -342,15 +543,47 @@ const RecordGameSheetBody = ({
     nextTable,
     game,
     allowPending,
+    rematch,
     onClose,
     onSaved,
+    onRematch,
 }) => {
     const { t, label } = useI18n();
     const { getGame, getFormat, gameFields, participantFields } = useGames();
     const toast = useToast();
-    const [state, setState] = useState(() => initialState(game, leaderboards[0]));
+    const [state, setState] = useState(() => {
+        const start = initialState(
+            game,
+            game
+                ? leaderboards[0]
+                : leaderboards.find((entry) => entry.id === rematch?.leaderboardId) ||
+                      lastLeaderboard(leaderboards)
+        );
+        // Rematch: same players, shape and details, fresh result.
+        return rematch && !game
+            ? {
+                  ...start,
+                  shape: rematch.shape,
+                  players: rematch.participants.map((entry) => entry.player),
+                  participantMeta: Object.fromEntries(
+                      rematch.participants.map((entry) => [entry.playerId, entry.meta || {}])
+                  ),
+                  teams: Object.fromEntries(
+                      rematch.participants.map((entry) => [entry.playerId, entry.team || 1])
+                  ),
+                  meta: rematch.meta?.title ? { title: rematch.meta.title } : {},
+              }
+            : start;
+    });
+    const [guestOpen, setGuestOpen] = useState(false);
+    const [detailsOpen, setDetailsOpen] = useState(Boolean(game));
     const [suggestions, setSuggestions] = useState({});
     const clubPlayers = useApi(placePlayers ? null : '/scoreboard/players');
+    const recent = useApi(
+        !game && !tournament && state.leaderboardId
+            ? `/scoreboard/leaderboards/${state.leaderboardId}/recent`
+            : null
+    );
     const leaderboard =
         leaderboards.find((entry) => entry.id === state.leaderboardId) || leaderboards[0];
     const format = leaderboard ? getFormat(leaderboard.gameType, leaderboard.format) : null;
@@ -391,12 +624,32 @@ const RecordGameSheetBody = ({
         if (state.shape === '1v1' && state.players.length >= 2) {
             return;
         }
+        const remembered = recent.data?.lastMeta?.[player.id];
         setState({
             ...state,
             players: [...state.players, player],
             placements: state.shape === '1v1' ? {} : state.placements,
+            participantMeta:
+                remembered && !state.participantMeta[player.id]
+                    ? { ...state.participantMeta, [player.id]: remembered }
+                    : state.participantMeta,
         });
     };
+
+    const addLineup = (lineup) =>
+        setState({
+            ...state,
+            shape:
+                lineup.shape && format?.shapes.includes(lineup.shape) ? lineup.shape : state.shape,
+            players: lineup.players,
+            placements: {},
+            participantMeta: Object.fromEntries(
+                lineup.players.map((player) => [
+                    player.id,
+                    state.participantMeta[player.id] || recent.data?.lastMeta?.[player.id] || {},
+                ])
+            ),
+        });
 
     const buildBody = (status) => {
         const completed = status === 'completed';
@@ -452,7 +705,40 @@ const RecordGameSheetBody = ({
                   leaderboardId: leaderboard.id,
                   ...(tournament ? { tournamentId: tournament.id } : {}),
               });
-        toast(t('game.recorded'));
+        try {
+            window.localStorage.setItem(LAST_KEY, String(leaderboard.id));
+        } catch {
+            // Storage can be unavailable in private modes.
+        }
+
+        if (saved?.queued) {
+            toast(t('quick.queued'), { duration: 5000 });
+        } else if (game) {
+            toast(t('game.recorded'));
+        } else {
+            toast(t('game.recorded'), {
+                actions: [
+                    {
+                        label: t('quick.undo'),
+                        icon: 'undo',
+                        onClick: async () => {
+                            await api.delete(`/scoreboard/games/${saved.id}`);
+                            toast(t('quick.undone'));
+                            onSaved?.(null);
+                        },
+                    },
+                    ...(onRematch && !tournament
+                        ? [
+                              {
+                                  label: t('quick.rematch'),
+                                  icon: 'repeat',
+                                  onClick: () => onRematch(saved),
+                              },
+                          ]
+                        : []),
+                ],
+            });
+        }
         onSaved?.(saved);
     });
 
@@ -465,6 +751,34 @@ const RecordGameSheetBody = ({
         ...known,
         ...state.players.filter((player) => !known.some((entry) => entry.id === player.id)),
     ];
+    // Quick groups first: today's players, then regulars on this leaderboard, then everyone.
+    const free = (list = []) => list.filter((player) => !selectedIds.has(player.id));
+    const todayIds = new Set((recent.data?.today || []).map((player) => player.id));
+    const groups = placePlayers
+        ? [{ id: 'everyone', players: free(pool) }]
+        : [
+              { id: 'today', players: free(recent.data?.today) },
+              {
+                  id: 'regulars',
+                  players: free(recent.data?.frequent).filter((player) => !todayIds.has(player.id)),
+              },
+          ].filter((group) => group.players.length);
+    const shownIds = new Set(groups.flatMap((group) => group.players.map((player) => player.id)));
+    const rest = free(pool).filter((player) => !shownIds.has(player.id));
+    const lastLineup = recent.data?.lineups?.[0];
+    const winner = state.players.find((player) =>
+        state.shape === 'teams'
+            ? state.placements[state.teams[player.id] || 1] === 1
+            : state.placements[player.id] === 1
+    );
+    const isDraw =
+        state.draw ||
+        (state.shape !== 'teams' &&
+            state.shape !== 'coop' &&
+            state.players.length > 1 &&
+            state.players.every((player) => state.placements[player.id] === 1));
+    const dirty = !game && state.players.length > 0;
+    const hasDetails = pFields.length > 0 || Boolean(scoreLabel);
 
     return (
         <Sheet
@@ -477,8 +791,33 @@ const RecordGameSheetBody = ({
                       : t('game.record')
             }
             onClose={onClose}
+            confirmClose={
+                dirty
+                    ? {
+                          title: t('quick.discardTitle'),
+                          body: t('quick.discardBody'),
+                          keep: t('quick.keepEditing'),
+                          discard: t('quick.discard'),
+                      }
+                    : undefined
+            }
             footer={
                 <>
+                    {state.players.length > 1 && (winner || isDraw || state.outcome) && (
+                        <span className={styles.summary}>
+                            {isDraw
+                                ? t('quick.summaryDraw', { n: state.players.length })
+                                : state.shape === 'coop'
+                                  ? `${t(state.outcome === 'win' ? 'game.groupWon' : 'game.groupLost')} · ${state.players.length}`
+                                  : t('quick.summary', {
+                                        winner:
+                                            state.shape === 'teams'
+                                                ? `${t('game.team')} ${state.teams[winner.id] || 1}`
+                                                : winner.firstName || winner.displayName,
+                                        n: state.players.length,
+                                    })}
+                        </span>
+                    )}
                     {allowPending && (
                         <Button disabled={busy} onClick={() => run('pending')}>
                             {t('game.savePending')}
@@ -494,30 +833,28 @@ const RecordGameSheetBody = ({
                 <ErrorBox error={error} />
 
                 {leaderboards.length > 1 && !game && (
-                    <Field label={t('place.leaderboards')}>
-                        <Select
-                            value={state.leaderboardId}
-                            onChange={(event) => {
-                                const next = leaderboards.find(
-                                    (entry) => entry.id === Number(event.target.value)
-                                );
-                                setState({
-                                    ...state,
-                                    leaderboardId: next.id,
-                                    shape: next.defaultShape,
-                                    placements: {},
-                                    meta: {},
-                                    participantMeta: {},
-                                });
-                            }}
-                        >
-                            {leaderboards.map((entry) => (
-                                <option key={entry.id} value={entry.id}>
-                                    {entry.name}
-                                </option>
-                            ))}
-                        </Select>
-                    </Field>
+                    <ChipRow>
+                        {leaderboards.map((entry) => (
+                            <Chip
+                                key={entry.id}
+                                active={entry.id === leaderboard.id}
+                                onClick={() =>
+                                    entry.id !== leaderboard.id &&
+                                    setState({
+                                        ...state,
+                                        leaderboardId: entry.id,
+                                        shape: entry.defaultShape,
+                                        placements: {},
+                                        meta: {},
+                                        participantMeta: {},
+                                    })
+                                }
+                            >
+                                <Icon name={getPresentation(entry.gameType).icon} size={16} />
+                                {entry.name}
+                            </Chip>
+                        ))}
+                    </ChipRow>
                 )}
 
                 {format && format.shapes.length > 1 && (
@@ -540,10 +877,10 @@ const RecordGameSheetBody = ({
                     />
                 )}
 
-                {gFields.length > 0 && (
+                {gFields.some((field) => field.required) && (
                     <div className="stack">
                         <MetaFields
-                            fields={gFields}
+                            fields={gFields.filter((field) => field.required)}
                             value={state.meta}
                             suggestions={suggestions}
                             format={leaderboard.format}
@@ -564,22 +901,66 @@ const RecordGameSheetBody = ({
                             ))}
                         </div>
                     )}
-                    {pool.length > 0 && (
-                        <>
-                            <span className="small muted">{t('game.recentPlayers')}</span>
+                    {lastLineup && state.players.length === 0 && (
+                        <button
+                            type="button"
+                            className={styles.lineupButton}
+                            onClick={() => addLineup(lastLineup)}
+                        >
+                            <Icon name="repeat" size={20} />
+                            <span className="grow">
+                                <strong>{t('quick.lastPod')}</strong>
+                                <span className="small muted ellipsis" style={{ display: 'block' }}>
+                                    {lastLineup.players
+                                        .map((player) => player.firstName || player.displayName)
+                                        .join(', ')}
+                                </span>
+                            </span>
+                        </button>
+                    )}
+                    {groups.map((group) => (
+                        <div key={group.id} className="stack" style={{ gap: 6 }}>
+                            <span className="small muted">{t(`quick.${group.id}`)}</span>
                             <div className="row-wrap">
-                                {pool
-                                    .filter((player) => !selectedIds.has(player.id))
-                                    .map((player) => (
-                                        <Chip key={player.id} onClick={() => togglePlayer(player)}>
-                                            <Icon name="plus" size={16} />
-                                            {player.displayName || player.username}
-                                        </Chip>
-                                    ))}
+                                {group.players.map((player) => (
+                                    <Chip key={player.id} onClick={() => togglePlayer(player)}>
+                                        <Icon name="plus" size={16} />
+                                        {player.displayName || player.username}
+                                    </Chip>
+                                ))}
                             </div>
-                        </>
+                        </div>
+                    ))}
+                    {!placePlayers && rest.length > 0 && (
+                        <details className={styles.everyone}>
+                            <summary>
+                                {t('quick.everyone')} · {rest.length}
+                            </summary>
+                            <div className="row-wrap" style={{ marginTop: 8 }}>
+                                {rest.map((player) => (
+                                    <Chip key={player.id} onClick={() => togglePlayer(player)}>
+                                        <Icon name="plus" size={16} />
+                                        {player.displayName || player.username}
+                                    </Chip>
+                                ))}
+                            </div>
+                        </details>
                     )}
                     <PlayerSearch exclude={selectedIds} onPick={togglePlayer} />
+                    {!guestOpen ? (
+                        <Button variant="ghost" size="small" onClick={() => setGuestOpen(true)}>
+                            <Icon name="userPlus" size={18} />
+                            {t('quick.guest')}
+                        </Button>
+                    ) : (
+                        <GuestForm
+                            onCancel={() => setGuestOpen(false)}
+                            onCreated={(player) => {
+                                setGuestOpen(false);
+                                togglePlayer(player);
+                            }}
+                        />
+                    )}
                 </div>
 
                 {state.players.length > 0 && (
@@ -589,57 +970,80 @@ const RecordGameSheetBody = ({
                     </div>
                 )}
 
-                {(pFields.length > 0 || scoreLabel) && state.players.length > 0 && (
+                {hasDetails && state.players.length > 0 && (
                     <div className="stack">
-                        <span className={styles.step}>3 · {t('game.details')}</span>
-                        {state.players.map((player) => (
-                            <div key={player.id} className={styles.detailRow}>
-                                <div className="row">
-                                    <Avatar player={player} />
-                                    <strong className="grow ellipsis">
-                                        {player.displayName || player.username}
-                                    </strong>
-                                    {scoreLabel && state.shape !== '1v1' && (
-                                        <Input
-                                            className={styles.scoreInput}
-                                            type="number"
-                                            inputMode="numeric"
-                                            value={state.scores[player.id] ?? ''}
-                                            placeholder={scoreLabel}
-                                            aria-label={`${scoreLabel} · ${player.displayName || player.username}`}
-                                            onChange={(event) =>
+                        <button
+                            type="button"
+                            className={styles.detailsToggle}
+                            aria-expanded={detailsOpen}
+                            onClick={() => setDetailsOpen(!detailsOpen)}
+                        >
+                            <span className={styles.step}>3 · {t('game.details')}</span>
+                            <span className="small muted grow">
+                                {leaderboard.gameType === 'mtg'
+                                    ? t('quick.details')
+                                    : t('quick.detailsGeneric')}
+                            </span>
+                            <Icon name={detailsOpen ? 'up' : 'down'} size={20} />
+                        </button>
+                        {detailsOpen && gFields.some((field) => !field.required) && (
+                            <MetaFields
+                                fields={gFields.filter((field) => !field.required)}
+                                value={state.meta}
+                                suggestions={suggestions}
+                                format={leaderboard.format}
+                                onChange={(meta) => setState({ ...state, meta })}
+                            />
+                        )}
+                        {detailsOpen &&
+                            state.players.map((player) => (
+                                <div key={player.id} className={styles.detailRow}>
+                                    <div className="row">
+                                        <Avatar player={player} />
+                                        <strong className="grow ellipsis">
+                                            {player.displayName || player.username}
+                                        </strong>
+                                        {scoreLabel && state.shape !== '1v1' && (
+                                            <Input
+                                                className={styles.scoreInput}
+                                                type="number"
+                                                inputMode="numeric"
+                                                value={state.scores[player.id] ?? ''}
+                                                placeholder={scoreLabel}
+                                                aria-label={`${scoreLabel} · ${player.displayName || player.username}`}
+                                                onChange={(event) =>
+                                                    setState({
+                                                        ...state,
+                                                        scores: {
+                                                            ...state.scores,
+                                                            [player.id]: event.target.value,
+                                                        },
+                                                    })
+                                                }
+                                            />
+                                        )}
+                                    </div>
+                                    {pFields.length > 0 && (
+                                        <MetaFields
+                                            compact
+                                            fields={pFields}
+                                            format={leaderboard.format}
+                                            context={state.meta}
+                                            value={state.participantMeta[player.id]}
+                                            suggestions={suggestions}
+                                            onChange={(meta) =>
                                                 setState({
                                                     ...state,
-                                                    scores: {
-                                                        ...state.scores,
-                                                        [player.id]: event.target.value,
+                                                    participantMeta: {
+                                                        ...state.participantMeta,
+                                                        [player.id]: meta,
                                                     },
                                                 })
                                             }
                                         />
                                     )}
                                 </div>
-                                {pFields.length > 0 && (
-                                    <MetaFields
-                                        compact
-                                        fields={pFields}
-                                        format={leaderboard.format}
-                                        context={state.meta}
-                                        value={state.participantMeta[player.id]}
-                                        suggestions={suggestions}
-                                        onChange={(meta) =>
-                                            setState({
-                                                ...state,
-                                                participantMeta: {
-                                                    ...state.participantMeta,
-                                                    [player.id]: meta,
-                                                },
-                                            })
-                                        }
-                                    />
-                                )}
-                            </div>
-                        ))}
+                            ))}
                     </div>
                 )}
 

@@ -16,7 +16,7 @@ import {
     Section,
     Tabs,
 } from '../components/ui';
-import { Podium, Standings } from '../components/Standings';
+import { MIN_RANKED_GAMES, Podium, Standings } from '../components/Standings';
 import { GameCard } from '../components/GameCard';
 import { FieldStats, StatTiles } from '../components/Stats';
 import { useApi } from '../hooks/useApi';
@@ -105,6 +105,7 @@ export const Leaderboard = () => {
     const navigate = useNavigate();
     const [tab, setTab] = useState('standings');
     const [sheet, setSheet] = useState(null);
+    const [rematch, setRematch] = useState(null);
     const [filter, setFilter] = useState({});
     const base = `/scoreboard/leaderboards/by-slug/${leaderboardSlug}`;
     const state = useApi(base, filter);
@@ -188,8 +189,8 @@ export const Leaderboard = () => {
 
                         {tab === 'standings' && (
                             <div className="stack">
-                                <Podium rows={data.standings} />
-                                <Standings rows={data.standings} />
+                                <Podium rows={data.standings} minGames={MIN_RANKED_GAMES} />
+                                <Standings rows={data.standings} minGames={MIN_RANKED_GAMES} />
                                 <p className="small muted">
                                     {t('leaderboard.pointsRules')}: {t('leaderboard.win')}{' '}
                                     {leaderboard.pointsConfig.win} · {t('leaderboard.draw')}{' '}
@@ -328,7 +329,12 @@ export const Leaderboard = () => {
                         {canEdit && (
                             <>
                                 {leaderboard.active && (
-                                    <Fab onClick={() => setSheet('record')}>
+                                    <Fab
+                                        onClick={() => {
+                                            setRematch(null);
+                                            setSheet('record');
+                                        }}
+                                    >
                                         <Icon name="plus" size={22} />
                                         {t('place.recordGame')}
                                     </Fab>
@@ -346,12 +352,18 @@ export const Leaderboard = () => {
                                     }
                                 />
                                 <RecordGameSheet
+                                    key={rematch?.id ?? 'new'}
                                     open={sheet === 'record'}
                                     leaderboards={[leaderboard]}
+                                    rematch={rematch}
                                     onClose={() => setSheet(null)}
                                     onSaved={() => {
                                         setSheet(null);
                                         state.reload();
+                                    }}
+                                    onRematch={(saved) => {
+                                        setRematch(saved);
+                                        setSheet('record');
                                     }}
                                 />
                                 <TournamentForm
