@@ -9,7 +9,22 @@ test('login validator normalizes email addresses', () => {
         password: 'Password123!',
     });
 
-    assert.equal(result.email, 'user@example.com');
+    assert.equal(result.identifier, 'user@example.com');
+});
+
+test('login validator accepts usernames as identifiers', () => {
+    const result = loginSchema.parse({
+        identifier: ' Theo ',
+        password: 'Password123!',
+    });
+
+    assert.equal(result.identifier, 'theo');
+});
+
+test('login validator requires an identifier', () => {
+    const result = loginSchema.safeParse({ password: 'Password123!' });
+
+    assert.equal(result.success, false);
 });
 
 test('register validator rejects short passwords', () => {

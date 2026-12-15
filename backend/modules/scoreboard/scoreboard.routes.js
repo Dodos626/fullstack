@@ -1,0 +1,273 @@
+const express = require('express');
+const { z } = require('zod');
+const { optionalAuth, requireRoles } = require('../../middleware/optionalAuth.middleware');
+const { successResponse, errorResponse } = require('../../utils/apiResponse.utils');
+const { HttpError } = require('./scoreboard.errors');
+const { listGames, SHAPES } = require('./games');
+const { ScoreboardPlayer } = require('../../models');
+const schemas = require('./scoreboard.schemas');
+const club = require('./services/club.service');
+const cards = require('./services/cards.service');
+const leaderboards = require('./services/leaderboards.service');
+const games = require('./services/games.service');
+const tournaments = require('./services/tournaments.service');
+const players = require('./services/players.service');
+const { serializePlayer } = require('./services/shared');
+
+const router = express.Router();
+const editor = requireRoles('scoreboard', 'admin');
+const admin = requireRoles('admin');
+const idParam = z.coerce.number().int().positive();
+
+const handle =
+    (fn, { status = 200, message = 'OK' } = {}) =>
+    async (req, res, next) => {
+        try {
+            const data = await fn(req, res);
+            return successResponse(res, data ?? null, message, status);
+        } catch (error) {
+            if (error instanceof HttpError) {
+                return errorResponse(res, error.message, error.status);
+            }
+
+            if (error instanceof z.ZodError) {
+                const issue = error.issues[0];
+                const field = issue?.path?.join('.');
+                return errorResponse(
+                    res,
+                    field ? `${field}: ${issue.message}` : 'Invalid request',
+                    400
+                );
+            }
+
+            return next(error);
+        }
+    };
+
+const id = (req, key = 'id') => idParam.parse(req.params[key]);
+
+router.use(optionalAuth);
+
+router.get(
+    '/meta',
+    handle(() => ({ games: listGames(), shapes: SHAPES }))
+);
+
+router.get(
+    '/me',
+    handle(async (req) => {
+        if (!req.user) {
+            return { user: null, player: null, canEdit: false };
+        }
+
+        const player = await ScoreboardPlayer.findOne({ where: { userId: req.user.id } });
+        return {
+            user: { id: req.user.id, role: req.user.role },
+            player: serializePlayer(player),
+            canEdit: ['scoreboard', 'admin'].includes(req.user.role),
+            isAdmin: req.user.role === 'admin',
+        };
+    })
+);
+
+// Club (the app serves a single club)
+router.get(
+    '/club',
+    handle((req) => club.getOverview(req.user))
+);
+router.patch(
+    '/club',
+    editor,
+    handle((req) => club.updateClub(req, schemas.clubUpdateSchema.parse(req.body)))
+);
+router.get(
+    '/standings',
+    handle((req) =>
+        leaderboards.getCombinedStandings(req.user, schemas.standingsQuerySchema.parse(req.query))
+    )
+);
+
+// Card and catalog lookups for the game entry form
+router.get(
+    '/cards/mtg/commanders',
+    handle((req) => cards.searchCommanders(schemas.cardSearchSchema.parse(req.query).q))
+);
+router.get(
+    '/cards/mtg/search',
+    handle((req) => cards.searchMtgCards(schemas.cardSearchSchema.parse(req.query).q))
+);
+router.get(
+    '/cards/mtg/named',
+    handle((req) => cards.getMtgCard(schemas.cardSearchSchema.parse(req.query).q))
+);
+router.get(
+    '/cards/fab/heroes',
+    handle((req) => {
+        const query = schemas.cardSearchSchema.parse(req.query);
+        return cards.searchFabHeroes(query.q, query.format);
+    })
+);
+
+// Leaderboards
+router.get(
+    '/leaderboards/by-slug/:leaderboardSlug',
+    handle((req) =>
+        leaderboards.getLeaderboard(
+            req.params.leaderboardSlug,
+            req.user,
+            schemas.pageQuerySchema.parse(req.query)
+        )
+    )
+);
+router.get(
+    '/leaderboards/by-slug/:leaderboardSlug/games',
+    handle((req) =>
+        leaderboards.listLeaderboardGames(
+            req.params.leaderboardSlug,
+            req.user,
+            schemas.pageQuerySchema.parse(req.query)
+        )
+    )
+);
+router.get(
+    '/leaderboards/:id/suggestions',
+    editor,
+    handle((req) => leaderboards.getSuggestions(id(req)))
+);
+router.post(
+    '/leaderboards',
+    editor,
+    handle(
+        (req) =>
+            leaderboards.createLeaderboard(req, schemas.leaderboardCreateSchema.parse(req.body)),
+        {
+            status: 201,
+            message: 'Leaderboard created',
+        }
+    )
+);
+router.patch(
+    '/leaderboards/:id',
+    editor,
+    handle((req) =>
+        leaderboards.updateLeaderboard(
+            req,
+            id(req),
+            schemas.leaderboardUpdateSchema.parse(req.body)
+        )
+    )
+);
+
+// Games
+router.get(
+    '/games/:id',
+    handle((req) => games.getGameDetail(id(req)))
+);
+router.post(
+    '/games',
+    editor,
+    handle((req) => games.createGame(req, schemas.gameCreateSchema.parse(req.body)), {
+        status: 201,
+        message: 'Game recorded',
+    })
+);
+router.put(
+    '/games/:id',
+    editor,
+    handle((req) => games.updateGame(req, id(req), schemas.gameUpdateSchema.parse(req.body)))
+);
+router.delete(
+    '/games/:id',
+    editor,
+    handle((req) => games.deleteGame(req, id(req)), { message: 'Game deleted' })
+);
+
+// Tournaments
+router.get(
+    '/tournaments/:id',
+    handle((req) => tournaments.getTournament(id(req), req.user))
+);
+router.post(
+    '/tournaments',
+    editor,
+    handle(
+        (req) => tournaments.createTournament(req, schemas.tournamentCreateSchema.parse(req.body)),
+        { status: 201, message: 'Tournament created' }
+    )
+);
+router.patch(
+    '/tournaments/:id',
+    editor,
+    handle((req) =>
+        tournaments.updateTournament(req, id(req), schemas.tournamentUpdateSchema.parse(req.body))
+    )
+);
+router.post(
+    '/tournaments/:id/entries',
+    editor,
+    handle((req) =>
+        tournaments.updateEntries(req, id(req), schemas.tournamentEntriesSchema.parse(req.body))
+    )
+);
+router.delete(
+    '/tournaments/:id',
+    editor,
+    handle((req) => tournaments.deleteTournament(req, id(req)), { message: 'Tournament deleted' })
+);
+
+// Players
+router.get(
+    '/players',
+    handle((req) =>
+        players.searchPlayers(req.user, {
+            q: typeof req.query.q === 'string' ? req.query.q.slice(0, 60) : undefined,
+        })
+    )
+);
+router.get(
+    '/rivalry/:a/:b',
+    handle((req) =>
+        players.getRivalry(
+            req.params.a,
+            req.params.b,
+            req.user,
+            schemas.rivalryQuerySchema.parse(req.query)
+        )
+    )
+);
+router.get(
+    '/players/:username',
+    handle((req) => players.getPlayerProfile(req.params.username, req.user))
+);
+router.post(
+    '/players',
+    editor,
+    handle((req) => players.createPlayer(req, schemas.playerCreateSchema.parse(req.body)), {
+        status: 201,
+        message: 'Player created',
+    })
+);
+router.patch(
+    '/players/:id',
+    editor,
+    handle((req) => players.updatePlayer(req, id(req), schemas.playerUpdateSchema.parse(req.body)))
+);
+router.put(
+    '/players/:id/account',
+    admin,
+    handle((req) => players.setPlayerAccount(req, id(req), schemas.accountSchema.parse(req.body)))
+);
+router.delete(
+    '/players/:id/account',
+    admin,
+    handle((req) => players.removePlayerAccount(req, id(req)))
+);
+
+// Audit log
+router.get(
+    '/audit',
+    editor,
+    handle((req) => players.listAudit(schemas.pageQuerySchema.parse(req.query)))
+);
+
+module.exports = router;

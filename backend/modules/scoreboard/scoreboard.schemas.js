@@ -1,0 +1,191 @@
+const { z } = require('zod');
+const { SHAPES } = require('./games');
+
+const id = z.coerce.number().int().positive();
+const optionalText = (max) =>
+    z
+        .string()
+        .trim()
+        .max(max)
+        .transform((value) => value || null)
+        .nullable()
+        .optional();
+const slug = z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Use lowercase letters, numbers and dashes')
+    .max(80);
+const username = z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(
+        /^[\p{L}\p{N}._-]{2,40}$/u,
+        'Usernames use 2-40 letters, numbers, dots, dashes or underscores'
+    );
+const tag = z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(1)
+    .max(40)
+    .regex(/^[\p{L}\p{N} _-]+$/u, 'Tags use letters, numbers, spaces and dashes');
+const points = z.coerce.number().int().min(-100).max(100);
+
+const pointsConfigSchema = z.object({
+    win: points,
+    draw: points,
+    loss: points,
+    participation: points.default(0),
+    placement: z.array(points).max(12).optional(),
+});
+
+const clubUpdateSchema = z
+    .object({
+        name: z.string().trim().min(2).max(120),
+        description: optionalText(2000),
+        location: optionalText(200),
+    })
+    .partial();
+
+const playerCreateSchema = z.object({
+    username,
+    firstName: z.string().trim().min(1).max(60),
+    lastName: z.string().trim().max(60).default(''),
+});
+
+const playerUpdateSchema = playerCreateSchema.partial();
+
+const leaderboardCreateSchema = z.object({
+    name: z.string().trim().min(2).max(120),
+    slug: slug.optional(),
+    description: optionalText(2000),
+    gameType: z.string().trim().min(1).max(40),
+    format: z.string().trim().min(1).max(40),
+    defaultShape: z.enum(SHAPES).optional(),
+    tags: z.array(tag).max(20).default([]),
+    pointsConfig: pointsConfigSchema.optional(),
+});
+
+const leaderboardUpdateSchema = leaderboardCreateSchema
+    .omit({ gameType: true })
+    .partial()
+    .extend({ active: z.boolean().optional() });
+
+const participantSchema = z.object({
+    playerId: id,
+    team: z.coerce.number().int().min(1).max(16).nullable().optional(),
+    placement: z.coerce.number().int().min(1).max(16).nullable().optional(),
+    result: z.enum(['win', 'loss', 'draw']).nullable().optional(),
+    score: z.coerce.number().int().min(-100000).max(100000).nullable().optional(),
+    meta: z.record(z.string(), z.unknown()).default({}),
+});
+
+const gameCreateSchema = z.object({
+    leaderboardId: id,
+    tournamentId: id.nullable().optional(),
+    round: z.coerce.number().int().min(1).max(99).nullable().optional(),
+    tableNumber: z.coerce.number().int().min(1).max(999).nullable().optional(),
+    shape: z.enum(SHAPES),
+    status: z.enum(['pending', 'completed']).default('completed'),
+    outcome: z.enum(['win', 'loss']).optional(),
+    playedAt: z.coerce.date().optional(),
+    notes: optionalText(2000),
+    meta: z.record(z.string(), z.unknown()).default({}),
+    participants: z.array(participantSchema).min(1).max(16),
+});
+
+const gameUpdateSchema = gameCreateSchema.omit({ leaderboardId: true, tournamentId: true });
+
+const tournamentCreateSchema = z.object({
+    leaderboardId: id,
+    name: z.string().trim().min(2).max(120),
+    kind: z.string().trim().min(1).max(40),
+    startsAt: z.coerce.date().optional(),
+    notes: optionalText(2000),
+    playerIds: z.array(id).max(256).default([]),
+});
+
+const tournamentUpdateSchema = z.object({
+    name: z.string().trim().min(2).max(120).optional(),
+    kind: z.string().trim().min(1).max(40).optional(),
+    notes: optionalText(2000),
+    status: z.enum(['draft', 'live', 'finished']).optional(),
+    currentRound: z.coerce.number().int().min(0).max(99).optional(),
+    roundMinutes: z.coerce.number().int().min(0).max(600).optional(),
+});
+
+const tournamentEntriesSchema = z.object({
+    add: z.array(id).max(256).default([]),
+    remove: z.array(id).max(256).default([]),
+    drop: z.array(id).max(256).default([]),
+    undrop: z.array(id).max(256).default([]),
+});
+
+const accountSchema = z.object({
+    password: z.string().min(8).max(128).optional(),
+    email: z
+        .string()
+        .trim()
+        .toLowerCase()
+        .pipe(z.email())
+        .nullable()
+        .optional()
+        .or(z.literal('').transform(() => null)),
+});
+
+const standingsQuerySchema = z.object({
+    leaderboards: z
+        .string()
+        .optional()
+        .transform((value) =>
+            value
+                ? value
+                      .split(',')
+                      .map(Number)
+                      .filter((entry) => Number.isInteger(entry) && entry > 0)
+                : []
+        ),
+    tag: tag.optional(),
+    filterKey: z.string().trim().max(40).optional(),
+    filterValue: z.string().trim().max(200).optional(),
+});
+
+const pageQuerySchema = z.object({
+    page: z.coerce.number().int().min(1).max(10000).default(1),
+    pageSize: z.coerce.number().int().min(1).max(100).default(20),
+    filterKey: z.string().trim().max(40).optional(),
+    filterValue: z.string().trim().max(200).optional(),
+});
+
+const cardSearchSchema = z.object({
+    q: z.string().trim().max(80).default(''),
+    format: z.string().trim().max(40).optional(),
+});
+
+const rivalryQuerySchema = z.object({
+    leaderboardId: id.optional(),
+    gameType: z.string().trim().max(40).optional(),
+    filterKey: z.string().trim().max(40).optional(),
+    filterValue: z.string().trim().max(200).optional(),
+});
+
+module.exports = {
+    rivalryQuerySchema,
+    clubUpdateSchema,
+    cardSearchSchema,
+    playerCreateSchema,
+    playerUpdateSchema,
+    leaderboardCreateSchema,
+    leaderboardUpdateSchema,
+    gameCreateSchema,
+    gameUpdateSchema,
+    tournamentCreateSchema,
+    tournamentUpdateSchema,
+    tournamentEntriesSchema,
+    accountSchema,
+    standingsQuerySchema,
+    pageQuerySchema,
+    pointsConfigSchema,
+};

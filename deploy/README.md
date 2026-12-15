@@ -18,6 +18,19 @@ Under **Settings → Secrets and variables → Actions → Secrets**, set:
 | `JWT_ACCESS_SECRET`  | Independent secret, at least 16 characters as required by the API  |
 | `JWT_REFRESH_SECRET` | Independent secret, at least 16 characters as required by the API  |
 
+Optional secrets for the production bootstrap seeder (`backend/seeders-production`), which
+runs on every deployment and creates the club "Λέσχη Φίλων Φανταστικού" and the admin
+`dodos626` (Theodoros Chalkidis) if they do not exist yet:
+
+| Secret           | Value                                                                    |
+| ---------------- | ------------------------------------------------------------------------ |
+| `ADMIN_PASSWORD` | Password for `dodos626` (8+ characters). Only used when creating the account |
+| `ADMIN_EMAIL`    | Optional email for the same account                                      |
+
+Without `ADMIN_PASSWORD` the club is still created and the admin is skipped with a warning.
+Changing the secret later does not change an existing password. You can remove the secret
+after the first successful deployment.
+
 Secrets are serialized literally, including punctuation and spaces. You can use
 `openssl rand -hex 32` to generate secrets, but hexadecimal values are not required.
 
@@ -50,8 +63,8 @@ does not change firewall rules. GitHub-hosted runners must be able to reach SSH.
 ## Cloudflare DNS and HTTPS
 
 Create DNS-only A records pointing to the server IP for `@`, `user`, `guest`, `admin`,
-and `gamefinder`. For `APP_DOMAIN=app.example.com`, use `app`, `user.app`, `guest.app`,
-`admin.app`, and `gamefinder.app`. Remove conflicting records; add AAAA only if IPv6
+`gamefinder`, and `scoreboard`. For `APP_DOMAIN=app.example.com`, use `app`, `user.app`,
+`guest.app`, `admin.app`, `gamefinder.app`, and `scoreboard.app`. Remove conflicting records; add AAAA only if IPv6
 is reachable too.
 
 Caddy obtains certificates automatically once DNS resolves and ports 80/443 are

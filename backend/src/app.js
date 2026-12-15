@@ -12,6 +12,7 @@ const { env } = require('../config/env');
 const authRoutes = require('../modules/auth/auth.routes');
 const userRoutes = require('../modules/users/users.routes');
 const gameFinderCatalogRoutes = require('../modules/gamefinder/catalog/gamefinderCatalog.routes');
+const scoreboardRoutes = require('../modules/scoreboard/scoreboard.routes');
 const { errorHandler } = require('../middleware/error.middleware');
 
 const app = express();
@@ -49,6 +50,7 @@ app.use('/api/auth', authLimiter, authRoutes);
 
 app.use('/api/users', verifyAuth, enforceAppAccess, userRoutes);
 app.use('/api/gamefinder/catalog', gameFinderCatalogRoutes);
+app.use('/api/scoreboard', scoreboardRoutes);
 
 app.use(errorHandler);
 

@@ -1,0 +1,354 @@
+/*
+ * Theme tokens. Components only use the semantic names below; each
+ * [data-theme] block maps them to a palette. Backgrounds are separate
+ * ([data-bg]) and are tinted by --pattern, so any background fits any theme.
+ */
+:root,
+[data-theme='map'] {
+    --bg: #101827;
+    --bg-2: #0a111c;
+    --surface: rgb(28 41 59 / 90%);
+    --surface-solid: #1c293b;
+    --surface-2: #27374d;
+    --text: #e8dfc9;
+    --muted: #a9a798;
+    --border: rgb(201 164 92 / 24%);
+    --border-strong: rgb(201 164 92 / 55%);
+    --accent: #c9a45c;
+    --accent-text: #d8b673;
+    --on-accent: #101827;
+    --success: #527b68;
+    --success-text: #8cc4a6;
+    --danger: #a84d4d;
+    --danger-text: #e59a9a;
+    --draw: #6f7a8c;
+    --chrome: rgb(16 24 39 / 88%);
+    --scrim: rgb(5 9 16 / 72%);
+    --pattern: #c9a45c;
+    --pattern-opacity: 0.32;
+    --glow: rgb(42 66 86 / 55%);
+    --shadow: 0 8px 24px rgb(0 0 0 / 38%);
+    color-scheme: dark;
+}
+
+[data-theme='felt'] {
+    --bg: #0d211b;
+    --bg-2: #07140f;
+    --surface: rgb(21 50 41 / 90%);
+    --surface-solid: #153229;
+    --surface-2: #1f4337;
+    --text: #efe8d5;
+    --muted: #aab3a1;
+    --border: rgb(217 174 82 / 24%);
+    --border-strong: rgb(217 174 82 / 55%);
+    --accent: #d9ae52;
+    --accent-text: #e3bd6c;
+    --on-accent: #10231c;
+    --success: #3f8f6c;
+    --success-text: #8fd4b0;
+    --danger: #b04a43;
+    --danger-text: #f0a198;
+    --draw: #6d7f76;
+    --chrome: rgb(13 33 27 / 90%);
+    --scrim: rgb(3 10 7 / 72%);
+    --pattern: #e3c27a;
+    --pattern-opacity: 0.16;
+    --glow: rgb(46 110 84 / 45%);
+    --shadow: 0 8px 24px rgb(0 0 0 / 40%);
+    color-scheme: dark;
+}
+
+[data-theme='parchment'] {
+    --bg: #efe6d2;
+    --bg-2: #e3d6bb;
+    --surface: rgb(255 252 244 / 92%);
+    --surface-solid: #fffcf4;
+    --surface-2: #f1e8d6;
+    --text: #1f2430;
+    --muted: #5b5a55;
+    --border: rgb(122 90 36 / 22%);
+    --border-strong: rgb(122 90 36 / 50%);
+    --accent: #8b6420;
+    --accent-text: #7a5618;
+    --on-accent: #fffcf4;
+    --success: #2f6b4f;
+    --success-text: #2a6247;
+    --danger: #a13a3a;
+    --danger-text: #9b3434;
+    --draw: #6e7480;
+    --chrome: rgb(250 245 233 / 92%);
+    --scrim: rgb(31 36 48 / 55%);
+    --pattern: #8b6420;
+    --pattern-opacity: 0.2;
+    --glow: rgb(255 255 255 / 60%);
+    --shadow: 0 6px 18px rgb(74 56 22 / 14%);
+    color-scheme: light;
+}
+
+:root {
+    --font-body: 'IBM Plex Sans', system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --font-heading: 'Alegreya', Georgia, 'Times New Roman', serif;
+    --font-display: 'Alegreya SC', 'Alegreya', Georgia, serif;
+
+    --gold: #d4af37;
+    --silver: #b8bfca;
+    --bronze: #c07f4e;
+
+    --radius: 16px;
+    --radius-sm: 10px;
+    --tap: 48px;
+    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --fast: 140ms;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --tabbar: calc(64px + var(--safe-bottom));
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    background: var(--bg);
+}
+
+/* Layer 1: theme colour wash with a soft light pool near the top. */
+body::before,
+body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+}
+
+body::before {
+    z-index: -2;
+    background:
+        radial-gradient(120% 70% at 50% 0%, var(--glow), transparent 70%),
+        linear-gradient(180deg, var(--bg), var(--bg-2));
+}
+
+/* Layer 2: the selected background pattern, drawn in the theme's pattern colour. */
+body::after {
+    z-index: -1;
+    background: var(--pattern);
+    opacity: var(--pattern-opacity);
+    -webkit-mask: var(--bg-mask) var(--bg-mask-position, center) / var(--bg-mask-size, cover)
+        var(--bg-mask-repeat, no-repeat);
+    mask: var(--bg-mask) var(--bg-mask-position, center) / var(--bg-mask-size, cover)
+        var(--bg-mask-repeat, no-repeat);
+}
+
+[data-bg='map'] {
+    --bg-mask: url('/backgrounds/map.svg');
+}
+
+[data-bg='hex'] {
+    --bg-mask: url('/backgrounds/hex.svg');
+    --bg-mask-size: 96px auto;
+    --bg-mask-repeat: repeat;
+    --bg-mask-position: 0 0;
+}
+
+[data-bg='cards'] {
+    --bg-mask: url('/backgrounds/cards.svg');
+    --bg-mask-size: 240px auto;
+    --bg-mask-repeat: repeat;
+    --bg-mask-position: 0 0;
+}
+
+[data-bg='plain'] body::after {
+    display: none;
+}
+
+/* A real photo saved as /map-background.jpg replaces the drawn map. */
+[data-bg='map'] body::before {
+    background:
+        linear-gradient(180deg, color-mix(in srgb, var(--bg) 40%, transparent), var(--bg-2)),
+        url('/map-background.jpg') center / cover no-repeat,
+        radial-gradient(120% 70% at 50% 0%, var(--glow), transparent 70%),
+        linear-gradient(180deg, var(--bg), var(--bg-2));
+}
+
+body {
+    margin: 0;
+    min-width: 320px;
+    min-height: 100dvh;
+    background: transparent;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior-y: none;
+    overflow-x: clip;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+    color: inherit;
+}
+
+button,
+a,
+input,
+select,
+textarea,
+label {
+    -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+h1,
+h2,
+h3 {
+    margin: 0;
+    color: var(--text);
+    font-family: var(--font-heading);
+    font-weight: 800;
+    line-height: 1.15;
+    font-variant-numeric: lining-nums;
+    text-wrap: balance;
+}
+
+h1 {
+    font-size: clamp(1.75rem, 7vw, 2.25rem);
+}
+
+h2 {
+    font-size: 1.25rem;
+}
+
+h3 {
+    font-size: 1.05rem;
+}
+
+p {
+    margin: 0;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.muted {
+    color: var(--muted);
+}
+
+.small {
+    font-size: 0.875rem;
+}
+
+.accent {
+    color: var(--accent-text);
+}
+
+.tabular {
+    font-variant-numeric: lining-nums tabular-nums;
+}
+
+.stack {
+    display: grid;
+    gap: 12px;
+}
+
+.stack-lg {
+    display: grid;
+    gap: 24px;
+}
+
+/* Grid items default to min-width: auto, which lets wide rows (scrolling chip rows,
+   long titles) stretch the page sideways. */
+.stack > *,
+.stack-lg > * {
+    min-width: 0;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.row-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.spread {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.grow {
+    flex: 1;
+    min-width: 0;
+}
+
+.ellipsis {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Coin-style rank markers used by the podium, standings and game cards. */
+.medal {
+    display: inline-grid;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: lining-nums tabular-nums;
+}
+
+.medal[data-rank='1'] {
+    background: radial-gradient(circle at 35% 30%, #f6dd8a, var(--gold) 55%, #9c7a1c);
+    color: #3a2a05;
+    box-shadow: 0 0 0 2px rgb(212 175 55 / 35%);
+}
+
+.medal[data-rank='2'] {
+    background: radial-gradient(circle at 35% 30%, #f1f4f8, var(--silver) 55%, #7c8492);
+    color: #23272e;
+}
+
+.medal[data-rank='3'] {
+    background: radial-gradient(circle at 35% 30%, #f0bf95, var(--bronze) 55%, #7d4a26);
+    color: #2e1a0b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}

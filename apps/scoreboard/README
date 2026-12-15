@@ -1,0 +1,27 @@
+we need a site that will be in the subdomain scoreboard.chlktheo.com
+the site will host scoreboards and history of games and other metadata
+
+everyone can see it , but to do the actions bellow we will need a login system.
+
+on entering you see the active places to play , you select one.
+on entering you can see registered names for this place, and what types of leaderboards exist
+for starters we will have magic the gathering and boardgames.
+on entering on a leaderboard you can see the history of it, for example tournaments, games, etc.
+
+you can see for each tournament / game the participants and other info (other info will be added per game / category)
+
+we will also need to be able to generate tournaments , the most common will commander tournament from magic the gathering, draft, fnm and the games will be either 1v1 or .
+
+if i am logged in with a user type called scoreboard member, i can create new place, new leaderboard, add members or remove members etc. on each member i can see his history on all leader boards his win / loose / tie etc and other stats,
+
+furthermore we will need to be able to add with code later on other games and other functionality per game
+for example in magic i want to have what type of leaderboard based on format of play and other info like what commander was used by each player etc.
+
+also we need to have tags per leaderboard, e.g. magic can have multiple leaderboards and then have a general one across all others. we will have a draft, a modern, a cube, a commander etc. and then we can show the general one or see the leader board across selected few . furthermore we might want to see a leaderboard of the total leaderboards or other stats.
+
+maybe another categorization of these would be :
+
+place, type
+with place being something like Lesxi filwn fantastikou, and type being mtg commander,
+
+what else can we put to to make it better ? also consider this will be used mostly by mobiles so see the mobile version to have the best ui / ux

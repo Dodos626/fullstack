@@ -7,6 +7,7 @@ const appProtocol =
     'http';
 const appPorts = {
     gamefinder: import.meta.env.VITE_APP_GAMEFINDER_PORT || '5175',
+    scoreboard: import.meta.env.VITE_APP_SCOREBOARD_PORT || '5176',
 };
 
 const buildUrl = (subdomain = '', path = '/') => {
@@ -16,6 +17,7 @@ const buildUrl = (subdomain = '', path = '/') => {
         guest: import.meta.env.VITE_APP_GUEST_URL,
         admin: import.meta.env.VITE_APP_ADMIN_URL,
         gamefinder: import.meta.env.VITE_APP_GAMEFINDER_URL,
+        scoreboard: import.meta.env.VITE_APP_SCOREBOARD_URL,
     };
     const appName = subdomain || 'public';
     const configuredUrl = configuredUrls[appName];

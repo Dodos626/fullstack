@@ -1,0 +1,139 @@
+# Scoreboard Roadmap
+
+Public scoreboards, tournament history and player stats for Λέσχη Φίλων Φανταστικού, served at
+`scoreboard.<APP_DOMAIN>` (production: `scoreboard.chlktheo.com`). Built mobile-first; the original
+brief is in [README](./README).
+
+## Decisions
+
+| Topic       | Decision                                                                                                                                                                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Stack       | Vite + React Router SPA in `apps/scoreboard`, API in the main Express backend                                                                                                                                             |
+| Visibility  | Everything is public to read; writing needs a login                                                                                                                                                                       |
+| Roles       | `admin` (logins + everything) and `scoreboard` member (create/edit everything, audited)                                                                                                                                   |
+| Players     | Site-wide: first name, last name, unique username. Optional login, given by an admin                                                                                                                                      |
+| Login       | Username **or** email + password. Email is optional on accounts                                                                                                                                                           |
+| Game shapes | 1v1, free-for-all pods, teams, co-op                                                                                                                                                                                      |
+| Ranking     | Points configured per leaderboard; win %, record, form and streaks shown alongside                                                                                                                                        |
+| Tournaments | Manual: rounds, tables and results entered by members; no automatic pairings yet                                                                                                                                          |
+| Board games | One leaderboard covers many titles; each game records the title and standings filter by it                                                                                                                                |
+| Languages   | English and Greek, switchable, defaults to the device language                                                                                                                                                            |
+| One club    | The app serves only Λέσχη Φίλων Φανταστικού. No place pages or URLs; leaderboards live at `/<slug>`. The club is still one row in `ScoreboardPlaces` (see `services/club.service.js`) so several clubs could return later |
+| Main games  | Magic (Commander first), Flesh and Blood (Classic Constructed, Blitz), board games                                                                                                                                        |
+| Card data   | MTG commanders from Scryfall (free, no key, cached a day). FaB heroes from the open `the-fab-cube/flesh-and-blood-cards` data, bundled in the backend                                                                     |
+| Board games | Built-in catalog of ~50 titles with factions and score names; any other title can be typed. BoardGameGeek was skipped (needs an approved app + token, non-commercial licence)                                             |
+
+## Phase 1 — Base platform ✅ (done)
+
+**Backend** (`backend/modules/scoreboard`)
+
+- [x] Migrations: places, players, place registrations, leaderboards (with tags and points),
+      tournaments, tournament entrants, games, game participants, audit log
+- [x] `scoreboard` role and optional email on `Users`; login by username or email
+- [x] Game definition registry (`games/mtg.js`, `games/boardgame.js`) with formats, allowed shapes,
+      default points, tournament types, and per-game / per-player extra fields
+- [x] Result validation for every shape (winners, placements, ties, teams, co-op outcome)
+- [x] Standings, win rate, last-5 form, current and best streak, head-to-head, per-field stats
+      (commanders, decks, colours, board game titles, factions)
+- [x] Combined standings across selected leaderboards or by tag
+- [x] Audit log with before/after values for every change
+- [x] Public read endpoints, member-only writes, admin-only login management
+- [x] Unit tests for results, stats, game definitions and login validation
+- [x] Demo seed data (two places, eight players, Commander/FNM/Draft/board game history, a live FNM)
+
+**Frontend** (`apps/scoreboard`)
+
+- [x] Places → place (leaderboards, players, recent games, live tournaments) → leaderboard
+      (podium, standings, history with filters, tournaments, stats)
+- [x] Combined standings by tag or by picked leaderboards
+- [x] Player profile: overall record, streaks, per-leaderboard rank, head-to-head, favourites,
+      recent games
+- [x] Tournament page with round controls, round timer, entrants, drop/re-enter, tables per round
+- [x] Full-screen live view for a TV, auto-refreshing every 10 seconds, with a QR code
+- [x] Tap-first "record game" sheet: pick players, tap the winner or the finishing order, extra fields
+      with suggestions of previously used values
+- [x] Member tools: create/edit places, leaderboards, players, registrations; activity log
+- [x] Admin tools: give a player a login, reset the password, remove the login
+- [x] English/Greek, bottom tab bar, bottom sheets, large tap targets
+
+## Phase 1.5 — One club, MTG / FaB / board game depth ✅ (done)
+
+- [x] Single club: home page is the club (live tournaments, leaderboards filtered by game, recent
+      games); places, place registrations and place URLs removed. Migration
+      `20261216000000-scoreboard-single-club` merges any other places' leaderboards into the club
+- [x] Commander picker searching Scryfall, with card art and colour identity; picking a commander
+      (and partner / background) fills in the deck colours
+- [x] Commander bracket (1 Exhibition … 5 cEDH) per player, with stats
+- [x] Flesh and Blood game: Classic Constructed and Blitz (1v1, 3/1/0), Armory/Skirmish/ProQuest
+      events, hero picker filtered by format. Regenerate heroes after a set release:
+      `node scripts/generate-fab-heroes.js` (in `backend`)
+- [x] Board game catalog (`backend/modules/scoreboard/games/catalog/boardgames.js`): title picker,
+      factions/characters per title, per-player end score named per game (VP, glory, fame…)
+- [x] Themes (Night map, Card table, Parchment) and backgrounds (Map, Hex board, Cards & dice, Plain),
+      chosen on the Account page and stored per device. Tokens in `src/styles/global.css`;
+      background patterns are single-colour SVG masks in `public/backgrounds/`, tinted by the theme.
+      A photo at `public/map-background.jpg` replaces the drawn map.
+- [x] SVG icon set (`src/components/Icon.jsx`), no emoji icons; game types pick an icon in
+      `src/games/presentation.js`
+
+**Platform**
+
+- [x] Docker Compose dev service on `scoreboard.lvh.me:5176`
+- [x] Production build stage and Caddy site `scoreboard.{$APP_DOMAIN}`, CORS entry
+- [x] Listed on the portfolio Apps page
+
+**Remaining manual step for production:** add a DNS A record for `scoreboard` pointing at the server
+(same as `gamefinder`), then push to `main`.
+
+## Phase 2 — Running events (next)
+
+- [ ] Swiss pairings for 1v1 events (by points, avoid rematches, byes to the lowest-ranked player)
+- [ ] Commander pod generator (pods of 4, 3 or 5 when the count does not divide; random first round,
+      then by points; seat order)
+- [ ] Tiebreakers: opponent match win %, game win %, opponent game win % (MTG standard)
+- [ ] Top 4 / top 8 single-elimination cut after Swiss
+- [ ] Round robin generator for small groups
+- [ ] Players can report their own table result; a member confirms it
+- [ ] Real-time updates over the existing Socket.IO server instead of polling
+
+## Phase 3 — Richer stats and games
+
+- [ ] Win rate per commander, per colour identity, per archetype, across the whole site
+- [ ] Seasons: monthly / quarterly / yearly leaderboards with all-time kept
+- [ ] Rating (Elo/Glicko for 1v1, multiplayer TrueSkill-style for pods) computed from stored results
+- [ ] Achievements and badges (first win, 5-win streak, played 10 different commanders…)
+- [ ] MTG: how the game was won (combat, commander damage, combo, alt-win), turn order / who went first, saved decks per player
+- [ ] FaB: who went first, life remaining, matchup table (hero vs hero)
+- [ ] Board game catalog: more titles and covers (BoardGameGeek needs an approved app and token)
+- [ ] More games through the registry: Pokémon TCG, Lorcana, Warhammer, chess
+- [ ] "Leaderboard of leaderboards": most active player, most wins across the club
+
+## Phase 4 — Community and polish
+
+- [ ] Installable app (PWA): home-screen icon, offline viewing of the last loaded pages
+- [ ] Share a result or standings as an image; share links with previews
+- [ ] CSV export of a leaderboard or a tournament
+- [ ] Players claim their profile and edit their own name/photo
+- [ ] Event calendar and sign-ups for upcoming tournaments
+- [ ] Undo for recent changes from the activity log
+- [ ] Database-backed API tests and browser tests for the main flows
+
+## Adding a new game
+
+1. Create `backend/modules/scoreboard/games/<id>.js` with `formats`, `tournamentKinds`, `gameFields`
+   and `participantFields` (see `mtg.js`), then add it to `games/index.js`.
+2. Optionally add an icon and colour in `apps/scoreboard/src/games/presentation.js`.
+
+No migration is needed: extra fields are stored as JSON and the frontend renders their inputs and
+stats from the definition.
+
+## Local development
+
+```bash
+docker compose up --build              # db, backend, frontend, gamefinder, scoreboard
+docker compose exec backend npm run db:seed
+```
+
+- App: http://scoreboard.lvh.me:5176
+- Member demo login: `theo` / `Member123!`
+- Admin demo login: `admin@example.com` / `Admin123!` (can also manage player logins)

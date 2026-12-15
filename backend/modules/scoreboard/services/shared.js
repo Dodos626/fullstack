@@ -1,0 +1,253 @@
+const { Op } = require('sequelize');
+const {
+    ScoreboardAuditLog,
+    ScoreboardGame,
+    ScoreboardGameParticipant,
+    ScoreboardLeaderboard,
+    ScoreboardPlayer,
+} = require('../../../models');
+const { pointsFor } = require('../scoreboard.results');
+const { slugify } = require('../scoreboard.slug');
+const { HttpError } = require('../scoreboard.errors');
+
+const playerAttributes = ['id', 'username', 'firstName', 'lastName', 'userId'];
+
+const isEditor = (user) => user?.role === 'scoreboard' || user?.role === 'admin';
+
+const serializePlayer = (player, { viewer } = {}) => {
+    if (!player) {
+        return null;
+    }
+
+    const values = typeof player.get === 'function' ? player.get({ plain: true }) : player;
+    const serialized = {
+        id: values.id,
+        username: values.username,
+        firstName: values.firstName,
+        lastName: values.lastName,
+        displayName: `${values.firstName} ${values.lastName}`.trim(),
+    };
+
+    if (isEditor(viewer)) {
+        serialized.hasAccount = Boolean(values.userId);
+
+        if (values.user) {
+            serialized.account = {
+                email: values.user.email,
+                role: values.user.role,
+            };
+        }
+    }
+
+    return serialized;
+};
+
+const serializeLeaderboard = (leaderboard) => {
+    const values =
+        typeof leaderboard.get === 'function' ? leaderboard.get({ plain: true }) : leaderboard;
+
+    return {
+        id: values.id,
+        slug: values.slug,
+        name: values.name,
+        description: values.description,
+        gameType: values.gameType,
+        format: values.format,
+        defaultShape: values.defaultShape,
+        tags: values.tags || [],
+        pointsConfig: values.pointsConfig,
+        active: values.active,
+    };
+};
+
+const serializeGame = (game, pointsConfig) => {
+    const values = typeof game.get === 'function' ? game.get({ plain: true }) : game;
+    const config = pointsConfig || values.leaderboard?.pointsConfig;
+    const participants = [...(values.participants || [])].sort(
+        (a, b) =>
+            (a.team ?? 0) - (b.team ?? 0) ||
+            (a.placement ?? 99) - (b.placement ?? 99) ||
+            a.id - b.id
+    );
+
+    return {
+        id: values.id,
+        leaderboardId: values.leaderboardId,
+        tournamentId: values.tournamentId,
+        round: values.round,
+        tableNumber: values.tableNumber,
+        shape: values.shape,
+        status: values.status,
+        playedAt: values.playedAt,
+        notes: values.notes,
+        meta: values.meta || {},
+        leaderboard: values.leaderboard
+            ? {
+                  id: values.leaderboard.id,
+                  slug: values.leaderboard.slug,
+                  name: values.leaderboard.name,
+                  gameType: values.leaderboard.gameType,
+                  format: values.leaderboard.format,
+              }
+            : undefined,
+        tournament: values.tournament
+            ? { id: values.tournament.id, name: values.tournament.name }
+            : undefined,
+        participants: participants.map((participant) => ({
+            playerId: participant.playerId,
+            player: serializePlayer(participant.player),
+            team: participant.team,
+            placement: participant.placement,
+            result: participant.result,
+            score: participant.score,
+            meta: participant.meta || {},
+            points:
+                values.status === 'completed' ? pointsFor(config, values.shape, participant) : null,
+        })),
+    };
+};
+
+const gameIncludes = ({ withLeaderboard = true } = {}) => [
+    {
+        model: ScoreboardGameParticipant,
+        as: 'participants',
+        include: [{ model: ScoreboardPlayer, as: 'player', attributes: playerAttributes }],
+    },
+    ...(withLeaderboard
+        ? [
+              {
+                  model: ScoreboardLeaderboard,
+                  as: 'leaderboard',
+                  attributes: ['id', 'slug', 'name', 'gameType', 'format', 'pointsConfig'],
+              },
+              { association: 'tournament', attributes: ['id', 'name'] },
+          ]
+        : []),
+];
+
+const matchesFilter = (game, filterKey, filterValue) => {
+    if (!filterKey || !filterValue) {
+        return true;
+    }
+
+    const value = game.meta?.[filterKey];
+    return typeof value === 'string' && value.toLowerCase() === filterValue.toLowerCase();
+};
+
+// Loads completed games as plain stat inputs with their leaderboard's points configuration.
+const loadStatGames = async (where, { participantWhere } = {}) => {
+    const games = await ScoreboardGame.findAll({
+        where: { ...where, status: 'completed' },
+        attributes: ['id', 'leaderboardId', 'tournamentId', 'shape', 'playedAt', 'meta'],
+        include: [
+            {
+                model: ScoreboardGameParticipant,
+                as: 'participants',
+                attributes: ['playerId', 'team', 'placement', 'result', 'meta'],
+            },
+            {
+                model: ScoreboardLeaderboard,
+                as: 'leaderboard',
+                attributes: ['id', 'gameType', 'format', 'pointsConfig'],
+            },
+        ],
+        order: [
+            ['playedAt', 'ASC'],
+            ['id', 'ASC'],
+        ],
+    });
+
+    return games
+        .map((game) => game.get({ plain: true }))
+        .filter(
+            (game) =>
+                !participantWhere ||
+                game.participants.some((participant) => participant.playerId === participantWhere)
+        )
+        .map((game) => ({ ...game, pointsConfig: game.leaderboard.pointsConfig }));
+};
+
+const attachPlayers = async (rows, { viewer } = {}) => {
+    const ids = [...new Set(rows.map((row) => row.playerId))];
+    const players = ids.length
+        ? await ScoreboardPlayer.findAll({
+              where: { id: { [Op.in]: ids } },
+              attributes: playerAttributes,
+          })
+        : [];
+    const byId = new Map(players.map((player) => [player.id, serializePlayer(player, { viewer })]));
+
+    return rows.map((row) => ({ ...row, player: byId.get(row.playerId) || null }));
+};
+
+const audit = (
+    req,
+    transaction,
+    { action, entityType, entityId, placeId, summary, before, after }
+) =>
+    ScoreboardAuditLog.create(
+        {
+            userId: req.user?.id ?? null,
+            placeId: placeId ?? null,
+            action,
+            entityType,
+            entityId: entityId ?? null,
+            summary: summary ? String(summary).slice(0, 200) : null,
+            before: before ?? null,
+            after: after ?? null,
+        },
+        { transaction }
+    );
+
+const plain = (instance) => (instance ? instance.get({ plain: true }) : null);
+
+const resolveSlug = async (Model, requested, name, scope = {}, excludeId = null) => {
+    const base = requested || slugify(name);
+
+    if (!base) {
+        throw new HttpError(400, 'Choose a name that contains letters or numbers');
+    }
+
+    const taken = async (candidate) =>
+        Model.count({
+            where: {
+                ...scope,
+                slug: candidate,
+                ...(excludeId ? { id: { [Op.ne]: excludeId } } : {}),
+            },
+        });
+
+    if (requested) {
+        if (await taken(base)) {
+            throw new HttpError(409, 'That short link is already used');
+        }
+        return base;
+    }
+
+    for (let suffix = 1; suffix < 100; suffix += 1) {
+        const candidate = suffix === 1 ? base : `${base.slice(0, 75)}-${suffix}`;
+        if (!(await taken(candidate))) {
+            return candidate;
+        }
+    }
+
+    throw new HttpError(409, 'Unable to create a unique short link');
+};
+
+const isUniqueError = (error) => error?.name === 'SequelizeUniqueConstraintError';
+
+module.exports = {
+    playerAttributes,
+    isEditor,
+    serializePlayer,
+    serializeLeaderboard,
+    serializeGame,
+    gameIncludes,
+    matchesFilter,
+    loadStatGames,
+    attachPlayers,
+    audit,
+    plain,
+    resolveSlug,
+    isUniqueError,
+};

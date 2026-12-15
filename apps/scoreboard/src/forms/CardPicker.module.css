@@ -1,0 +1,124 @@
+.picker {
+    position: relative;
+}
+
+.inputWrap {
+    position: relative;
+}
+
+.searchIcon {
+    position: absolute;
+    top: 50%;
+    left: 14px;
+    color: var(--muted);
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.input {
+    padding-right: 44px;
+    padding-left: 40px;
+}
+
+.clear {
+    position: absolute;
+    top: 50%;
+    right: 2px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transform: translateY(-50%);
+}
+
+.list {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    left: 0;
+    z-index: 5;
+    max-height: 320px;
+    margin: 0;
+    padding: 4px;
+    overflow-y: auto;
+    list-style: none;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface-solid);
+    box-shadow: var(--shadow);
+}
+
+.option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 52px;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+}
+
+.option:hover,
+.option:focus-visible {
+    background: var(--surface-2);
+}
+
+.art,
+.artEmpty {
+    flex: 0 0 auto;
+    width: 52px;
+    height: 38px;
+    border-radius: 6px;
+    object-fit: cover;
+}
+
+.artEmpty {
+    display: grid;
+    place-items: center;
+    background: var(--surface-2);
+    color: var(--muted);
+}
+
+.text {
+    display: grid;
+    min-width: 0;
+}
+
+.text strong {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sub {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 0.8rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pips {
+    display: inline-flex;
+    gap: 2px;
+}
+
+.pips span {
+    width: 10px;
+    height: 10px;
+    border: 1px solid rgb(0 0 0 / 30%);
+    border-radius: 50%;
+}

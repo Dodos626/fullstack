@@ -1,0 +1,30 @@
+{
+    "name": "scoreboard-app",
+    "private": true,
+    "version": "0.1.0",
+    "type": "module",
+    "scripts": {
+        "dev": "vite --host 0.0.0.0 --port 5176",
+        "build": "vite build",
+        "preview": "vite preview --host 0.0.0.0 --port 5176",
+        "lint": "eslint .",
+        "format": "prettier --write ."
+    },
+    "dependencies": {
+        "qrcode": "^1.5.4",
+        "react": "^19.2.5",
+        "react-dom": "^19.2.5",
+        "react-router-dom": "^7.15.0"
+    },
+    "devDependencies": {
+        "@eslint/js": "^9.39.4",
+        "@vitejs/plugin-react": "^6.0.1",
+        "eslint": "^9.39.4",
+        "eslint-config-prettier": "^10.1.8",
+        "eslint-plugin-react": "^7.37.5",
+        "eslint-plugin-react-hooks": "^7.1.1",
+        "globals": "^17.6.0",
+        "prettier": "^3.8.3",
+        "vite": "^8.0.10"
+    }
+}

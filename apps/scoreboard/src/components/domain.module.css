@@ -1,0 +1,341 @@
+.standings {
+    display: grid;
+    gap: 2px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--border);
+    box-shadow: var(--shadow);
+}
+
+.standingRow {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    min-height: 68px;
+    padding: 10px 14px 10px 10px;
+    background: var(--surface-solid);
+    transition: background var(--fast) var(--ease);
+}
+
+.standingRow:hover,
+.standingRow:active {
+    background: var(--surface-2);
+}
+
+.rank {
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+    font-size: 1.05rem;
+    font-weight: 700;
+    font-variant-numeric: lining-nums tabular-nums;
+}
+
+.who {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.whoText {
+    display: grid;
+    min-width: 0;
+}
+
+.whoName {
+    overflow: hidden;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.whoSub {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-variant-numeric: lining-nums tabular-nums;
+}
+
+.points {
+    display: grid;
+    justify-items: end;
+    font-variant-numeric: lining-nums tabular-nums;
+}
+
+.pointsValue {
+    font-size: 1.35rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.pointsLabel {
+    color: var(--muted);
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.dropped {
+    opacity: 0.5;
+}
+
+.podium {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr 1fr;
+    align-items: end;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.podiumSpot {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 16px 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    text-align: center;
+    transition: border-color var(--fast) var(--ease);
+}
+
+.podiumSpot:hover {
+    border-color: var(--border-strong);
+}
+
+.podiumSpot:nth-child(2) {
+    padding-top: 22px;
+    border-color: color-mix(in srgb, var(--gold) 55%, transparent);
+    background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--gold) 20%, var(--surface-solid)),
+        var(--surface)
+    );
+}
+
+.podiumAvatar {
+    position: relative;
+    display: inline-grid;
+    margin-bottom: 6px;
+}
+
+.podiumMedal {
+    position: absolute;
+    right: 50%;
+    bottom: -10px;
+    transform: translateX(50%);
+}
+
+.podiumName {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.podiumPts {
+    font-size: 1.2rem;
+    font-weight: 800;
+}
+
+.gameCard {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+}
+
+.gameCard > *,
+.lineup > *,
+.lineupRow > * {
+    min-width: 0;
+}
+
+.gameHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+
+.gameTitle {
+    color: var(--text);
+    font-weight: 700;
+}
+
+.lineup {
+    display: grid;
+    gap: 6px;
+}
+
+.lineupRow {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.92rem;
+}
+
+.lineupPlace {
+    color: var(--muted);
+    font-weight: 800;
+    text-align: center;
+    font-variant-numeric: lining-nums tabular-nums;
+}
+
+.lineupWinner {
+    font-weight: 800;
+}
+
+.lineupWinner .lineupPlace {
+    color: var(--gold);
+}
+
+.lineupMeta {
+    display: block;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.versus {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 10px;
+}
+
+.versusSide {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.versusSide:last-child {
+    text-align: right;
+}
+
+.versusScore {
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: var(--surface-2);
+    font-weight: 800;
+    font-variant-numeric: lining-nums tabular-nums;
+}
+
+.winner {
+    color: var(--success-text);
+}
+
+.statGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+    gap: 8px;
+}
+
+.stat {
+    display: grid;
+    gap: 2px;
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    border: 1px solid var(--border);
+}
+
+.statValue {
+    font-size: 1.4rem;
+    font-weight: 800;
+    font-variant-numeric: lining-nums tabular-nums;
+}
+
+.statLabel {
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.bars {
+    display: grid;
+    gap: 10px;
+}
+
+.bar {
+    display: grid;
+    gap: 4px;
+}
+
+.barTrack {
+    height: 8px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--surface-2);
+}
+
+.barFill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--accent);
+}
+
+.barWin {
+    background: var(--success);
+}
+
+.list {
+    display: grid;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+.listItem {
+    color: var(--text);
+    transition: background var(--fast) var(--ease);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+}
+
+.listItem:last-child {
+    border-bottom: 0;
+}
+
+a.listItem:hover,
+button.listItem:hover,
+a.listItem:active,
+button.listItem:active {
+    background: var(--surface-2);
+}
+
+button.listItem {
+    width: 100%;
+    border-top: 0;
+    border-right: 0;
+    border-left: 0;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+}
+
+.chevron {
+    display: grid;
+    color: var(--muted);
+}

@@ -10,3 +10,8 @@ def quote(value):
 
 for name in ("APP_DOMAIN", "DB_PASSWORD", "JWT_ACCESS_SECRET", "JWT_REFRESH_SECRET"):
     print(f"{name}={quote(os.environ[name])}")
+
+# Optional: only needed until the production admin account exists.
+for name in ("ADMIN_PASSWORD", "ADMIN_EMAIL"):
+    if os.environ.get(name):
+        print(f"{name}={quote(os.environ[name])}")

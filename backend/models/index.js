@@ -7,5 +7,15 @@ const sequelize = new Sequelize(config.database, config.username, config.passwor
 const User = require('./user')(sequelize, Sequelize.DataTypes);
 const GameFinderGame = require('./gameFinderGame')(sequelize, Sequelize.DataTypes);
 const GameFinderMetric = require('./gameFinderMetric')(sequelize, Sequelize.DataTypes);
+const scoreboardModels = require('./scoreboard')(sequelize, Sequelize.DataTypes);
 
-module.exports = { sequelize, Sequelize, User, GameFinderGame, GameFinderMetric };
+scoreboardModels.ScoreboardPlayer.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+
+module.exports = {
+    sequelize,
+    Sequelize,
+    User,
+    GameFinderGame,
+    GameFinderMetric,
+    ...scoreboardModels,
+};

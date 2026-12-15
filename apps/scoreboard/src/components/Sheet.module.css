@@ -1,0 +1,107 @@
+.backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    background: var(--scrim);
+    backdrop-filter: blur(3px);
+    animation: fade 160ms ease-out;
+}
+
+.panel {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-height: 92dvh;
+    border-radius: 22px 22px 0 0;
+    background: var(--surface-solid);
+    border-top: 1px solid var(--border-strong);
+    color: var(--text);
+    box-shadow: 0 -10px 40px rgb(0 0 0 / 30%);
+    animation: slide 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
+    outline: none;
+}
+
+.handle {
+    width: 40px;
+    height: 5px;
+    margin: 8px auto 0;
+    border-radius: 999px;
+    background: var(--border-strong);
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 12px 8px 20px;
+}
+
+.close {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--surface-2);
+    color: var(--text);
+    cursor: pointer;
+    transition: opacity var(--fast) var(--ease);
+}
+
+.close:active {
+    opacity: 0.75;
+}
+
+.body {
+    flex: 1;
+    padding: 4px 20px 20px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.footer {
+    display: flex;
+    gap: 10px;
+    padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--border);
+    background: var(--surface-solid);
+}
+
+.footer > * {
+    flex: 1;
+}
+
+@media (min-width: 720px) {
+    .backdrop {
+        align-items: center;
+        padding: 24px;
+    }
+
+    .panel {
+        max-width: 560px;
+        max-height: 86vh;
+        border-radius: 22px;
+    }
+
+    .handle {
+        display: none;
+    }
+}
+
+@keyframes fade {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes slide {
+    from {
+        transform: translateY(40px);
+        opacity: 0;
+    }
+}

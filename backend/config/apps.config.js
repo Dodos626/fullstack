@@ -3,6 +3,7 @@ const apps = {
     guest: ['guest', 'admin'],
     user: ['user', 'admin'],
     gamefinder: null,
+    scoreboard: null,
     public: null,
 };
 

@@ -4,9 +4,7 @@ const { selectNextGame } = require('../modules/gamefinder/gamefinder.engine');
 const { scenarios } = require('./fixtures/gamefinder.replay-scenarios');
 
 const createRoom = (scenario) => ({
-    players: new Map(
-        scenario.players.map((preferences, index) => [`p${index}`, { preferences }])
-    ),
+    players: new Map(scenario.players.map((preferences, index) => [`p${index}`, { preferences }])),
     shownGameIds: [],
     recommendationHistoryIds: [],
     votes: new Map(),
@@ -17,11 +15,16 @@ const createRoom = (scenario) => ({
 });
 
 test('synthetic replay scenarios select the expected deterministic candidates', () => {
-    const questionnaireScenario = scenarios.find((scenario) => scenario.name === 'questionnaire fit');
+    const questionnaireScenario = scenarios.find(
+        (scenario) => scenario.name === 'questionnaire fit'
+    );
     const fairnessScenario = scenarios.find(
         (scenario) => scenario.name === 'broadly acceptable over polarizing'
     );
 
-    assert.equal(selectNextGame(createRoom(questionnaireScenario), questionnaireScenario.games).id, 1);
+    assert.equal(
+        selectNextGame(createRoom(questionnaireScenario), questionnaireScenario.games).id,
+        1
+    );
     assert.equal(selectNextGame(createRoom(fairnessScenario), fairnessScenario.games).id, 11);
 });

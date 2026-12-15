@@ -33,10 +33,12 @@ services:
             DB_SSL: 'false'
             JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET}
             JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Set JWT_REFRESH_SECRET}
+            ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+            ADMIN_EMAIL: ${ADMIN_EMAIL:-}
             APP_ROOT_DOMAIN: ${APP_DOMAIN:?Set APP_DOMAIN}
             COOKIE_DOMAIN: .${APP_DOMAIN}
             COOKIE_SECURE: 'true'
-            CORS_ORIGINS: https://${APP_DOMAIN},https://user.${APP_DOMAIN},https://guest.${APP_DOMAIN},https://admin.${APP_DOMAIN},https://gamefinder.${APP_DOMAIN}
+            CORS_ORIGINS: https://${APP_DOMAIN},https://user.${APP_DOMAIN},https://guest.${APP_DOMAIN},https://admin.${APP_DOMAIN},https://gamefinder.${APP_DOMAIN},https://scoreboard.${APP_DOMAIN}
         depends_on:
             db:
                 condition: service_healthy

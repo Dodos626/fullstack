@@ -37,7 +37,7 @@ services:
             JWT_ACCESS_SECRET: development-access-secret-change-me
             JWT_REFRESH_SECRET: development-refresh-secret-change-me
             COOKIE_DOMAIN: .lvh.me
-            CORS_ORIGINS: http://lvh.me:5173,http://user.lvh.me:5173,http://guest.lvh.me:5173,http://admin.lvh.me:5173,http://gamefinder.lvh.me:5175,http://localhost:5173,http://127.0.0.1:5173
+            CORS_ORIGINS: http://lvh.me:5173,http://user.lvh.me:5173,http://guest.lvh.me:5173,http://admin.lvh.me:5173,http://gamefinder.lvh.me:5175,http://scoreboard.lvh.me:5176,http://localhost:5173,http://127.0.0.1:5173
             APP_ROOT_DOMAIN: lvh.me
             CHOKIDAR_USEPOLLING: 'true'
         depends_on:
@@ -73,6 +73,7 @@ services:
             VITE_APP_PORT: 5173
             VITE_APP_GAMEFINDER_PORT: 5175
             VITE_APP_GAMEFINDER_URL: http://gamefinder.lvh.me:5175
+            VITE_APP_SCOREBOARD_URL: http://scoreboard.lvh.me:5176
         depends_on:
             backend:
                 condition: service_healthy
@@ -92,6 +93,23 @@ services:
             NEXT_PUBLIC_PORTFOLIO_URL: http://lvh.me:5173
             NEXT_PUBLIC_SITE_URL: http://gamefinder.lvh.me:5175
             WATCHPACK_POLLING: 'true'
+        depends_on:
+            backend:
+                condition: service_healthy
+
+    scoreboard:
+        build: ./apps/scoreboard
+        container_name: app_scoreboard
+        restart: always
+        ports:
+            - '5176:5176'
+        volumes:
+            - ./apps/scoreboard:/app
+            - /app/node_modules
+        environment:
+            VITE_API_URL: http://lvh.me:5050/api
+            VITE_PORTFOLIO_URL: http://lvh.me:5173
+            CHOKIDAR_USEPOLLING: 'true'
         depends_on:
             backend:
                 condition: service_healthy

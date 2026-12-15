@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" data-theme="map" data-bg="map">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="theme-color" content="#101827" />
+        <meta
+            name="description"
+            content="Scoreboards, tournaments and game history for board game and card game clubs."
+        />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700;800&family=Alegreya:wght@700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+        />
+        <script>
+            try {
+                var a = JSON.parse(localStorage.getItem('scoreboard.appearance') || '{}');
+                var r = document.documentElement;
+                if (['map', 'felt', 'parchment'].indexOf(a.theme) > -1) r.dataset.theme = a.theme;
+                if (['map', 'hex', 'cards', 'plain'].indexOf(a.background) > -1)
+                    r.dataset.bg = a.background;
+            } catch (e) {}
+        </script>
+        <title>Scoreboard</title>
+    </head>
+    <body>
+        <div id="root"></div>
+        <script type="module" src="/src/main.jsx"></script>
+    </body>
+</html>

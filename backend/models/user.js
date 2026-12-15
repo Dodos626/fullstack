@@ -9,7 +9,7 @@ module.exports = (sequelize, DataTypes) => {
         {
             email: {
                 type: DataTypes.STRING,
-                allowNull: false,
+                allowNull: true,
                 unique: true,
             },
 
@@ -29,7 +29,7 @@ module.exports = (sequelize, DataTypes) => {
                 allowNull: false,
                 defaultValue: 'user',
                 validate: {
-                    isIn: [['admin', 'user', 'guest']],
+                    isIn: [['admin', 'user', 'guest', 'scoreboard']],
                 },
             },
 

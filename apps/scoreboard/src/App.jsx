@@ -1,0 +1,69 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { I18nProvider } from './i18n/I18nContext';
+import { ThemeProvider } from './theme/ThemeContext';
+import { AuthProvider, useAuth } from './auth/AuthContext';
+import { GamesProvider } from './games/GamesContext';
+import { ToastProvider, Spinner } from './components/ui';
+import { Layout } from './components/Layout';
+import { Home } from './pages/Home';
+import { Leaderboard } from './pages/Leaderboard';
+import { Combined } from './pages/Combined';
+import { Tournament } from './pages/Tournament';
+import { LiveTournament } from './pages/LiveTournament';
+import { GameDetail } from './pages/GameDetail';
+import { Players } from './pages/Players';
+import { PlayerProfile } from './pages/PlayerProfile';
+import { Rivalry, RivalryPicker } from './pages/Rivalry';
+import { Account } from './pages/Account';
+import { Manage } from './pages/Manage';
+import { NotFound } from './pages/NotFound';
+
+const EditorOnly = ({ children }) => {
+    const { loading, canEdit } = useAuth();
+
+    if (loading) {
+        return <Spinner />;
+    }
+
+    return canEdit ? children : <Navigate to="/account" replace />;
+};
+
+export const App = () => (
+    <ThemeProvider>
+        <I18nProvider>
+            <AuthProvider>
+                <GamesProvider>
+                    <ToastProvider>
+                        <BrowserRouter>
+                            <Routes>
+                                <Route path="/live/:id" element={<LiveTournament />} />
+                                <Route element={<Layout />}>
+                                    <Route index element={<Home />} />
+                                    <Route path="players" element={<Players />} />
+                                    <Route path="players/:username" element={<PlayerProfile />} />
+                                    <Route path="vs" element={<RivalryPicker />} />
+                                    <Route path="vs/:a" element={<RivalryPicker />} />
+                                    <Route path="vs/:a/:b" element={<Rivalry />} />
+                                    <Route path="games/:id" element={<GameDetail />} />
+                                    <Route path="tournaments/:id" element={<Tournament />} />
+                                    <Route path="account" element={<Account />} />
+                                    <Route
+                                        path="manage"
+                                        element={
+                                            <EditorOnly>
+                                                <Manage />
+                                            </EditorOnly>
+                                        }
+                                    />
+                                    <Route path="combined" element={<Combined />} />
+                                    <Route path=":leaderboardSlug" element={<Leaderboard />} />
+                                    <Route path="*" element={<NotFound />} />
+                                </Route>
+                            </Routes>
+                        </BrowserRouter>
+                    </ToastProvider>
+                </GamesProvider>
+            </AuthProvider>
+        </I18nProvider>
+    </ThemeProvider>
+);

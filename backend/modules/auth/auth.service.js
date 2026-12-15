@@ -24,11 +24,9 @@ const registerUser = async ({ email, username, password }) => {
     return user;
 };
 
-const loginUser = async ({ email, password }) => {
+const loginUser = async ({ identifier, password }) => {
     const user = await User.findOne({
-        where: {
-            email,
-        },
+        where: identifier.includes('@') ? { email: identifier } : { username: identifier },
     });
 
     if (!user) {

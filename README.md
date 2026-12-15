@@ -17,13 +17,14 @@ Today's work turned the original portfolio and authentication prototype into a m
 - Added an `X-App-Name` API header so the backend can identify requests made through the shared API hostname.
 - Added backend application-resolution and access middleware to enforce which roles may use each subdomain.
 
-| Development host         | Application                | Access          |
-| ------------------------ | -------------------------- | --------------- |
-| `lvh.me:5173`            | Public portfolio and login | Public          |
-| `user.lvh.me:5173`       | User workspace             | User and admin  |
-| `guest.lvh.me:5173`      | Guest workspace            | Guest and admin |
-| `admin.lvh.me:5173`      | Administration workspace   | Admin           |
-| `gamefinder.lvh.me:5175` | Multiplayer Game Finder    | Public          |
+| Development host         | Application                | Access                    |
+| ------------------------ | -------------------------- | ------------------------- |
+| `lvh.me:5173`            | Public portfolio and login | Public                    |
+| `user.lvh.me:5173`       | User workspace             | User and admin            |
+| `guest.lvh.me:5173`      | Guest workspace            | Guest and admin           |
+| `admin.lvh.me:5173`      | Administration workspace   | Admin                     |
+| `gamefinder.lvh.me:5175` | Multiplayer Game Finder    | Public                    |
+| `scoreboard.lvh.me:5176` | Scoreboard                 | Public read, member write |
 
 ### Authentication and API security
 
@@ -221,6 +222,7 @@ Once running:
 - Frontend: `http://lvh.me:5173`
 - Apps page: `http://lvh.me:5173/apps`
 - Game Finder: `http://gamefinder.lvh.me:5175`
+- Scoreboard: `http://scoreboard.lvh.me:5176` (see [its roadmap](apps/scoreboard/ROADMAP.md))
 - Backend API: `http://lvh.me:5050/api`
 - PostgreSQL: `localhost:5432`
 

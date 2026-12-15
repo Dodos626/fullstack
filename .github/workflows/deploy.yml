@@ -41,6 +41,8 @@ jobs:
                   DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
                   JWT_ACCESS_SECRET: ${{ secrets.JWT_ACCESS_SECRET }}
                   JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET }}
+                  ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+                  ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
               run: |
                   set -euo pipefail
                   : "${APP_DOMAIN:?Set the APP_DOMAIN repository secret or variable}"

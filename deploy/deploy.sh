@@ -12,6 +12,7 @@ compose=(docker compose --env-file /opt/fullstack/.env -f compose.production.yml
 "${compose[@]}" build --pull
 "${compose[@]}" up -d --wait --wait-timeout 120 db
 "${compose[@]}" run --rm --no-deps backend npm run db:migrate
+"${compose[@]}" run --rm --no-deps backend npm run db:seed:prod
 "${compose[@]}" up -d --remove-orphans --wait --wait-timeout 120
 "${compose[@]}" exec -T web caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 ln -sfn "$PWD" /opt/fullstack/current

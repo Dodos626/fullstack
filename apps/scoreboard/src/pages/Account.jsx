@@ -1,0 +1,185 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import styles from './pages.module.css';
+import { Avatar, Button, Card, ErrorBox, Field, Input, Segmented, Spinner } from '../components/ui';
+import { useI18n } from '../i18n/I18nContext';
+import { useAuth } from '../auth/AuthContext';
+import { BACKGROUNDS, THEMES, useTheme } from '../theme/ThemeContext';
+import { Icon } from '../components/Icon';
+
+const ThemePicker = () => {
+    const { t } = useI18n();
+    const { theme, background, setTheme, setBackground } = useTheme();
+
+    return (
+        <>
+            <div className={styles.fieldGroup} role="radiogroup" aria-label={t('auth.theme')}>
+                <span className={styles.fieldLabel}>{t('auth.theme')}</span>
+                <div className={styles.optionGrid}>
+                    {THEMES.map((entry) => (
+                        <button
+                            key={entry.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={theme === entry.id}
+                            className={styles.option}
+                            onClick={() => setTheme(entry.id)}
+                        >
+                            <span className={styles.swatch} aria-hidden="true">
+                                {entry.swatch.map((color) => (
+                                    <span key={color} style={{ background: color }} />
+                                ))}
+                            </span>
+                            <span>{t(`auth.themes.${entry.id}`)}</span>
+                        </button>
+                    ))}
+                </div>
+            </div>
+            <div className={styles.fieldGroup} role="radiogroup" aria-label={t('auth.background')}>
+                <span className={styles.fieldLabel}>{t('auth.background')}</span>
+                <div className={styles.optionGrid} data-columns="4">
+                    {BACKGROUNDS.map((entry) => (
+                        <button
+                            key={entry}
+                            type="button"
+                            role="radio"
+                            aria-checked={background === entry}
+                            className={styles.option}
+                            onClick={() => setBackground(entry)}
+                        >
+                            <span
+                                className={styles.bgPreview}
+                                data-preview={entry}
+                                aria-hidden="true"
+                            />
+                            <span>{t(`auth.backgrounds.${entry}`)}</span>
+                        </button>
+                    ))}
+                </div>
+            </div>
+        </>
+    );
+};
+
+const Preferences = () => {
+    const { t, language, setLanguage } = useI18n();
+
+    return (
+        <Card className="stack">
+            <h2>{t('auth.appearance')}</h2>
+            <ThemePicker />
+            <Field label={t('auth.language')}>
+                <Segmented
+                    value={language}
+                    onChange={setLanguage}
+                    options={[
+                        { value: 'el', label: 'Ελληνικά' },
+                        { value: 'en', label: 'English' },
+                    ]}
+                />
+            </Field>
+        </Card>
+    );
+};
+
+const LoginForm = () => {
+    const { t } = useI18n();
+    const { login } = useAuth();
+    const [identifier, setIdentifier] = useState('');
+    const [password, setPassword] = useState('');
+    const [error, setError] = useState(null);
+    const [busy, setBusy] = useState(false);
+
+    const submit = async (event) => {
+        event.preventDefault();
+        setBusy(true);
+        setError(null);
+        try {
+            await login(identifier, password);
+        } catch {
+            setError(new Error(t('auth.failed')));
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    return (
+        <Card>
+            <form className={styles.loginCard} onSubmit={submit}>
+                <h2>{t('auth.login')}</h2>
+                <p className="small muted">{t('auth.memberOnly')}</p>
+                <ErrorBox error={error} />
+                <Field label={t('auth.identifier')}>
+                    <Input
+                        value={identifier}
+                        onChange={(event) => setIdentifier(event.target.value)}
+                        autoComplete="username"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        required
+                    />
+                </Field>
+                <Field label={t('auth.password')}>
+                    <Input
+                        type="password"
+                        value={password}
+                        onChange={(event) => setPassword(event.target.value)}
+                        autoComplete="current-password"
+                        minLength={8}
+                        required
+                    />
+                </Field>
+                <Button type="submit" variant="primary" block disabled={busy}>
+                    {busy ? t('common.loading') : t('auth.login')}
+                </Button>
+            </form>
+        </Card>
+    );
+};
+
+export const Account = () => {
+    const { t } = useI18n();
+    const { loading, me, isLoggedIn, canEdit, logout } = useAuth();
+
+    if (loading) {
+        return <Spinner />;
+    }
+
+    return (
+        <div className="stack-lg">
+            <header className={styles.hero}>
+                <h1>{t('nav.account')}</h1>
+            </header>
+
+            {isLoggedIn ? (
+                <Card className="stack">
+                    <div className="row" style={{ gap: 12 }}>
+                        <Avatar player={me.player || { username: String(me.user.id) }} />
+                        <div className="grow">
+                            <strong>
+                                {t('auth.loggedInAs', {
+                                    name: me.player?.displayName || `#${me.user.id}`,
+                                })}
+                            </strong>
+                            <span className="small muted" style={{ display: 'block' }}>
+                                {me.user.role}
+                            </span>
+                        </div>
+                    </div>
+                    {!canEdit && <p className="small muted">{t('auth.notMember')}</p>}
+                    {me.player && (
+                        <Link to={`/players/${me.player.username}`} className="small">
+                            @{me.player.username}
+                            <Icon name="arrowRight" size={16} />
+                        </Link>
+                    )}
+                    <Button onClick={logout}>{t('auth.logout')}</Button>
+                </Card>
+            ) : (
+                <LoginForm />
+            )}
+
+            <Preferences />
+        </div>
+    );
+};

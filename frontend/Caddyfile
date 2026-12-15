@@ -102,3 +102,24 @@ gamefinder.{$APP_DOMAIN} {
 		file_server
 	}
 }
+
+scoreboard.{$APP_DOMAIN} {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy backend:5000
+	}
+
+	handle /assets/* {
+		header Cache-Control "public, max-age=31536000, immutable"
+		root * /srv/apps/scoreboard
+		file_server
+	}
+
+	handle {
+		header Cache-Control "no-cache"
+		root * /srv/apps/scoreboard
+		try_files {path} /index.html
+		file_server
+	}
+}
