@@ -221,7 +221,7 @@ export const Leaderboard = () => {
                                 </span>
                                 <span>
                                     {t('leaderboard.totalGames', { n: data.totals.games })} ·{' '}
-{t('leaderboard.totalPlayers', { n: data.totals.players })}
+                                    {t('leaderboard.totalPlayers', { n: data.totals.players })}
                                 </span>
                             </div>
                             {leaderboard.description && (

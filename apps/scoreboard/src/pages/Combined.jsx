@@ -80,7 +80,7 @@ export const Combined = () => {
                                 <p className="small muted">
                                     {data.leaderboards.map((entry) => entry.name).join(' + ')} ·{' '}
                                     {t('leaderboard.totalGames', { n: data.totals.games })} ·{' '}
-{t('leaderboard.totalPlayers', { n: data.totals.players })}
+                                    {t('leaderboard.totalPlayers', { n: data.totals.players })}
                                 </p>
                                 <Podium rows={data.standings} minGames={MIN_RANKED_GAMES} />
                                 <Standings rows={data.standings} minGames={MIN_RANKED_GAMES} />
