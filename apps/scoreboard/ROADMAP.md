@@ -121,6 +121,23 @@ Config is stored in `ScoreboardTournaments.meta` (structure, scoring, rounds, cu
 - [x] Tournament page: "Pair round N", tap a table to report 2-0 / 2-1 / 1-1 or pod places,
       re-pair an untouched round, tiebreaker table; TV view shows "Round 2 of 3", seats, byes
 
+## Phase 1.8 — Navigation and fewer taps ✅ (done)
+
+- [x] Desktop (≥1024px) sidebar: Record game, Club, Players, Head-to-head, Combined, live
+      tournaments, leaderboards, "Add" (tournament, player, leaderboard), Manage, Account
+- [x] Phones: centre "+" in the tab bar opens Record game from any page; "Add" shortcuts at the
+      top of Manage
+- [x] Record sheet: winner-only by default when placement points only reward 1st (Commander),
+      jumps to the result once the lineup is complete, footer says what is missing and disables
+      Save until it is complete, pre-filled decks shown on each player, instant local search
+      with "Add “name” as a new player", a third 1v1 pick replaces the second
+- [x] "Tonight" rematch cards on Home; "Game saved" toast moved to the bottom (thumb reach)
+- [x] Tabs, history page, filters and player search kept in the URL, so Back restores them
+- [x] "⋯" page menu in the top bar for Edit / Delete / Share / TV view / less common actions;
+      tournament page shows one main action and opens the next unreported table after a result
+- [x] In-app confirm dialog instead of `window.confirm`; Back never leaves the app
+- [x] Any change refreshes open screens in the background (`api` mutations bump a data version)
+
 ## Phase 2 — Running events (next)
 
 - [ ] Round robin generator for small groups

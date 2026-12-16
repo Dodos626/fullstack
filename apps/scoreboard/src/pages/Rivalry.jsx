@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useSearchParam } from '../hooks/useSearchParam';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import styles from './Rivalry.module.css';
 import dstyles from '../components/domain.module.css';
@@ -103,12 +104,22 @@ export const Rivalry = () => {
     const { getGame, allFields } = useGames();
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
-    const [tab, setTab] = useState('overview');
+    const [tab, setTab] = useSearchParam('tab', 'overview');
     const query = useMemo(() => Object.fromEntries(searchParams.entries()), [searchParams]);
-    const state = useApi(`/scoreboard/rivalry/${a}/${b}`, query);
+    const scope = useMemo(() => {
+        const copy = { ...query };
+        delete copy.tab;
+        return copy;
+    }, [query]);
+    const state = useApi(`/scoreboard/rivalry/${a}/${b}`, scope);
 
     const setScope = (next) =>
-        setSearchParams(Object.fromEntries(Object.entries(next).filter(([, value]) => value)));
+        setSearchParams(
+            Object.fromEntries(
+                Object.entries({ ...next, tab: query.tab }).filter(([, value]) => value)
+            ),
+            { replace: true }
+        );
 
     return (
         <Loadable state={state}>

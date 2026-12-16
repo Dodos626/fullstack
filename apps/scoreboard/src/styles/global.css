@@ -101,6 +101,14 @@
     --fast: 140ms;
     --safe-bottom: env(safe-area-inset-bottom, 0px);
     --tabbar: calc(64px + var(--safe-bottom));
+    --sidebar: 264px;
+    --content: 880px;
+}
+
+@media (min-width: 1280px) {
+    :root {
+        --content: 1120px;
+    }
 }
 
 *,

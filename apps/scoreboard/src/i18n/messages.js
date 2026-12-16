@@ -1,8 +1,19 @@
 export const messages = {
     en: {
         appName: 'Scoreboard',
-        nav: { club: 'Club', players: 'Players', manage: 'Manage', account: 'Account' },
+        nav: {
+            club: 'Club',
+            players: 'Players',
+            manage: 'Manage',
+            account: 'Account',
+            record: 'Record',
+            compare: 'Head-to-head',
+            add: 'Add',
+            more: 'More actions',
+        },
         common: {
+            confirm: 'OK',
+            open: 'Open',
             loading: 'Loading…',
             retry: 'Try again',
             save: 'Save',
@@ -43,6 +54,9 @@ export const messages = {
             copied: 'Link copied',
         },
         home: {
+            tonight: 'Tonight · play again',
+            moreLive: 'Show {n} more',
+            fewerLive: 'Show fewer',
             title: 'Where are you playing?',
             subtitle: 'Pick a place to see its leaderboards, players and history.',
             empty: 'No places yet.',
@@ -112,6 +126,17 @@ export const messages = {
             coop: { win: 'The group won', loss: 'The game won' },
         },
         quick: {
+            winnerHint: 'Tap the winner. Everyone else is recorded as joint 2nd.',
+            fullOrder: 'Full finishing order',
+            statusPickPlayers: 'Pick the players',
+            statusMorePlayers: 'Pick {n} more player(s)',
+            statusWinner: 'Tap the winner',
+            statusOrder: 'Tap the next place · {n} left',
+            statusCoop: 'Did the group win?',
+            statusTwoTeams: 'Put players in at least two teams',
+            statusTeams: 'Give {n} team(s) a place',
+            prefilledHint: 'Decks carried over from their last game — check them',
+            prefilledTag: 'Last game',
             you: 'You',
             youRank: 'You: #{rank}',
             behind: '{n} pts behind {name}',
@@ -255,6 +280,7 @@ export const messages = {
             firstGame: 'First game of the year: {date}',
         },
         structure: {
+            tablesLeft: '{n} table(s) still playing. Tap a table to enter its result.',
             format: 'Structure',
             kind: { swiss: 'Swiss 1v1', pods: 'Commander pods', manual: 'Manual' },
             hint: {
@@ -351,6 +377,8 @@ export const messages = {
         },
         result: { win: 'Win', loss: 'Loss', draw: 'Draw', W: 'W', L: 'L', D: 'D' },
         game: {
+            result: 'Result',
+            deleteTitle: 'Delete this game?',
             title: 'Game',
             record: 'Record game',
             editTitle: 'Edit game',
@@ -393,6 +421,9 @@ export const messages = {
             vs: 'vs',
         },
         tournament: {
+            pickLeaderboard: 'Which leaderboard is this tournament for?',
+            manageEntrants: 'Manage entrants',
+            deleteTitle: 'Delete this tournament?',
             title: 'Tournament',
             status: { draft: 'Draft', live: 'Live', finished: 'Finished' },
             kind: 'Type',
@@ -429,6 +460,10 @@ export const messages = {
             bye: 'Bye',
         },
         player: {
+            noMatch: 'No player called “{q}”.',
+            addNamed: 'Add “{name}” as a new player',
+            added: '{name} added',
+            removeLoginBody: 'They will no longer be able to log in. Their games stay.',
             overall: 'Overall',
             leaderboards: 'Leaderboards',
             headToHead: 'Head-to-head',
@@ -536,8 +571,19 @@ export const messages = {
     },
     el: {
         appName: 'Βαθμολογίες',
-        nav: { club: 'Λέσχη', players: 'Παίκτες', manage: 'Διαχείριση', account: 'Λογαριασμός' },
+        nav: {
+            club: 'Λέσχη',
+            players: 'Παίκτες',
+            manage: 'Διαχείριση',
+            account: 'Λογαριασμός',
+            record: 'Καταγραφή',
+            compare: 'Μεταξύ τους',
+            add: 'Προσθήκη',
+            more: 'Περισσότερα',
+        },
         common: {
+            confirm: 'OK',
+            open: 'Άνοιγμα',
             loading: 'Φόρτωση…',
             retry: 'Ξανά',
             save: 'Αποθήκευση',
@@ -578,6 +624,9 @@ export const messages = {
             copied: 'Ο σύνδεσμος αντιγράφηκε',
         },
         home: {
+            tonight: 'Απόψε · ξανά',
+            moreLive: 'Δείξε {n} ακόμα',
+            fewerLive: 'Λιγότερα',
             title: 'Πού παίζετε;',
             subtitle: 'Διάλεξε χώρο για βαθμολογίες, παίκτες και ιστορικό.',
             empty: 'Δεν υπάρχουν χώροι ακόμα.',
@@ -647,6 +696,17 @@ export const messages = {
             coop: { win: 'Νίκησε η ομάδα', loss: 'Νίκησε το παιχνίδι' },
         },
         quick: {
+            winnerHint: 'Πάτα τον νικητή. Όλοι οι άλλοι καταγράφονται ισόβαθμοι 2οι.',
+            fullOrder: 'Πλήρης σειρά τερματισμού',
+            statusPickPlayers: 'Διάλεξε τους παίκτες',
+            statusMorePlayers: 'Διάλεξε {n} ακόμα παίκτη/ες',
+            statusWinner: 'Πάτα τον νικητή',
+            statusOrder: 'Πάτα την επόμενη θέση · απομένουν {n}',
+            statusCoop: 'Νίκησε η ομάδα;',
+            statusTwoTeams: 'Βάλε παίκτες σε τουλάχιστον δύο ομάδες',
+            statusTeams: 'Δώσε θέση σε {n} ομάδα/ες',
+            prefilledHint: 'Οι τράπουλες είναι από το τελευταίο τους παιχνίδι — έλεγξέ τες',
+            prefilledTag: 'Προηγούμενο',
             you: 'Εσύ',
             youRank: 'Εσύ: #{rank}',
             behind: '{n} πόντοι πίσω από {name}',
@@ -804,6 +864,7 @@ export const messages = {
             firstGame: 'Πρώτο παιχνίδι της χρονιάς: {date}',
         },
         structure: {
+            tablesLeft: '{n} τραπέζι/α παίζουν ακόμα. Πάτα ένα τραπέζι για το αποτέλεσμα.',
             format: 'Δομή',
             kind: { swiss: 'Swiss 1v1', pods: 'Pods Commander', manual: 'Χειροκίνητα' },
             hint: {
@@ -900,6 +961,8 @@ export const messages = {
         },
         result: { win: 'Νίκη', loss: 'Ήττα', draw: 'Ισοπαλία', W: 'Ν', L: 'Η', D: 'Ι' },
         game: {
+            result: 'Αποτέλεσμα',
+            deleteTitle: 'Διαγραφή παιχνιδιού;',
             title: 'Παιχνίδι',
             record: 'Καταγραφή παιχνιδιού',
             editTitle: 'Επεξεργασία παιχνιδιού',
@@ -942,6 +1005,9 @@ export const messages = {
             vs: 'vs',
         },
         tournament: {
+            pickLeaderboard: 'Για ποια βαθμολογία είναι το τουρνουά;',
+            manageEntrants: 'Διαχείριση συμμετεχόντων',
+            deleteTitle: 'Διαγραφή τουρνουά;',
             title: 'Τουρνουά',
             status: { draft: 'Πρόχειρο', live: 'Σε εξέλιξη', finished: 'Ολοκληρώθηκε' },
             kind: 'Τύπος',
@@ -978,6 +1044,10 @@ export const messages = {
             bye: 'Bye',
         },
         player: {
+            noMatch: 'Κανένας παίκτης με όνομα «{q}».',
+            addNamed: 'Προσθήκη «{name}» ως νέου παίκτη',
+            added: 'Προστέθηκε: {name}',
+            removeLoginBody: 'Δεν θα μπορεί πια να συνδεθεί. Τα παιχνίδια του μένουν.',
             overall: 'Συνολικά',
             leaderboards: 'Βαθμολογίες',
             headToHead: 'Μεταξύ τους',

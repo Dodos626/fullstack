@@ -4,15 +4,17 @@ import styles from './pages.module.css';
 import dstyles from '../components/domain.module.css';
 import {
     Avatar,
-    Button,
     ButtonLink,
     Card,
     Empty,
     Form,
     Loadable,
+    Menu,
     Section,
     Tabs,
 } from '../components/ui';
+import { PageActions } from '../components/Layout';
+import { useSearchParam } from '../hooks/useSearchParam';
 import { Columns, Donut, Meter, Sparkline, SplitBar } from '../components/Charts';
 import { GameCard } from '../components/GameCard';
 import { FieldStats, StatTiles } from '../components/Stats';
@@ -215,7 +217,7 @@ export const PlayerProfile = () => {
     const { games } = useGames();
     const navigate = useNavigate();
     const state = useApi(`/scoreboard/players/${username}`);
-    const [tab, setTab] = useState('overview');
+    const [tab, setTab] = useSearchParam('tab', 'overview');
     const [sheet, setSheet] = useState(null);
 
     return (
@@ -229,6 +231,30 @@ export const PlayerProfile = () => {
 
                 return (
                     <div className="stack-lg">
+                        <PageActions>
+                            <Menu
+                                items={[
+                                    {
+                                        label: t('summary.open'),
+                                        icon: 'sparkles',
+                                        hidden: !overall,
+                                        to: `/players/${player.username}/summary`,
+                                    },
+                                    {
+                                        label: t('common.edit'),
+                                        icon: 'edit',
+                                        hidden: !canEdit,
+                                        onClick: () => setSheet('edit'),
+                                    },
+                                    {
+                                        label: t('player.account'),
+                                        icon: 'lock',
+                                        hidden: !isAdmin,
+                                        onClick: () => setSheet('account'),
+                                    },
+                                ]}
+                            />
+                        </PageActions>
                         <header className={styles.profileHead}>
                             <Avatar player={player} size="large" />
                             <div className="grow">
@@ -244,13 +270,13 @@ export const PlayerProfile = () => {
                             </div>
                         </header>
 
-                        <div className="stack" style={{ gap: 8 }}>
-                            <ButtonLink to={`/vs/${player.username}`} variant="primary" block>
+                        <div className={styles.controls}>
+                            <ButtonLink to={`/vs/${player.username}`} variant="primary">
                                 <Icon name="swords" size={20} />
                                 {t('rivalry.compare')}
                             </ButtonLink>
                             {overall && (
-                                <ButtonLink to={`/players/${player.username}/summary`} block>
+                                <ButtonLink to={`/players/${player.username}/summary`}>
                                     <Icon name="sparkles" size={20} />
                                     {t('summary.open')}
                                 </ButtonLink>
@@ -393,27 +419,14 @@ export const PlayerProfile = () => {
                         )}
 
                         {canEdit && (
-                            <Section>
-                                <div className={styles.controls}>
-                                    <Button onClick={() => setSheet('edit')}>
-                                        {t('common.edit')}
-                                    </Button>
-                                    {isAdmin && (
-                                        <Button onClick={() => setSheet('account')}>
-                                            {t('player.account')}
-                                        </Button>
-                                    )}
-                                </div>
+                            <>
                                 <PlayerForm
                                     open={sheet === 'edit'}
                                     player={player}
                                     onClose={() => setSheet(null)}
                                     onSaved={(next) =>
-                                        next.username !== username
-                                            ? navigate(`/players/${next.username}`, {
-                                                  replace: true,
-                                              })
-                                            : state.reload()
+                                        next.username !== username &&
+                                        navigate(`/players/${next.username}`, { replace: true })
                                     }
                                 />
                                 {isAdmin && (
@@ -421,10 +434,9 @@ export const PlayerProfile = () => {
                                         open={sheet === 'account'}
                                         player={player}
                                         onClose={() => setSheet(null)}
-                                        onSaved={state.reload}
                                     />
                                 )}
-                            </Section>
+                            </>
                         )}
                     </div>
                 );

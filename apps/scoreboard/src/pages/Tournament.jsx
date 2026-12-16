@@ -4,28 +4,32 @@ import styles from './pages.module.css';
 import {
     Badge,
     Button,
-    ButtonLink,
     Empty,
     Loadable,
+    Menu,
     Section,
     Tabs,
+    useConfirm,
     useToast,
 } from '../components/ui';
 import { Standings } from '../components/Standings';
 import { GameCard } from '../components/GameCard';
 import { RoundTimer } from '../components/RoundTimer';
+import { PageActions } from '../components/Layout';
 import { useApi } from '../hooks/useApi';
+import { useSearchParam } from '../hooks/useSearchParam';
 import { api } from '../api/client';
 import { useI18n } from '../i18n/I18nContext';
 import { useAuth } from '../auth/AuthContext';
 import { useGames } from '../games/GamesContext';
+import { usePageLeaderboard } from '../actions/ActionsContext';
 import { RecordGameSheet } from '../forms/RecordGameSheet';
 import { TournamentForm } from '../forms/TournamentForm';
 import { EntrantsSheet } from '../forms/EntrantsSheet';
 import { Icon } from '../components/Icon';
 import { MatchResultSheet } from '../forms/MatchResultSheet';
 import tstyles from './Tournament.module.css';
-import { ShareButton } from '../share/ShareButton';
+import { shareOrDownload, slugify } from '../share/share';
 import { tournamentResultImage } from '../share/images';
 
 // What the "next" button does for automatically paired events.
@@ -48,35 +52,54 @@ const nextStep = (data) => {
     return { kind: 'done' };
 };
 
-const Controls = ({ data, onChange }) => {
+// The one main action for the tournament's current state, plus the round timer.
+// Less common actions (re-pair, end early, reopen) live in the page's "⋯" menu.
+const Controls = ({ data, busy, update, pair }) => {
     const { t } = useI18n();
-    const toast = useToast();
-    const [busy, setBusy] = useState(false);
     const { tournament, structure } = data;
     const auto = structure.structure !== 'manual';
 
-    const call = async (request) => {
-        setBusy(true);
-        try {
-            onChange(await request());
-        } catch (error) {
-            toast(error.message);
-        } finally {
-            setBusy(false);
-        }
-    };
-    const update = (body) =>
-        call(() => api.patch(`/scoreboard/tournaments/${tournament.id}`, body));
-    const pair = () => call(() => api.post(`/scoreboard/tournaments/${tournament.id}/pair`));
-    const repair = () =>
-        window.confirm(t('structure.confirmRepair')) &&
-        call(() => api.delete(`/scoreboard/tournaments/${tournament.id}/pair`));
+    if (tournament.status === 'draft') {
+        return (
+            <Button
+                variant="primary"
+                block
+                disabled={busy}
+                onClick={() => update({ status: 'live' })}
+            >
+                <Icon name="next" />
+                {t('tournament.start')}
+            </Button>
+        );
+    }
 
-    if (auto && tournament.status !== 'finished') {
+    if (tournament.status === 'finished') {
+        return null;
+    }
+
+    const timer = (
+        <div className={styles.controls}>
+            {(auto ? [structure.roundMinutes || 50] : [50, 30]).map((minutes) => (
+                <Button
+                    key={minutes}
+                    size="small"
+                    disabled={busy}
+                    onClick={() => update({ roundMinutes: minutes })}
+                >
+                    <Icon name="timer" />
+                    {t('tournament.setTimer', { n: minutes })}
+                </Button>
+            ))}
+            {tournament.roundEndsAt && (
+                <Button size="small" disabled={busy} onClick={() => update({ roundMinutes: 0 })}>
+                    {t('tournament.clearTimer')}
+                </Button>
+            )}
+        </div>
+    );
+
+    if (auto) {
         const step = nextStep(data);
-        const current = data.rounds.find((round) => round.round === tournament.currentRound);
-        const untouched =
-            structure.paired && current?.games.every((game) => game.status !== 'completed');
         return (
             <div className="stack">
                 {step.kind === 'pair' && (
@@ -97,41 +120,6 @@ const Controls = ({ data, onChange }) => {
                         {t('structure.nextCutRound')}
                     </Button>
                 )}
-                {step.kind === 'wait' && (
-                    <p className="small muted" style={{ textAlign: 'center' }}>
-                        {t('structure.finishRoundFirst')}
-                    </p>
-                )}
-                {tournament.status === 'live' && (
-                    <div className={styles.controls}>
-                        {[structure.roundMinutes || 50].map((minutes) => (
-                            <Button
-                                key={minutes}
-                                size="small"
-                                disabled={busy}
-                                onClick={() => update({ roundMinutes: minutes })}
-                            >
-                                <Icon name="timer" />
-                                {t('tournament.setTimer', { n: minutes })}
-                            </Button>
-                        ))}
-                        {tournament.roundEndsAt && (
-                            <Button
-                                size="small"
-                                disabled={busy}
-                                onClick={() => update({ roundMinutes: 0 })}
-                            >
-                                {t('tournament.clearTimer')}
-                            </Button>
-                        )}
-                    </div>
-                )}
-                {untouched && (
-                    <Button variant="ghost" size="small" disabled={busy} onClick={repair}>
-                        <Icon name="undo" />
-                        {t('structure.repair')}
-                    </Button>
-                )}
                 {step.kind === 'done' && (
                     <Button
                         variant="primary"
@@ -143,42 +131,13 @@ const Controls = ({ data, onChange }) => {
                         {t('tournament.finish')}
                     </Button>
                 )}
-                {step.kind !== 'done' && tournament.status === 'live' && (
-                    <Button
-                        variant="ghost"
-                        size="small"
-                        disabled={busy}
-                        onClick={() =>
-                            window.confirm(t('structure.confirmFinish')) &&
-                            update({ status: 'finished' })
-                        }
-                    >
-                        {t('structure.finishEarly')}
-                    </Button>
+                {step.kind === 'wait' && (
+                    <p className="small muted" style={{ textAlign: 'center' }}>
+                        {t('structure.tablesLeft', { n: step.open })}
+                    </p>
                 )}
+                {tournament.status === 'live' && timer}
             </div>
-        );
-    }
-
-    if (tournament.status === 'draft') {
-        return (
-            <Button
-                variant="primary"
-                block
-                disabled={busy}
-                onClick={() => update({ status: 'live' })}
-            >
-                <Icon name="next" />
-                {t('tournament.start')}
-            </Button>
-        );
-    }
-
-    if (tournament.status === 'finished') {
-        return (
-            <Button block disabled={busy} onClick={() => update({ status: 'live' })}>
-                {t('tournament.reopen')}
-            </Button>
         );
     }
 
@@ -201,32 +160,7 @@ const Controls = ({ data, onChange }) => {
                     <Icon name="next" />
                 </Button>
             </div>
-            <div className={styles.controls}>
-                {[50, 30].map((minutes) => (
-                    <Button
-                        key={minutes}
-                        size="small"
-                        disabled={busy}
-                        onClick={() => update({ roundMinutes: minutes })}
-                    >
-                        <Icon name="timer" />
-                        {t('tournament.setTimer', { n: minutes })}
-                    </Button>
-                ))}
-                {tournament.roundEndsAt && (
-                    <Button
-                        size="small"
-                        disabled={busy}
-                        onClick={() => update({ roundMinutes: 0 })}
-                    >
-                        {t('tournament.clearTimer')}
-                    </Button>
-                )}
-            </div>
-            <Button variant="danger" disabled={busy} onClick={() => update({ status: 'finished' })}>
-                <Icon name="check" />
-                {t('tournament.finish')}
-            </Button>
+            {timer}
         </div>
     );
 };
@@ -370,21 +304,92 @@ export const Tournament = () => {
     const { getGame, getFormat } = useGames();
     const navigate = useNavigate();
     const toast = useToast();
+    const confirm = useConfirm();
     const state = useApi(`/scoreboard/tournaments/${id}`, null, { interval: 15000 });
-    const [tab, setTab] = useState('rounds');
+    const [tab, setTab] = useSearchParam('tab', 'rounds');
     const [sheet, setSheet] = useState(null);
     const [openGame, setOpenGame] = useState(null);
+    const [busy, setBusy] = useState(false);
+    usePageLeaderboard(state.data?.leaderboard.id);
+
+    const call = async (request) => {
+        setBusy(true);
+        try {
+            const next = await request();
+            state.setData(next);
+            return next;
+        } catch (error) {
+            toast(error.message);
+            return null;
+        } finally {
+            setBusy(false);
+        }
+    };
+    const update = (body) => call(() => api.patch(`/scoreboard/tournaments/${id}`, body));
+    const pair = () => call(() => api.post(`/scoreboard/tournaments/${id}/pair`));
+
+    const repair = async () => {
+        if (
+            await confirm({
+                title: t('structure.repair'),
+                body: t('structure.confirmRepair'),
+                confirmLabel: t('structure.repair'),
+                danger: true,
+            })
+        ) {
+            call(() => api.delete(`/scoreboard/tournaments/${id}/pair`));
+        }
+    };
+
+    const finishEarly = async () => {
+        if (
+            await confirm({
+                title: t('structure.finishEarly'),
+                body: t('structure.confirmFinish'),
+                confirmLabel: t('tournament.finish'),
+                danger: true,
+            })
+        ) {
+            update({ status: 'finished' });
+        }
+    };
 
     const remove = async () => {
-        if (!window.confirm(t('common.confirmDelete'))) {
+        if (
+            !(await confirm({
+                title: t('tournament.deleteTitle'),
+                body: t('common.confirmDelete'),
+                confirmLabel: t('common.delete'),
+                danger: true,
+            }))
+        ) {
             return;
         }
         try {
             await api.delete(`/scoreboard/tournaments/${id}`);
-            navigate(-1);
+            navigate('/', { replace: true });
         } catch (error) {
             toast(error.message);
         }
+    };
+
+    // After a table is reported, open the next unreported table of the same round.
+    const advance = async (game) => {
+        const next = await api.get(`/scoreboard/tournaments/${id}`).catch(() => null);
+        if (next) {
+            state.setData(next);
+        }
+        afterResult(next, game);
+    };
+    const afterResult = (data, game) => {
+        const round = data?.rounds.find((entry) => entry.round === game.round);
+        const next =
+            round?.games
+                .filter((entry) => entry.status !== 'completed' && entry.id !== game.id)
+                .sort((a, b) => (a.tableNumber ?? 0) - (b.tableNumber ?? 0))
+                .find((entry) => (entry.tableNumber ?? 0) > (game.tableNumber ?? 0)) ??
+            round?.games.find((entry) => entry.status !== 'completed' && entry.id !== game.id);
+        setOpenGame(next || null);
     };
 
     return (
@@ -394,6 +399,7 @@ export const Tournament = () => {
                 const kind = getGame(leaderboard.gameType)?.tournamentKinds.find(
                     (entry) => entry.id === tournament.kind
                 );
+                const auto = data.structure.structure !== 'manual';
                 const activeEntrants = data.entrants.filter((entry) => !entry.dropped);
                 const currentRound = data.rounds.find(
                     (round) => round.round === tournament.currentRound
@@ -404,9 +410,101 @@ export const Tournament = () => {
                     )
                 );
                 const unseated = activeEntrants.filter((entry) => !seated.has(entry.id));
+                const step = auto ? nextStep(data) : null;
+                const untouched =
+                    auto &&
+                    data.structure.paired &&
+                    currentRound?.games.every((game) => game.status !== 'completed');
+                const hasResults = data.standings.some((row) => row.games > 0);
+                const share = async () => {
+                    try {
+                        const canvas = await tournamentResultImage(
+                            tournament,
+                            data.standings,
+                            leaderboard,
+                            {
+                                language,
+                                formatLabel:
+                                    label(
+                                        getFormat(leaderboard.gameType, leaderboard.format)?.name
+                                    ) || label(kind?.name),
+                            }
+                        );
+                        const result = await shareOrDownload(
+                            canvas,
+                            `${slugify(tournament.name)}.png`,
+                            `${tournament.name} · ${leaderboard.name}`
+                        );
+                        if (result === 'downloaded') {
+                            toast(t('share.saved'));
+                        }
+                    } catch {
+                        toast(t('share.failed'));
+                    }
+                };
 
                 return (
                     <div className="stack-lg">
+                        <PageActions>
+                            <Menu
+                                items={[
+                                    {
+                                        label: t('tournament.liveView'),
+                                        icon: 'tv',
+                                        to: `/live/${tournament.id}`,
+                                    },
+                                    {
+                                        label: t('share.results'),
+                                        icon: 'share',
+                                        hidden: !hasResults,
+                                        onClick: share,
+                                    },
+                                    {
+                                        label: t('tournament.manageEntrants'),
+                                        icon: 'users',
+                                        hidden: !canEdit,
+                                        onClick: () => setSheet('entrants'),
+                                    },
+                                    {
+                                        label: t('structure.repair'),
+                                        icon: 'undo',
+                                        hidden: !canEdit || !untouched || busy,
+                                        onClick: repair,
+                                    },
+                                    {
+                                        label: t('structure.finishEarly'),
+                                        icon: 'check',
+                                        hidden:
+                                            !canEdit ||
+                                            tournament.status !== 'live' ||
+                                            (auto && step?.kind === 'done'),
+                                        onClick: auto
+                                            ? finishEarly
+                                            : () => update({ status: 'finished' }),
+                                    },
+                                    {
+                                        label: t('tournament.reopen'),
+                                        icon: 'repeat',
+                                        hidden: !canEdit || tournament.status !== 'finished',
+                                        onClick: () => update({ status: 'live' }),
+                                    },
+                                    {
+                                        label: t('common.edit'),
+                                        icon: 'edit',
+                                        hidden: !canEdit,
+                                        onClick: () => setSheet('edit'),
+                                    },
+                                    {
+                                        label: t('common.delete'),
+                                        icon: 'trash',
+                                        danger: true,
+                                        hidden: !canEdit || data.rounds.length > 0,
+                                        onClick: remove,
+                                    },
+                                ]}
+                            />
+                        </PageActions>
+
                         <header className={styles.hero}>
                             <Link className="small muted" to={`/${leaderboard.slug}`}>
                                 {leaderboard.name}
@@ -419,7 +517,7 @@ export const Tournament = () => {
                             </div>
                             <div className={styles.heroMeta}>
                                 <span>{label(kind?.name) || tournament.kind}</span>
-                                {data.structure.structure !== 'manual' && (
+                                {auto && (
                                     <span>
                                         {t(`structure.kind.${data.structure.structure}`)} ·{' '}
                                         {(data.structure.cut ?? data.structure.recommended.cut) > 0
@@ -444,11 +542,6 @@ export const Tournament = () => {
                                 <span>
                                     {t('tournament.entrantsCount', { n: activeEntrants.length })}
                                 </span>
-                                {tournament.currentRound > 0 && (
-                                    <span>
-                                        {t('tournament.round', { n: tournament.currentRound })}
-                                    </span>
-                                )}
                             </div>
                             {tournament.notes && <p className="muted">{tournament.notes}</p>}
                         </header>
@@ -457,32 +550,8 @@ export const Tournament = () => {
                             <RoundTimer tournament={tournament} serverTime={data.serverTime} />
                         )}
 
-                        <ButtonLink to={`/live/${tournament.id}`} block>
-                            <Icon name="tv" />
-                            {t('tournament.liveView')}
-                        </ButtonLink>
-
-                        {data.standings.some((row) => row.games > 0) && (
-                            <ShareButton
-                                block
-                                label={t('share.results')}
-                                fileName={tournament.name}
-                                text={`${tournament.name} · ${leaderboard.name}`}
-                                render={() =>
-                                    tournamentResultImage(tournament, data.standings, leaderboard, {
-                                        language,
-                                        formatLabel:
-                                            label(
-                                                getFormat(leaderboard.gameType, leaderboard.format)
-                                                    ?.name
-                                            ) || label(kind?.name),
-                                    })
-                                }
-                            />
-                        )}
-
                         {canEdit && (
-                            <Controls data={data} onChange={(next) => state.setData(next)} />
+                            <Controls data={data} busy={busy} update={update} pair={pair} />
                         )}
 
                         <Tabs
@@ -500,21 +569,19 @@ export const Tournament = () => {
 
                         {tab === 'rounds' && (
                             <div className="stack-lg">
-                                {canEdit &&
-                                    tournament.status !== 'finished' &&
-                                    data.structure.structure === 'manual' && (
-                                        <Button
-                                            variant="primary"
-                                            block
-                                            onClick={() => setSheet('table')}
-                                        >
-                                            <Icon name="plus" />
-                                            {t('tournament.addTable')} ·{' '}
-                                            {t('tournament.round', {
-                                                n: Math.max(1, tournament.currentRound),
-                                            })}
-                                        </Button>
-                                    )}
+                                {canEdit && tournament.status !== 'finished' && !auto && (
+                                    <Button
+                                        variant="primary"
+                                        block
+                                        onClick={() => setSheet('table')}
+                                    >
+                                        <Icon name="plus" />
+                                        {t('tournament.addTable')} ·{' '}
+                                        {t('tournament.round', {
+                                            n: Math.max(1, tournament.currentRound),
+                                        })}
+                                    </Button>
+                                )}
                                 {data.rounds.length === 0 && (
                                     <Empty icon="swords">{t('tournament.noTables')}</Empty>
                                 )}
@@ -543,18 +610,18 @@ export const Tournament = () => {
                                             }
                                         >
                                             {round.games.map((game) =>
-                                                data.structure.structure === 'manual' ? (
-                                                    <GameCard
-                                                        key={game.id}
-                                                        game={{ ...game, leaderboard }}
-                                                    />
-                                                ) : (
+                                                auto ? (
                                                     <PairingCard
                                                         key={game.id}
                                                         game={game}
                                                         round={round}
                                                         canEdit={canEdit}
                                                         onOpen={(next) => setOpenGame(next)}
+                                                    />
+                                                ) : (
+                                                    <GameCard
+                                                        key={game.id}
+                                                        game={{ ...game, leaderboard }}
                                                     />
                                                 )
                                             )}
@@ -569,7 +636,7 @@ export const Tournament = () => {
                                     );
                                 })}
                                 {canEdit &&
-                                    data.structure.structure === 'manual' &&
+                                    !auto &&
                                     unseated.length > 0 &&
                                     tournament.status === 'live' &&
                                     currentRound && (
@@ -611,20 +678,8 @@ export const Tournament = () => {
                                 />
                                 {canEdit && (
                                     <Button onClick={() => setSheet('entrants')}>
-                                        {t('tournament.manage')}
-                                    </Button>
-                                )}
-                            </div>
-                        )}
-
-                        {canEdit && (
-                            <div className="stack">
-                                <Button variant="ghost" onClick={() => setSheet('edit')}>
-                                    {t('common.edit')}
-                                </Button>
-                                {data.rounds.length === 0 && (
-                                    <Button variant="ghost" onClick={remove}>
-                                        {t('common.delete')}
+                                        <Icon name="users" />
+                                        {t('tournament.manageEntrants')}
                                     </Button>
                                 )}
                             </div>
@@ -640,10 +695,7 @@ export const Tournament = () => {
                                     nextTable={(currentRound?.games.length || 0) + 1}
                                     allowPending
                                     onClose={() => setSheet(null)}
-                                    onSaved={() => {
-                                        setSheet(null);
-                                        state.reload();
-                                    }}
+                                    onSaved={() => setSheet(null)}
                                 />
                                 <EntrantsSheet
                                     open={sheet === 'entrants'}
@@ -658,10 +710,7 @@ export const Tournament = () => {
                                         game={openGame}
                                         singleGame={leaderboard.gameType === 'fab'}
                                         onClose={() => setOpenGame(null)}
-                                        onSaved={() => {
-                                            setOpenGame(null);
-                                            state.reload();
-                                        }}
+                                        onSaved={() => advance(openGame)}
                                     />
                                 )}
                                 {openGame && openGame.shape !== '1v1' && (
@@ -675,10 +724,9 @@ export const Tournament = () => {
                                         game={{ ...openGame, leaderboard }}
                                         tournament={tournament}
                                         onClose={() => setOpenGame(null)}
-                                        onSaved={() => {
-                                            setOpenGame(null);
-                                            state.reload();
-                                        }}
+                                        onSaved={() =>
+                                            auto ? advance(openGame) : setOpenGame(null)
+                                        }
                                     />
                                 )}
                                 <TournamentForm

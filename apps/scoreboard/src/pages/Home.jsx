@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import styles from './pages.module.css';
 import dstyles from '../components/domain.module.css';
 import {
@@ -10,20 +9,23 @@ import {
     Chip,
     ChipRow,
     Empty,
-    Fab,
     Loadable,
+    Menu,
     Section,
 } from '../components/ui';
 import { GameCard } from '../components/GameCard';
 import { Icon } from '../components/Icon';
-import { useApi } from '../hooks/useApi';
+import { PageActions } from '../components/Layout';
 import { useI18n } from '../i18n/I18nContext';
+import { useSearchParam } from '../hooks/useSearchParam';
 import { useAuth } from '../auth/AuthContext';
 import { useGames } from '../games/GamesContext';
+import { useActions } from '../actions/ActionsContext';
 import { getPresentation } from '../games/presentation';
 import { ClubForm } from '../forms/ClubForm';
-import { LeaderboardForm } from '../forms/LeaderboardForm';
-import { RecordGameSheet } from '../forms/RecordGameSheet';
+
+const TONIGHT_HOURS = 12;
+const HOME_LIVE = 3;
 
 const LeaderboardCard = ({ leaderboard }) => {
     const { t, label, relative } = useI18n();
@@ -61,15 +63,84 @@ const LeaderboardCard = ({ leaderboard }) => {
     );
 };
 
+// Tonight's tables: one card per leaderboard + lineup played in the last few hours.
+// Tapping one opens the record sheet with the same players and decks, so a rematch
+// is: card, winner, Save.
+const Tonight = ({ games, leaderboards }) => {
+    const { t, relative } = useI18n();
+    const { openRecord } = useActions();
+    const [since] = useState(() => Date.now() - TONIGHT_HOURS * 3600 * 1000);
+    const seen = new Set();
+    const tables = games.filter((game) => {
+        const leaderboard = leaderboards.find((entry) => entry.id === game.leaderboardId);
+        if (!leaderboard?.active || game.tournamentId || new Date(game.playedAt) < since) {
+            return false;
+        }
+        const key = `${game.leaderboardId}:${game.participants
+            .map((entry) => entry.playerId)
+            .sort((a, b) => a - b)
+            .join(',')}`;
+        if (seen.has(key)) {
+            return false;
+        }
+        seen.add(key);
+        return true;
+    });
+
+    if (!tables.length) {
+        return null;
+    }
+
+    return (
+        <Section title={t('home.tonight')}>
+            <div className={styles.tonight}>
+                {tables.map((game) => {
+                    const presentation = getPresentation(game.leaderboard?.gameType);
+                    return (
+                        <button
+                            key={game.id}
+                            type="button"
+                            className={styles.tonightCard}
+                            onClick={() => openRecord({ rematch: game })}
+                        >
+                            <span className="row small muted" style={{ gap: 6 }}>
+                                <Icon
+                                    name={presentation.icon}
+                                    size={16}
+                                    style={{ color: presentation.accent }}
+                                />
+                                <span className="ellipsis">{game.leaderboard?.name}</span>
+                            </span>
+                            <strong className={styles.tonightNames}>
+                                {game.participants
+                                    .map(
+                                        (entry) =>
+                                            entry.player?.firstName || entry.player?.displayName
+                                    )
+                                    .join(', ')}
+                            </strong>
+                            <span className={styles.tonightAction}>
+                                <Icon name="repeat" size={16} />
+                                {t('quick.rematch')}
+                                <span className="muted"> · {relative(game.playedAt)}</span>
+                            </span>
+                        </button>
+                    );
+                })}
+            </div>
+        </Section>
+    );
+};
+
 export const Home = () => {
     const { t, label } = useI18n();
     const { canEdit } = useAuth();
     const { games } = useGames();
-    const navigate = useNavigate();
-    const state = useApi('/scoreboard/club');
-    const [sheet, setSheet] = useState(null);
-    const [rematch, setRematch] = useState(null);
-    const [gameType, setGameType] = useState('all');
+    const { club: state, openNew } = useActions();
+    const [editing, setEditing] = useState(false);
+    const [gameType, setGameType] = useSearchParam('game', 'all');
+    const [liveParam, setLiveParam] = useSearchParam('live', '');
+    const showAllLive = liveParam === 'all';
 
     return (
         <Loadable state={state}>
@@ -83,36 +154,52 @@ export const Home = () => {
 
                 return (
                     <div className="stack-lg">
-                        <header className={styles.hero}>
-                            <div className="spread" style={{ alignItems: 'flex-start' }}>
-                                <h1>{data.club.name}</h1>
-                                {canEdit && (
-                                    <Button
-                                        size="small"
-                                        variant="ghost"
-                                        onClick={() => setSheet('club')}
-                                        aria-label={t('common.edit')}
-                                    >
-                                        <Icon name="edit" size={18} />
-                                    </Button>
-                                )}
-                            </div>
+                        {canEdit && (
+                            <PageActions>
+                                <Menu
+                                    items={[
+                                        {
+                                            label: t('leaderboard.newTournament'),
+                                            icon: 'swords',
+                                            onClick: () => openNew('tournament'),
+                                        },
+                                        {
+                                            label: t('player.new'),
+                                            icon: 'userPlus',
+                                            onClick: () => openNew('player'),
+                                        },
+                                        {
+                                            label: t('place.newLeaderboard'),
+                                            icon: 'plus',
+                                            onClick: () => openNew('leaderboard'),
+                                        },
+                                        {
+                                            label: t('place.editPlace'),
+                                            icon: 'edit',
+                                            onClick: () => setEditing(true),
+                                        },
+                                    ]}
+                                />
+                            </PageActions>
+                        )}
+                        <header className={styles.heroCompact}>
+                            <h1>{data.club.name}</h1>
                             {data.club.location && (
-                                <div className={styles.heroMeta}>
+                                <span className={styles.heroMeta}>
                                     <span>
                                         <Icon name="pin" size={16} />
                                         {data.club.location}
                                     </span>
-                                </div>
-                            )}
-                            {data.club.description && (
-                                <p className="muted">{data.club.description}</p>
+                                </span>
                             )}
                         </header>
 
                         {data.tournaments.length > 0 && (
                             <Section title={t('place.live')}>
-                                {data.tournaments.map((tournament) => (
+                                {(showAllLive
+                                    ? data.tournaments
+                                    : data.tournaments.slice(0, HOME_LIVE)
+                                ).map((tournament) => (
                                     <Card
                                         key={tournament.id}
                                         to={`/tournaments/${tournament.id}`}
@@ -136,121 +223,109 @@ export const Home = () => {
                                         </Badge>
                                     </Card>
                                 ))}
-                            </Section>
-                        )}
-
-                        <Section title={t('place.leaderboards')}>
-                            {types.length > 1 && (
-                                <ChipRow>
-                                    <Chip
-                                        active={gameType === 'all'}
-                                        onClick={() => setGameType('all')}
+                                {data.tournaments.length > HOME_LIVE && (
+                                    <Button
+                                        variant="ghost"
+                                        onClick={() => setLiveParam(showAllLive ? '' : 'all')}
                                     >
-                                        {t('common.all')}
-                                    </Chip>
-                                    {types.map((game) => (
-                                        <Chip
-                                            key={game.id}
-                                            active={gameType === game.id}
-                                            onClick={() => setGameType(game.id)}
-                                        >
-                                            <Icon name={getPresentation(game.id).icon} size={16} />
-                                            {label(game.shortName || game.name)}
-                                        </Chip>
-                                    ))}
-                                </ChipRow>
-                            )}
-                            {shown.length === 0 ? (
-                                <Empty
-                                    icon="trophy"
-                                    action={
-                                        canEdit && (
-                                            <Button
-                                                variant="primary"
-                                                onClick={() => setSheet('leaderboard')}
-                                            >
-                                                <Icon name="plus" />
-                                                {t('place.newLeaderboard')}
-                                            </Button>
-                                        )
-                                    }
-                                >
-                                    {t('place.noLeaderboards')}
-                                </Empty>
-                            ) : (
-                                <div className="stack">
-                                    {shown.map((leaderboard) => (
-                                        <LeaderboardCard
-                                            key={leaderboard.id}
-                                            leaderboard={leaderboard}
-                                        />
-                                    ))}
-                                </div>
-                            )}
-                            {data.leaderboards.length > 1 && (
-                                <ButtonLink to="/combined" block>
-                                    <Icon name="layers" size={20} />
-                                    {t('place.combinedTitle')}
-                                </ButtonLink>
-                            )}
-                            {canEdit && shown.length > 0 && (
-                                <Button variant="ghost" onClick={() => setSheet('leaderboard')}>
-                                    <Icon name="plus" />
-                                    {t('place.newLeaderboard')}
-                                </Button>
-                            )}
-                        </Section>
-
-                        {data.recentGames.length > 0 && (
-                            <Section title={t('place.recent')}>
-                                <div className={dstyles.lineup} style={{ gap: 10 }}>
-                                    {data.recentGames.map((game) => (
-                                        <GameCard key={game.id} game={game} showLeaderboard />
-                                    ))}
-                                </div>
+                                        <Icon name={showAllLive ? 'up' : 'down'} />
+                                        {showAllLive
+                                            ? t('home.fewerLive')
+                                            : t('home.moreLive', {
+                                                  n: data.tournaments.length - HOME_LIVE,
+                                              })}
+                                    </Button>
+                                )}
                             </Section>
                         )}
 
                         {canEdit && (
-                            <>
-                                {data.leaderboards.some((entry) => entry.active) && (
-                                    <Fab
-                                        onClick={() => {
-                                            setRematch(null);
-                                            setSheet('record');
-                                        }}
-                                    >
-                                        <Icon name="plus" size={22} />
-                                        {t('place.recordGame')}
-                                    </Fab>
+                            <Tonight games={data.recentGames} leaderboards={data.leaderboards} />
+                        )}
+
+                        <div className={styles.split}>
+                            <Section title={t('place.leaderboards')}>
+                                {types.length > 1 && (
+                                    <ChipRow>
+                                        <Chip
+                                            active={gameType === 'all'}
+                                            aria-pressed={gameType === 'all'}
+                                            onClick={() => setGameType('all')}
+                                        >
+                                            {t('common.all')}
+                                        </Chip>
+                                        {types.map((game) => (
+                                            <Chip
+                                                key={game.id}
+                                                active={gameType === game.id}
+                                                aria-pressed={gameType === game.id}
+                                                onClick={() => setGameType(game.id)}
+                                            >
+                                                <Icon
+                                                    name={getPresentation(game.id).icon}
+                                                    size={16}
+                                                />
+                                                {label(game.shortName || game.name)}
+                                            </Chip>
+                                        ))}
+                                    </ChipRow>
                                 )}
-                                <ClubForm
-                                    open={sheet === 'club'}
-                                    club={data.club}
-                                    onClose={() => setSheet(null)}
-                                    onSaved={state.reload}
-                                />
-                                <LeaderboardForm
-                                    open={sheet === 'leaderboard'}
-                                    onClose={() => setSheet(null)}
-                                    onSaved={(leaderboard) => navigate(`/${leaderboard.slug}`)}
-                                />
-                                <RecordGameSheet
-                                    key={rematch?.id ?? 'new'}
-                                    open={sheet === 'record'}
-                                    leaderboards={data.leaderboards.filter((entry) => entry.active)}
-                                    rematch={rematch}
-                                    onClose={() => setSheet(null)}
-                                    onSaved={() => {
-                                        setSheet(null);
-                                        state.reload();
-                                    }}
-                                    onRematch={(saved) => {
-                                        setRematch(saved);
-                                        setSheet('record');
-                                    }}
-                                />
-                            </>
+                                {shown.length === 0 ? (
+                                    <Empty
+                                        icon="trophy"
+                                        action={
+                                            canEdit && (
+                                                <Button
+                                                    variant="primary"
+                                                    onClick={() => openNew('leaderboard')}
+                                                >
+                                                    <Icon name="plus" />
+                                                    {t('place.newLeaderboard')}
+                                                </Button>
+                                            )
+                                        }
+                                    >
+                                        {t('place.noLeaderboards')}
+                                    </Empty>
+                                ) : (
+                                    <div className="stack">
+                                        {shown.map((leaderboard) => (
+                                            <LeaderboardCard
+                                                key={leaderboard.id}
+                                                leaderboard={leaderboard}
+                                            />
+                                        ))}
+                                    </div>
+                                )}
+                                {data.leaderboards.length > 1 && (
+                                    <ButtonLink to="/combined" block>
+                                        <Icon name="layers" size={20} />
+                                        {t('place.combinedTitle')}
+                                    </ButtonLink>
+                                )}
+                            </Section>
+
+                            {data.recentGames.length > 0 && (
+                                <Section title={t('place.recent')}>
+                                    <div className={dstyles.lineup} style={{ gap: 10 }}>
+                                        {data.recentGames.map((game) => (
+                                            <GameCard key={game.id} game={game} showLeaderboard />
+                                        ))}
+                                    </div>
+                                </Section>
+                            )}
+                        </div>
+
+                        {data.club.description && (
+                            <p className="small muted">{data.club.description}</p>
+                        )}
+
+                        {canEdit && (
+                            <ClubForm
+                                open={editing}
+                                club={data.club}
+                                onClose={() => setEditing(false)}
+                            />
                         )}
                     </div>
                 );

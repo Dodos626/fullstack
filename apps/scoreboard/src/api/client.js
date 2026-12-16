@@ -80,6 +80,31 @@ const request = async (path, options = {}) => {
     }
 };
 
+// Bumped after every successful change, so open screens refresh their data in the
+// background (see useApi). Lets global actions like "Record game" work from any page.
+let dataVersion = 0;
+const dataListeners = new Set();
+
+export const getDataVersion = () => dataVersion;
+
+export const subscribeData = (listener) => {
+    dataListeners.add(listener);
+    return () => dataListeners.delete(listener);
+};
+
+const dataChanged = () => {
+    dataVersion += 1;
+    dataListeners.forEach((listener) => listener());
+};
+
+const mutate = async (promise) => {
+    const result = await promise;
+    if (!result?.queued) {
+        dataChanged();
+    }
+    return result;
+};
+
 const qs = (params = {}) => {
     const search = new URLSearchParams();
 
@@ -186,6 +211,9 @@ export const flushOutbox = () => {
             }
             setOutbox(getOutbox().filter((entry) => entry.id !== item.id));
         }
+        if (sent) {
+            dataChanged();
+        }
         return { sent, remaining: getOutbox().length };
     })().finally(() => {
         flushing = null;
@@ -208,10 +236,10 @@ if (typeof window !== 'undefined') {
 
 export const api = {
     get: (path, params) => request(`${path}${qs(params)}`),
-    post: (path, body) => post(path, body ?? {}),
-    put: (path, body) => request(path, { method: 'PUT', body }),
-    patch: (path, body) => request(path, { method: 'PATCH', body }),
-    delete: (path) => request(path, { method: 'DELETE' }),
+    post: (path, body) => mutate(post(path, body ?? {})),
+    put: (path, body) => mutate(request(path, { method: 'PUT', body })),
+    patch: (path, body) => mutate(request(path, { method: 'PATCH', body })),
+    delete: (path) => mutate(request(path, { method: 'DELETE' })),
 };
 
 export { requestRefresh, setAccessToken, setSessionLostHandler, rawRequest };

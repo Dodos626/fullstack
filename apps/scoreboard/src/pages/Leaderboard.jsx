@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import styles from './pages.module.css';
 import dstyles from '../components/domain.module.css';
 import { Columns } from '../components/Charts';
@@ -11,11 +11,14 @@ import {
     Chip,
     ChipRow,
     Empty,
-    Fab,
     Loadable,
+    Menu,
     Section,
     Tabs,
 } from '../components/ui';
+import { PageActions } from '../components/Layout';
+import { useActions, usePageLeaderboard } from '../actions/ActionsContext';
+import { useSearchParam } from '../hooks/useSearchParam';
 import { MIN_RANKED_GAMES, Podium, Standings } from '../components/Standings';
 import { GameCard } from '../components/GameCard';
 import { FieldStats, StatTiles } from '../components/Stats';
@@ -24,13 +27,16 @@ import { useI18n } from '../i18n/I18nContext';
 import { useAuth } from '../auth/AuthContext';
 import { useGames } from '../games/GamesContext';
 import { LeaderboardForm } from '../forms/LeaderboardForm';
-import { RecordGameSheet } from '../forms/RecordGameSheet';
-import { TournamentForm } from '../forms/TournamentForm';
 import { Icon } from '../components/Icon';
 
 const History = ({ base, filter }) => {
     const { t } = useI18n();
-    const [page, setPage] = useState(1);
+    const [pageParam, setPageParam] = useSearchParam('page', '1');
+    const page = Math.max(1, Number(pageParam) || 1);
+    const setPage = (next) => {
+        setPageParam(String(next));
+        window.scrollTo({ top: 0 });
+    };
     const state = useApi(`${base}/games`, { page, pageSize: 15, ...filter });
 
     return (
@@ -102,13 +108,35 @@ export const Leaderboard = () => {
     const { t, label } = useI18n();
     const { canEdit } = useAuth();
     const { getGame, getFormat, gameFields, allFields } = useGames();
+    const { openNew } = useActions();
     const navigate = useNavigate();
-    const [tab, setTab] = useState('standings');
-    const [sheet, setSheet] = useState(null);
-    const [rematch, setRematch] = useState(null);
-    const [filter, setFilter] = useState({});
+    const [searchParams, setSearchParams] = useSearchParams();
+    const tab = searchParams.get('tab') || 'standings';
+    const [editing, setEditing] = useState(false);
+    const filter = searchParams.get('filterValue')
+        ? {
+              filterKey: searchParams.get('filterKey'),
+              filterValue: searchParams.get('filterValue'),
+          }
+        : {};
+    const setFilter = (next) =>
+        setSearchParams(
+            (current) => {
+                const copy = new URLSearchParams(current);
+                copy.delete('filterKey');
+                copy.delete('filterValue');
+                copy.delete('page');
+                if (next.filterValue) {
+                    copy.set('filterKey', next.filterKey);
+                    copy.set('filterValue', next.filterValue);
+                }
+                return copy;
+            },
+            { replace: true }
+        );
     const base = `/scoreboard/leaderboards/by-slug/${leaderboardSlug}`;
     const state = useApi(base, filter);
+    usePageLeaderboard(state.data?.leaderboard.id);
 
     return (
         <Loadable state={state}>
@@ -122,19 +150,30 @@ export const Leaderboard = () => {
 
                 return (
                     <div className="stack-lg">
+                        {canEdit && (
+                            <PageActions>
+                                <Menu
+                                    items={[
+                                        {
+                                            label: t('leaderboard.newTournament'),
+                                            icon: 'swords',
+                                            hidden: !leaderboard.active,
+                                            onClick: () =>
+                                                openNew('tournament', {
+                                                    leaderboardId: leaderboard.id,
+                                                }),
+                                        },
+                                        {
+                                            label: t('leaderboard.edit'),
+                                            icon: 'edit',
+                                            onClick: () => setEditing(true),
+                                        },
+                                    ]}
+                                />
+                            </PageActions>
+                        )}
                         <header className={styles.hero}>
-                            <div className="spread">
-                                <h1>{leaderboard.name}</h1>
-                                {canEdit && (
-                                    <Button
-                                        size="small"
-                                        variant="ghost"
-                                        onClick={() => setSheet('edit')}
-                                    >
-                                        {t('common.edit')}
-                                    </Button>
-                                )}
-                            </div>
+                            <h1>{leaderboard.name}</h1>
                             <div className={styles.heroMeta}>
                                 <span>
                                     {label(game?.name)} · {label(format?.name)}
@@ -153,13 +192,21 @@ export const Leaderboard = () => {
 
                         {filterField && filterValues.length > 1 && (
                             <ChipRow>
-                                <Chip active={!filter.filterValue} onClick={() => setFilter({})}>
+                                <Chip
+                                    active={!filter.filterValue}
+                                    aria-pressed={!filter.filterValue}
+                                    onClick={() => setFilter({})}
+                                >
                                     {t('common.all')}
                                 </Chip>
                                 {filterValues.map((entry) => (
                                     <Chip
                                         key={entry.value}
                                         active={
+                                            filter.filterValue?.toLowerCase() ===
+                                            entry.value.toLowerCase()
+                                        }
+                                        aria-pressed={
                                             filter.filterValue?.toLowerCase() ===
                                             entry.value.toLowerCase()
                                         }
@@ -178,7 +225,21 @@ export const Leaderboard = () => {
 
                         <Tabs
                             value={tab}
-                            onChange={setTab}
+                            onChange={(next) =>
+                                setSearchParams(
+                                    (current) => {
+                                        const copy = new URLSearchParams(current);
+                                        copy.delete('page');
+                                        if (next === 'standings') {
+                                            copy.delete('tab');
+                                        } else {
+                                            copy.set('tab', next);
+                                        }
+                                        return copy;
+                                    },
+                                    { replace: true }
+                                )
+                            }
                             tabs={[
                                 { id: 'standings', label: t('leaderboard.standings') },
                                 { id: 'history', label: t('leaderboard.history') },
@@ -209,8 +270,13 @@ export const Leaderboard = () => {
                         {tab === 'tournaments' && (
                             <div className="stack">
                                 <Tournaments tournaments={data.tournaments} />
-                                {canEdit && (
-                                    <Button variant="ghost" onClick={() => setSheet('tournament')}>
+                                {canEdit && leaderboard.active && (
+                                    <Button
+                                        variant="ghost"
+                                        onClick={() =>
+                                            openNew('tournament', { leaderboardId: leaderboard.id })
+                                        }
+                                    >
                                         <Icon name="plus" />
                                         {t('leaderboard.newTournament')}
                                     </Button>
@@ -327,54 +393,15 @@ export const Leaderboard = () => {
                         )}
 
                         {canEdit && (
-                            <>
-                                {leaderboard.active && (
-                                    <Fab
-                                        onClick={() => {
-                                            setRematch(null);
-                                            setSheet('record');
-                                        }}
-                                    >
-                                        <Icon name="plus" size={22} />
-                                        {t('place.recordGame')}
-                                    </Fab>
-                                )}
-                                <LeaderboardForm
-                                    open={sheet === 'edit'}
-                                    leaderboard={leaderboard}
-                                    onClose={() => setSheet(null)}
-                                    onSaved={(next) =>
-                                        next.slug !== leaderboardSlug
-                                            ? navigate(`/${next.slug}`, {
-                                                  replace: true,
-                                              })
-                                            : state.reload()
-                                    }
-                                />
-                                <RecordGameSheet
-                                    key={rematch?.id ?? 'new'}
-                                    open={sheet === 'record'}
-                                    leaderboards={[leaderboard]}
-                                    rematch={rematch}
-                                    onClose={() => setSheet(null)}
-                                    onSaved={() => {
-                                        setSheet(null);
-                                        state.reload();
-                                    }}
-                                    onRematch={(saved) => {
-                                        setRematch(saved);
-                                        setSheet('record');
-                                    }}
-                                />
-                                <TournamentForm
-                                    open={sheet === 'tournament'}
-                                    leaderboard={leaderboard}
-                                    onClose={() => setSheet(null)}
-                                    onSaved={(result) =>
-                                        navigate(`/tournaments/${result.tournament.id}`)
-                                    }
-                                />
-                            </>
+                            <LeaderboardForm
+                                open={editing}
+                                leaderboard={leaderboard}
+                                onClose={() => setEditing(false)}
+                                onSaved={(next) =>
+                                    next.slug !== leaderboardSlug &&
+                                    navigate(`/${next.slug}`, { replace: true })
+                                }
+                            />
                         )}
                     </div>
                 );

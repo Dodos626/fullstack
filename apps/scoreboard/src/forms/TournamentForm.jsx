@@ -19,8 +19,55 @@ import { useGames } from '../games/GamesContext';
 import { useSubmit } from './useSubmit';
 import { useApi } from '../hooks/useApi';
 import { whenOpen } from './whenOpen';
+import { Icon } from '../components/Icon';
+import { getPresentation } from '../games/presentation';
 
-const TournamentFormBody = ({
+// Picks the leaderboard first when the form is opened from the sidebar or menu.
+const LeaderboardStep = ({ leaderboards, onPick }) => {
+    const { t } = useI18n();
+    return (
+        <div className="stack">
+            <span className="small muted">{t('tournament.pickLeaderboard')}</span>
+            <div className="stack" style={{ gap: 8 }}>
+                {leaderboards.map((entry) => (
+                    <button
+                        key={entry.id}
+                        type="button"
+                        className={formStyles.lineupButton}
+                        onClick={() => onPick(entry)}
+                    >
+                        <Icon
+                            name={getPresentation(entry.gameType).icon}
+                            size={20}
+                            style={{ color: getPresentation(entry.gameType).accent }}
+                        />
+                        <strong className="grow">{entry.name}</strong>
+                        <Icon name="next" size={18} />
+                    </button>
+                ))}
+            </div>
+        </div>
+    );
+};
+
+const TournamentFormBody = ({ open, leaderboard: given, leaderboards, onClose, ...props }) => {
+    const { t } = useI18n();
+    const [picked, setPicked] = useState(
+        given || (leaderboards?.length === 1 ? leaderboards[0] : null)
+    );
+
+    if (!picked) {
+        return (
+            <Sheet open={open} title={t('tournament.create')} onClose={onClose}>
+                <LeaderboardStep leaderboards={leaderboards || []} onPick={setPicked} />
+            </Sheet>
+        );
+    }
+
+    return <TournamentFields open={open} leaderboard={picked} onClose={onClose} {...props} />;
+};
+
+const TournamentFields = ({
     open,
     leaderboard,
     tournament,

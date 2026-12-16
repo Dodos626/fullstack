@@ -252,11 +252,155 @@ export const Mana = ({ colors = [] }) => (
     </span>
 );
 
-export const Fab = ({ children, ...props }) => (
-    <button type="button" className={styles.fab} {...props}>
-        {children}
-    </button>
-);
+const ConfirmContext = createContext(async () => false);
+
+// confirm({ title, body, confirmLabel, cancelLabel, danger }) resolves to true or false.
+// An in-app replacement for window.confirm that matches the theme and works with touch.
+export const ConfirmProvider = ({ children }) => {
+    const { t } = useI18n();
+    const [request, setRequest] = useState(null);
+
+    const confirm = useCallback(
+        (options) =>
+            new Promise((resolve) => {
+                setRequest({ ...options, resolve });
+            }),
+        []
+    );
+
+    const answer = (value) => {
+        request?.resolve(value);
+        setRequest(null);
+    };
+
+    useEffect(() => {
+        if (!request) {
+            return undefined;
+        }
+        const onKey = (event) => {
+            if (event.key === 'Escape') {
+                request.resolve(false);
+                setRequest(null);
+            }
+        };
+        document.addEventListener('keydown', onKey);
+        return () => document.removeEventListener('keydown', onKey);
+    }, [request]);
+
+    return (
+        <ConfirmContext.Provider value={confirm}>
+            {children}
+            {request && (
+                <div className={styles.confirmBackdrop} onClick={() => answer(false)}>
+                    <div
+                        className={styles.confirmBox}
+                        role="alertdialog"
+                        aria-modal="true"
+                        aria-labelledby="confirm-title"
+                        onClick={(event) => event.stopPropagation()}
+                    >
+                        <strong id="confirm-title">{request.title}</strong>
+                        {request.body && <span className="small muted">{request.body}</span>}
+                        <div className={styles.confirmActions}>
+                            <Button onClick={() => answer(false)} autoFocus>
+                                {request.cancelLabel || t('common.cancel')}
+                            </Button>
+                            <Button
+                                variant={request.danger ? 'danger' : 'primary'}
+                                onClick={() => answer(true)}
+                            >
+                                {request.confirmLabel || t('common.confirm')}
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </ConfirmContext.Provider>
+    );
+};
+
+export const useConfirm = () => useContext(ConfirmContext);
+
+// "More actions" menu. Items: { label, icon, onClick, to, danger, hidden, disabled }.
+export const Menu = ({ items, label }) => {
+    const { t } = useI18n();
+    const [open, setOpen] = useState(false);
+    const root = useRef(null);
+    const shown = items.filter((item) => item && !item.hidden);
+
+    useEffect(() => {
+        if (!open) {
+            return undefined;
+        }
+        const onDown = (event) => {
+            if (!root.current?.contains(event.target)) {
+                setOpen(false);
+            }
+        };
+        const onKey = (event) => event.key === 'Escape' && setOpen(false);
+        document.addEventListener('pointerdown', onDown);
+        document.addEventListener('keydown', onKey);
+        return () => {
+            document.removeEventListener('pointerdown', onDown);
+            document.removeEventListener('keydown', onKey);
+        };
+    }, [open]);
+
+    if (!shown.length) {
+        return null;
+    }
+
+    return (
+        <div className={styles.menu} ref={root}>
+            <IconButton
+                label={label || t('nav.more')}
+                aria-haspopup="menu"
+                aria-expanded={open}
+                onClick={() => setOpen(!open)}
+            >
+                <Icon name="more" size={22} />
+            </IconButton>
+            {open && (
+                <div className={styles.menuList} role="menu">
+                    {shown.map((item) => {
+                        const content = (
+                            <>
+                                {item.icon && <Icon name={item.icon} size={18} />}
+                                <span>{item.label}</span>
+                            </>
+                        );
+                        const className = cx(styles.menuItem, item.danger && styles.menuDanger);
+                        return item.to ? (
+                            <Link
+                                key={item.label}
+                                role="menuitem"
+                                to={item.to}
+                                className={className}
+                                onClick={() => setOpen(false)}
+                            >
+                                {content}
+                            </Link>
+                        ) : (
+                            <button
+                                key={item.label}
+                                type="button"
+                                role="menuitem"
+                                className={className}
+                                disabled={item.disabled}
+                                onClick={() => {
+                                    setOpen(false);
+                                    item.onClick();
+                                }}
+                            >
+                                {content}
+                            </button>
+                        );
+                    })}
+                </div>
+            )}
+        </div>
+    );
+};
 
 const ToastContext = createContext(() => {});
 

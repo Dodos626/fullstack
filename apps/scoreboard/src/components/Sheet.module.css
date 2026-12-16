@@ -95,6 +95,16 @@
     }
 }
 
+@media (min-width: 1024px) {
+    .backdrop {
+        padding-left: calc(var(--sidebar) + 24px);
+    }
+
+    .panel {
+        max-width: 600px;
+    }
+}
+
 @keyframes fade {
     from {
         opacity: 0;

@@ -1,6 +1,6 @@
 .shell {
     min-height: 100dvh;
-    padding-bottom: calc(var(--tabbar) + 96px);
+    padding-bottom: calc(var(--tabbar) + 32px);
 }
 
 .skip {
@@ -34,14 +34,23 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    max-width: 880px;
+    max-width: var(--content);
     height: 56px;
     margin: 0 auto;
-    padding: 0 12px;
+    padding: 0 8px 0 12px;
+}
+
+.slot {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
 }
 
 .back {
     display: grid;
+    flex: 0 0 auto;
     place-items: center;
     width: 44px;
     height: 44px;
@@ -67,6 +76,7 @@
     display: inline-flex;
     align-items: center;
     gap: 10px;
+    min-width: 0;
     min-height: 44px;
     padding: 0 4px;
     color: var(--text);
@@ -78,11 +88,12 @@
 
 .main {
     width: 100%;
-    max-width: 880px;
+    max-width: var(--content);
     margin: 0 auto;
     padding: 20px 16px;
 }
 
+/* Phones and tablets: bottom tab bar with the "Record game" button in the middle. */
 .tabbar {
     position: fixed;
     right: 0;
@@ -100,17 +111,29 @@
     -webkit-backdrop-filter: blur(14px);
 }
 
-.tabItem {
+.tabItem,
+.tabRecord {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 2px;
+    min-width: 0;
     min-height: 48px;
     color: var(--muted);
     font-size: 0.75rem;
     font-weight: 600;
     transition: color var(--fast) var(--ease);
+}
+
+.tabItem > span:last-child,
+.tabRecord > span:last-child {
+    max-width: 100%;
+    padding: 0 2px;
+    overflow: hidden;
+    font-size: clamp(0.68rem, 2.9vw, 0.75rem);
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .tabIcon {
@@ -132,17 +155,195 @@
     color: var(--accent-text);
 }
 
-@media (min-width: 720px) {
+.tabRecord {
+    border: 0;
+    background: transparent;
+    color: var(--accent-text);
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.tabRecordIcon {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    margin-top: -22px;
+    border-radius: 18px;
+    background: var(--accent);
+    color: var(--on-accent);
+    box-shadow:
+        0 8px 22px rgb(0 0 0 / 35%),
+        0 0 0 4px var(--bg);
+    transition: transform var(--fast) var(--ease);
+}
+
+.tabRecord:active .tabRecordIcon {
+    transform: scale(0.94);
+}
+
+/* Desktop: a sidebar replaces the tab bar. */
+.sidebar {
+    display: none;
+}
+
+@media (min-width: 1024px) {
+    .shell {
+        padding-bottom: 32px;
+        padding-left: var(--sidebar);
+    }
+
     .tabbar {
-        right: auto;
-        left: 50%;
-        bottom: 16px;
-        width: min(480px, calc(100% - 32px));
-        height: 68px;
-        padding-bottom: 0;
-        border: 1px solid var(--border);
-        border-radius: 22px;
-        box-shadow: var(--shadow);
-        transform: translateX(-50%);
+        display: none;
+    }
+
+    .brand {
+        display: none;
+    }
+
+    .sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 30;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        width: var(--sidebar);
+        padding: 16px 12px 16px;
+        overflow-y: auto;
+        border-right: 1px solid var(--border);
+        background: var(--chrome);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        scrollbar-width: thin;
+    }
+
+    .topbarInner {
+        min-height: 56px;
+    }
+}
+
+.sideBrand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 8px;
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+}
+
+.recordButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 52px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 800;
+    box-shadow: 0 6px 18px rgb(0 0 0 / 25%);
+    cursor: pointer;
+    transition: opacity var(--fast) var(--ease);
+}
+
+.recordButton:active {
+    opacity: 0.85;
+}
+
+.navGroup {
+    display: grid;
+    gap: 2px;
+}
+
+.navBottom {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+}
+
+.navHeading {
+    padding: 0 10px 4px;
+    color: var(--accent-text);
+    font-family: var(--font-display);
+    font-size: 0.85rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+}
+
+.navItem {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text);
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: background var(--fast) var(--ease);
+}
+
+.navItem > svg {
+    color: var(--muted);
+}
+
+.navItem:hover {
+    background: var(--surface-2);
+}
+
+.navActive,
+.navActive:hover {
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
+    color: var(--text);
+    font-weight: 700;
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.navActive > svg {
+    color: var(--accent-text);
+}
+
+.navMore {
+    padding-left: 30px;
+    color: var(--accent-text);
+    font-size: 0.875rem;
+}
+
+.liveDot,
+.draftDot {
+    flex: 0 0 auto;
+    width: 10px;
+    height: 10px;
+    margin: 0 5px;
+    border-radius: 50%;
+    background: var(--danger);
+}
+
+.draftDot {
+    background: var(--muted);
+}
+
+.liveDot {
+    animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    50% {
+        opacity: 0.35;
     }
 }

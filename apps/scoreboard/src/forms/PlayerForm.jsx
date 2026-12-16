@@ -14,21 +14,30 @@ const suggestUsername = (firstName, lastName) =>
         .replace(/[^\p{L}\p{N}._-]+/gu, '')
         .slice(0, 40);
 
-const PlayerFormBody = ({ open, player, onClose, onSaved }) => {
+const PlayerFormBody = ({ open, player, initialName = '', onClose, onSaved }) => {
     const { t } = useI18n();
     const toast = useToast();
-    const [form, setForm] = useState(() =>
-        player
-            ? { firstName: player.firstName, lastName: player.lastName, username: player.username }
-            : { firstName: '', lastName: '', username: '' }
-    );
+    const [form, setForm] = useState(() => {
+        if (player) {
+            return {
+                firstName: player.firstName,
+                lastName: player.lastName,
+                username: player.username,
+            };
+        }
+        const [firstName = '', ...rest] = initialName.trim().split(/\s+/);
+        const lastName = rest.join(' ');
+        return { firstName, lastName, username: suggestUsername(firstName, lastName) };
+    });
     const [touched, setTouched] = useState(Boolean(player));
 
     const { busy, error, run } = useSubmit(async () => {
         const saved = player
             ? await api.patch(`/scoreboard/players/${player.id}`, form)
             : await api.post('/scoreboard/players', form);
-        toast(t('common.save'));
+        if (player) {
+            toast(t('common.save'));
+        }
         onClose();
         onSaved?.(saved);
     });
@@ -71,6 +80,7 @@ const PlayerFormBody = ({ open, player, onClose, onSaved }) => {
                         required
                         maxLength={60}
                         autoComplete="off"
+                        autoFocus={!player}
                     />
                 </Field>
                 <Field label={t('player.lastName')}>

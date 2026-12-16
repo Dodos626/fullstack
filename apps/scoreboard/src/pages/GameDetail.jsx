@@ -2,7 +2,19 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import styles from './pages.module.css';
 import dstyles from '../components/domain.module.css';
-import { Avatar, Badge, Button, Card, Loadable, Section, useToast } from '../components/ui';
+import {
+    Avatar,
+    Badge,
+    Button,
+    Card,
+    Loadable,
+    Menu,
+    Section,
+    useConfirm,
+    useToast,
+} from '../components/ui';
+import { PageActions } from '../components/Layout';
+import { useActions, usePageLeaderboard } from '../actions/ActionsContext';
 import { MetaValue } from '../components/MetaValue';
 import { useApi } from '../hooks/useApi';
 import { api } from '../api/client';
@@ -21,17 +33,31 @@ export const GameDetail = () => {
     const { gameFields, participantFields } = useGames();
     const navigate = useNavigate();
     const toast = useToast();
+    const confirm = useConfirm();
+    const { openRecord, leaderboards } = useActions();
     const state = useApi(`/scoreboard/games/${id}`);
     const [editing, setEditing] = useState(false);
+    usePageLeaderboard(state.data?.leaderboard.id);
 
     const remove = async () => {
-        if (!window.confirm(t('common.confirmDelete'))) {
+        if (
+            !(await confirm({
+                title: t('game.deleteTitle'),
+                body: t('common.confirmDelete'),
+                confirmLabel: t('common.delete'),
+                danger: true,
+            }))
+        ) {
             return;
         }
         try {
             await api.delete(`/scoreboard/games/${id}`);
             toast(t('game.deleted'));
-            navigate(-1);
+            if (window.history.state?.idx > 0) {
+                navigate(-1);
+            } else {
+                navigate(`/${state.data.leaderboard.slug}`, { replace: true });
+            }
         } catch (error) {
             toast(error.message);
         }
@@ -46,6 +72,36 @@ export const GameDetail = () => {
 
                 return (
                     <div className="stack-lg">
+                        {canEdit && (
+                            <PageActions>
+                                <Menu
+                                    items={[
+                                        {
+                                            label: t('quick.rematch'),
+                                            icon: 'repeat',
+                                            hidden:
+                                                Boolean(game.tournamentId) ||
+                                                !leaderboards.some(
+                                                    (entry) =>
+                                                        entry.id === leaderboard.id && entry.active
+                                                ),
+                                            onClick: () => openRecord({ rematch: game }),
+                                        },
+                                        {
+                                            label: t('common.edit'),
+                                            icon: 'edit',
+                                            onClick: () => setEditing(true),
+                                        },
+                                        {
+                                            label: t('common.delete'),
+                                            icon: 'trash',
+                                            danger: true,
+                                            onClick: remove,
+                                        },
+                                    ]}
+                                />
+                            </PageActions>
+                        )}
                         <header className={styles.hero}>
                             <Link className="small muted" to={`/${leaderboard.slug}`}>
                                 {leaderboard.name}
@@ -177,6 +233,7 @@ export const GameDetail = () => {
                         {game.status === 'completed' && (
                             <ShareButton
                                 block
+                                variant="primary"
                                 fileName={`${leaderboard.name}-${game.id}`}
                                 text={game.meta?.title || leaderboard.name}
                                 render={() =>
@@ -188,15 +245,10 @@ export const GameDetail = () => {
                             />
                         )}
 
-                        {canEdit && (
-                            <div className={styles.controls}>
-                                <Button variant="primary" onClick={() => setEditing(true)}>
-                                    {t('common.edit')}
-                                </Button>
-                                <Button variant="ghost" onClick={remove}>
-                                    {t('common.delete')}
-                                </Button>
-                            </div>
+                        {canEdit && game.status !== 'completed' && (
+                            <Button variant="primary" block onClick={() => setEditing(true)}>
+                                {t('structure.enterResult')}
+                            </Button>
                         )}
 
                         {canEdit && (

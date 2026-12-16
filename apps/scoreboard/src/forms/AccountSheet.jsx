@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Sheet } from '../components/Sheet';
-import { Button, ErrorBox, Field, Input, useToast } from '../components/ui';
+import { Button, ErrorBox, Field, Input, useConfirm, useToast } from '../components/ui';
 import { api } from '../api/client';
 import { useI18n } from '../i18n/I18nContext';
 import { useSubmit } from './useSubmit';
@@ -10,6 +10,7 @@ import { whenOpen } from './whenOpen';
 const AccountSheetBody = ({ open, player, onClose, onSaved }) => {
     const { t } = useI18n();
     const toast = useToast();
+    const confirm = useConfirm();
     const [password, setPassword] = useState('');
     const [email, setEmail] = useState(player.account?.email || '');
 
@@ -24,7 +25,14 @@ const AccountSheetBody = ({ open, player, onClose, onSaved }) => {
     });
 
     const remove = useSubmit(async () => {
-        if (!window.confirm(`${t('player.removeLogin')}?`)) {
+        if (
+            !(await confirm({
+                title: `${t('player.removeLogin')}?`,
+                body: t('player.removeLoginBody'),
+                confirmLabel: t('player.removeLogin'),
+                danger: true,
+            }))
+        ) {
             return;
         }
         await api.delete(`/scoreboard/players/${player.id}/account`);

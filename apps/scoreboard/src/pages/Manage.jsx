@@ -4,7 +4,9 @@ import styles from './pages.module.css';
 import dstyles from '../components/domain.module.css';
 import { Badge, Button, Empty, Loadable, Section, Tabs } from '../components/ui';
 import { useApi } from '../hooks/useApi';
+import { useSearchParam } from '../hooks/useSearchParam';
 import { useI18n } from '../i18n/I18nContext';
+import { useActions } from '../actions/ActionsContext';
 import { ClubForm } from '../forms/ClubForm';
 import { LeaderboardForm } from '../forms/LeaderboardForm';
 import { useGames } from '../games/GamesContext';
@@ -13,7 +15,8 @@ import { Icon } from '../components/Icon';
 
 const Audit = () => {
     const { t, formatDate } = useI18n();
-    const [page, setPage] = useState(1);
+    const [pageParam, setPageParam] = useSearchParam('page', '1');
+    const page = Math.max(1, Number(pageParam) || 1);
     const state = useApi('/scoreboard/audit', { page, pageSize: 25 });
 
     return (
@@ -59,7 +62,7 @@ const Audit = () => {
                             <Button
                                 size="small"
                                 disabled={page === 1}
-                                onClick={() => setPage(page - 1)}
+                                onClick={() => setPageParam(String(page - 1))}
                                 aria-label={t('common.previous')}
                             >
                                 <Icon name="back" />
@@ -70,7 +73,7 @@ const Audit = () => {
                             <Button
                                 size="small"
                                 disabled={page * data.pageSize >= data.total}
-                                onClick={() => setPage(page + 1)}
+                                onClick={() => setPageParam(String(page + 1))}
                                 aria-label={t('common.next')}
                             >
                                 <Icon name="next" />
@@ -83,10 +86,44 @@ const Audit = () => {
     );
 };
 
+// Quick "add" actions for members, at the top of Manage (the sidebar has them on desktop).
+const QuickAdd = () => {
+    const { t } = useI18n();
+    const { openNew, leaderboards } = useActions();
+    const hasActive = leaderboards.some((entry) => entry.active);
+
+    return (
+        <div className={styles.quickAdd}>
+            {hasActive && (
+                <button
+                    type="button"
+                    className={styles.quickAddItem}
+                    onClick={() => openNew('tournament')}
+                >
+                    <Icon name="swords" size={22} />
+                    {t('leaderboard.newTournament')}
+                </button>
+            )}
+            <button type="button" className={styles.quickAddItem} onClick={() => openNew('player')}>
+                <Icon name="userPlus" size={22} />
+                {t('player.new')}
+            </button>
+            <button
+                type="button"
+                className={styles.quickAddItem}
+                onClick={() => openNew('leaderboard')}
+            >
+                <Icon name="trophy" size={22} />
+                {t('place.newLeaderboard')}
+            </button>
+        </div>
+    );
+};
+
 const Club = () => {
     const { t, label } = useI18n();
     const { getGame } = useGames();
-    const state = useApi('/scoreboard/club');
+    const { club: state } = useActions();
     const [sheet, setSheet] = useState(null);
 
     return (
@@ -133,21 +170,15 @@ const Club = () => {
                             </button>
                         ))}
                     </div>
-                    <Button variant="primary" onClick={() => setSheet({ type: 'leaderboard' })}>
-                        <Icon name="plus" />
-                        {t('place.newLeaderboard')}
-                    </Button>
                     <ClubForm
                         open={sheet?.type === 'club'}
                         club={data.club}
                         onClose={() => setSheet(null)}
-                        onSaved={state.reload}
                     />
                     <LeaderboardForm
                         open={sheet?.type === 'leaderboard'}
                         leaderboard={sheet?.leaderboard}
                         onClose={() => setSheet(null)}
-                        onSaved={state.reload}
                     />
                 </div>
             )}
@@ -157,13 +188,14 @@ const Club = () => {
 
 export const Manage = () => {
     const { t } = useI18n();
-    const [tab, setTab] = useState('club');
+    const [tab, setTab] = useSearchParam('tab', 'club');
 
     return (
         <div className="stack-lg">
             <header className={styles.hero}>
                 <h1>{t('manage.title')}</h1>
             </header>
+            <QuickAdd />
             <Tabs
                 value={tab}
                 onChange={setTab}

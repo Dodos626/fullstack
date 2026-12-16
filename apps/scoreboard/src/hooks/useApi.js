@@ -1,12 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { api } from '../api/client';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { api, getDataVersion, subscribeData } from '../api/client';
 
 // Fetches a GET endpoint, optionally polling. `path` null skips the request.
+// After any successful change (api.post/put/patch/delete) it reloads in the background,
+// keeping the current data on screen.
 export const useApi = (path, params, { interval } = {}) => {
     const [state, setState] = useState({ data: null, error: null, loading: Boolean(path) });
     const key = path ? `${path}?${JSON.stringify(params || {})}` : null;
     const latest = useRef(key);
+    const loaded = useRef(null);
     const [version, setVersion] = useState(0);
+    const dataVersion = useSyncExternalStore(subscribeData, getDataVersion);
 
     useEffect(() => {
         latest.current = key;
@@ -24,6 +28,7 @@ export const useApi = (path, params, { interval } = {}) => {
             try {
                 const data = await api.get(path, params);
                 if (!cancelled && latest.current === key) {
+                    loaded.current = key;
                     setState({ data, error: null, loading: false });
                 }
             } catch (error) {
@@ -37,7 +42,7 @@ export const useApi = (path, params, { interval } = {}) => {
             }
         };
 
-        load(false);
+        load(loaded.current === key);
         const timer = interval
             ? setInterval(() => {
                   if (document.visibilityState === 'visible') {
@@ -54,7 +59,7 @@ export const useApi = (path, params, { interval } = {}) => {
         };
         // params are represented by key
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [key, interval, version]);
+    }, [key, interval, version, dataVersion]);
 
     const reload = useCallback(() => setVersion((value) => value + 1), []);
 

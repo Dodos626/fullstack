@@ -1,11 +1,13 @@
+import { createContext, useContext, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import styles from './Layout.module.css';
 import { useI18n } from '../i18n/I18nContext';
 import { useAuth } from '../auth/AuthContext';
+import { useActions } from '../actions/ActionsContext';
+import { getPresentation } from '../games/presentation';
 import { Icon } from './Icon';
 import { OutboxBanner } from './OutboxBanner';
-
-const TAB_ICONS = { club: 'trophy', players: 'users', manage: 'sliders', account: 'user' };
 
 export const Logo = ({ size = 32 }) => (
     <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true" className={styles.logo}>
@@ -15,72 +17,245 @@ export const Logo = ({ size = 32 }) => (
     </svg>
 );
 
-export const Layout = () => {
+// Pages put their "⋯" menu (and other page actions) into the top bar with <PageActions>.
+const SlotContext = createContext(null);
+
+export const PageActions = ({ children }) => {
+    const slot = useContext(SlotContext);
+    return slot ? createPortal(children, slot) : null;
+};
+
+const SIDEBAR_LIVE = 4;
+const TAB_ROOTS = ['/', '/players', '/manage', '/account'];
+// Leaderboards, games and tournaments all live under the club tab.
+const OTHER_TABS = ['/players', '/manage', '/account', '/vs', '/combined'];
+
+const Sidebar = () => {
     const { t } = useI18n();
     const { canEdit } = useAuth();
-    const location = useLocation();
-    const navigate = useNavigate();
-    const isRoot = location.pathname === '/';
-    const tabs = [
-        { to: '/', id: 'club', end: true },
-        { to: '/players', id: 'players' },
-        ...(canEdit ? [{ to: '/manage', id: 'manage' }] : []),
-        { to: '/account', id: 'account' },
-    ];
-    // Leaderboards, games and tournaments all live under the club tab.
-    const inClub =
-        !['/players', '/manage', '/account', '/vs'].some((prefix) =>
-            location.pathname.startsWith(prefix)
-        ) || location.pathname === '/';
+    const { club, leaderboards, canRecord, openRecord, openNew } = useActions();
+    const live = (club.data?.tournaments || []).slice(0, SIDEBAR_LIVE);
+    const moreLive = (club.data?.tournaments?.length || 0) - live.length;
+    const link = ({ isActive }) => `${styles.navItem} ${isActive ? styles.navActive : ''}`;
 
     return (
-        <div className={styles.shell}>
-            <a href="#main" className={styles.skip}>
-                {t('common.skip')}
-            </a>
-            <header className={styles.topbar}>
-                <div className={styles.topbarInner}>
-                    {!isRoot && (
-                        <button
-                            type="button"
-                            className={styles.back}
-                            onClick={() =>
-                                window.history.length > 1 ? navigate(-1) : navigate('/')
-                            }
-                            aria-label={t('common.back')}
-                        >
-                            <Icon name="back" size={24} />
-                        </button>
-                    )}
-                    <NavLink to="/" className={styles.brand}>
-                        <Logo size={30} />
-                        <span>{t('appName')}</span>
-                    </NavLink>
-                </div>
-            </header>
-            <OutboxBanner />
+        <aside className={styles.sidebar} aria-label={t('common.mainNav')}>
+            <NavLink to="/" className={styles.sideBrand}>
+                <Logo size={32} />
+                <span className="ellipsis">{t('appName')}</span>
+            </NavLink>
 
-            <main id="main" className={styles.main}>
-                <Outlet />
-            </main>
+            {canRecord && (
+                <button type="button" className={styles.recordButton} onClick={() => openRecord()}>
+                    <Icon name="plus" size={20} strokeWidth={2.5} />
+                    {t('place.recordGame')}
+                </button>
+            )}
 
-            <nav className={styles.tabbar} aria-label={t('common.mainNav')}>
-                {tabs.map((tab) => (
-                    <NavLink
-                        key={tab.id}
-                        to={tab.to}
-                        end={tab.end}
-                        className={({ isActive }) =>
-                            `${styles.tabItem} ${isActive || (tab.id === 'club' && inClub) ? styles.tabActive : ''}`
-                        }
-                    >
-                        <span className={styles.tabIcon}>
-                            <Icon name={TAB_ICONS[tab.id]} size={22} />
-                        </span>
-                        <span>{t(`nav.${tab.id}`)}</span>
+            <nav className={styles.navGroup}>
+                <NavLink to="/" end className={link}>
+                    <Icon name="trophy" />
+                    {t('nav.club')}
+                </NavLink>
+                <NavLink to="/players" className={link}>
+                    <Icon name="users" />
+                    {t('nav.players')}
+                </NavLink>
+                <NavLink to="/vs" className={link}>
+                    <Icon name="swords" />
+                    {t('nav.compare')}
+                </NavLink>
+                {leaderboards.length > 1 && (
+                    <NavLink to="/combined" className={link}>
+                        <Icon name="layers" />
+                        {t('place.combinedTitle')}
                     </NavLink>
-                ))}
+                )}
             </nav>
-        </div>
+
+            {live.length > 0 && (
+                <div className={styles.navGroup}>
+                    <span className={styles.navHeading}>{t('place.live')}</span>
+                    {live.map((tournament) => (
+                        <NavLink
+                            key={tournament.id}
+                            to={`/tournaments/${tournament.id}`}
+                            className={link}
+                        >
+                            <span
+                                className={
+                                    tournament.status === 'live' ? styles.liveDot : styles.draftDot
+                                }
+                                aria-hidden="true"
+                            />
+                            <span className="ellipsis">{tournament.name}</span>
+                        </NavLink>
+                    ))}
+                    {moreLive > 0 && (
+                        <NavLink to="/?live=all" className={styles.navItem}>
+                            <span className={styles.navMore}>
+                                {t('home.moreLive', { n: moreLive })}
+                            </span>
+                        </NavLink>
+                    )}
+                </div>
+            )}
+
+            {leaderboards.length > 0 && (
+                <div className={styles.navGroup}>
+                    <span className={styles.navHeading}>{t('place.leaderboards')}</span>
+                    {leaderboards
+                        .filter((entry) => entry.active)
+                        .map((entry) => {
+                            const presentation = getPresentation(entry.gameType);
+                            return (
+                                <NavLink key={entry.id} to={`/${entry.slug}`} className={link}>
+                                    <Icon
+                                        name={presentation.icon}
+                                        style={{ color: presentation.accent }}
+                                    />
+                                    <span className="ellipsis">{entry.name}</span>
+                                </NavLink>
+                            );
+                        })}
+                </div>
+            )}
+
+            {canEdit && (
+                <div className={styles.navGroup}>
+                    <span className={styles.navHeading}>{t('nav.add')}</span>
+                    <button
+                        type="button"
+                        className={styles.navItem}
+                        onClick={() => openNew('tournament')}
+                    >
+                        <Icon name="swords" />
+                        {t('leaderboard.newTournament')}
+                    </button>
+                    <button
+                        type="button"
+                        className={styles.navItem}
+                        onClick={() => openNew('player')}
+                    >
+                        <Icon name="userPlus" />
+                        {t('player.new')}
+                    </button>
+                    <button
+                        type="button"
+                        className={styles.navItem}
+                        onClick={() => openNew('leaderboard')}
+                    >
+                        <Icon name="plus" />
+                        {t('place.newLeaderboard')}
+                    </button>
+                </div>
+            )}
+
+            <div className={`${styles.navGroup} ${styles.navBottom}`}>
+                {canEdit && (
+                    <NavLink to="/manage" className={link}>
+                        <Icon name="sliders" />
+                        {t('nav.manage')}
+                    </NavLink>
+                )}
+                <NavLink to="/account" className={link}>
+                    <Icon name="user" />
+                    {t('nav.account')}
+                </NavLink>
+            </div>
+        </aside>
+    );
+};
+
+const TabBar = ({ inClub }) => {
+    const { t } = useI18n();
+    const { canEdit } = useAuth();
+    const { canRecord, openRecord } = useActions();
+    const tab = (to, id, icon, end) => (
+        <NavLink
+            key={id}
+            to={to}
+            end={end}
+            className={({ isActive }) =>
+                `${styles.tabItem} ${isActive || (id === 'club' && inClub) ? styles.tabActive : ''}`
+            }
+        >
+            <span className={styles.tabIcon}>
+                <Icon name={icon} size={22} />
+            </span>
+            <span>{t(`nav.${id}`)}</span>
+        </NavLink>
+    );
+
+    return (
+        <nav className={styles.tabbar} aria-label={t('common.mainNav')}>
+            {tab('/', 'club', 'trophy', true)}
+            {tab('/players', 'players', 'users')}
+            {canRecord && (
+                <button
+                    type="button"
+                    className={styles.tabRecord}
+                    onClick={() => openRecord()}
+                    aria-label={t('place.recordGame')}
+                >
+                    <span className={styles.tabRecordIcon}>
+                        <Icon name="plus" size={26} strokeWidth={2.6} />
+                    </span>
+                    <span>{t('nav.record')}</span>
+                </button>
+            )}
+            {canEdit && tab('/manage', 'manage', 'sliders')}
+            {tab('/account', 'account', 'user')}
+        </nav>
+    );
+};
+
+export const Layout = () => {
+    const { t } = useI18n();
+    const location = useLocation();
+    const navigate = useNavigate();
+    const [slot, setSlot] = useState(null);
+    const isRoot = TAB_ROOTS.includes(location.pathname);
+    const inClub = !OTHER_TABS.some((prefix) => location.pathname.startsWith(prefix));
+
+    // Only step back inside the app; a page opened from a shared link goes up to the club.
+    const goBack = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/'));
+
+    return (
+        <SlotContext.Provider value={slot}>
+            <div className={styles.shell}>
+                <a href="#main" className={styles.skip}>
+                    {t('common.skip')}
+                </a>
+                <Sidebar />
+                <div className={styles.column}>
+                    <header className={styles.topbar}>
+                        <div className={styles.topbarInner}>
+                            {!isRoot && (
+                                <button
+                                    type="button"
+                                    className={styles.back}
+                                    onClick={goBack}
+                                    aria-label={t('common.back')}
+                                >
+                                    <Icon name="back" size={24} />
+                                </button>
+                            )}
+                            <NavLink to="/" className={styles.brand}>
+                                <Logo size={30} />
+                                <span>{t('appName')}</span>
+                            </NavLink>
+                            <div className={styles.slot} ref={setSlot} />
+                        </div>
+                    </header>
+                    <OutboxBanner />
+
+                    <main id="main" className={styles.main}>
+                        <Outlet />
+                    </main>
+                </div>
+                <TabBar inClub={inClub} />
+            </div>
+        </SlotContext.Provider>
     );
 };
