@@ -156,6 +156,11 @@ const accountSchema = z.object({
         .or(z.literal('').transform(() => null)),
 });
 
+const passwordChangeSchema = z.object({
+    currentPassword: z.string().min(1).max(128),
+    newPassword: z.string().min(8).max(128),
+});
+
 const standingsQuerySchema = z.object({
     leaderboards: z
         .string()
@@ -206,6 +211,7 @@ module.exports = {
     tournamentUpdateSchema,
     tournamentEntriesSchema,
     accountSchema,
+    passwordChangeSchema,
     standingsQuerySchema,
     pageQuerySchema,
     pointsConfigSchema,

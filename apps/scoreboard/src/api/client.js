@@ -97,6 +97,9 @@ const dataChanged = () => {
     dataListeners.forEach((listener) => listener());
 };
 
+// Also used when the session changes, so screens reload with the right permissions.
+export const bumpData = dataChanged;
+
 const mutate = async (promise) => {
     const result = await promise;
     if (!result?.queued) {
@@ -124,7 +127,9 @@ const OUTBOX_KEY = 'scoreboard.outbox';
 const FAILED_KEY = 'scoreboard.outbox.failed';
 const QUEUEABLE = ['/scoreboard/games'];
 const outboxListeners = new Set();
+const failureListeners = new Set();
 let outboxCache = null;
+let failuresCache = null;
 let flushing = null;
 
 const readList = (key) => {
@@ -162,7 +167,25 @@ export const subscribeOutbox = (listener) => {
     return () => outboxListeners.delete(listener);
 };
 
-export const getOutboxFailures = () => readList(FAILED_KEY);
+export const getOutboxFailures = () => {
+    if (!failuresCache) {
+        failuresCache = readList(FAILED_KEY);
+    }
+    return failuresCache;
+};
+
+const setOutboxFailures = (list) => {
+    failuresCache = list;
+    writeList(FAILED_KEY, list);
+    failureListeners.forEach((listener) => listener(list));
+};
+
+export const clearOutboxFailures = () => setOutboxFailures([]);
+
+export const subscribeOutboxFailures = (listener) => {
+    failureListeners.add(listener);
+    return () => failureListeners.delete(listener);
+};
 
 // A fetch that never reached the server rejects with a TypeError.
 const isNetworkError = (error) => error instanceof TypeError && error.status === undefined;
@@ -186,7 +209,8 @@ const post = async (path, body) => {
 };
 
 // Sends queued posts in order. Stops at the first network failure (still offline) or
-// auth failure (not signed in yet); drops items the server rejects with another 4xx.
+// auth failure (not signed in yet); moves items the server rejects with another 4xx
+// (including 403) to the failure list.
 export const flushOutbox = () => {
     if (flushing) {
         return flushing;
@@ -200,12 +224,12 @@ export const flushOutbox = () => {
                 sent += 1;
             } catch (error) {
                 const status = error.status;
-                const rejected = status >= 400 && status < 500 && status !== 401 && status !== 403;
+                const rejected = status >= 400 && status < 500 && status !== 401;
                 if (!rejected) {
                     break;
                 }
-                writeList(FAILED_KEY, [
-                    ...readList(FAILED_KEY),
+                setOutboxFailures([
+                    ...getOutboxFailures(),
                     { ...item, status, error: error.message, failedAt: new Date().toISOString() },
                 ]);
             }
@@ -230,6 +254,10 @@ if (typeof window !== 'undefined') {
         if (event.key === OUTBOX_KEY) {
             outboxCache = null;
             outboxListeners.forEach((listener) => listener(getOutbox()));
+        }
+        if (event.key === FAILED_KEY) {
+            failuresCache = null;
+            failureListeners.forEach((listener) => listener(getOutboxFailures()));
         }
     });
 }

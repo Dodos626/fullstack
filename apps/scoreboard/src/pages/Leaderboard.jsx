@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import styles from './pages.module.css';
 import dstyles from '../components/domain.module.css';
@@ -23,11 +23,13 @@ import { MIN_RANKED_GAMES, Podium, Standings } from '../components/Standings';
 import { GameCard } from '../components/GameCard';
 import { FieldStats, StatTiles } from '../components/Stats';
 import { useApi } from '../hooks/useApi';
+import { useTitle } from '../hooks/useTitle';
 import { useI18n } from '../i18n/I18nContext';
 import { useAuth } from '../auth/AuthContext';
 import { useGames } from '../games/GamesContext';
 import { LeaderboardForm } from '../forms/LeaderboardForm';
 import { Icon } from '../components/Icon';
+import { Pager } from '../components/Pager';
 
 const History = ({ base, filter }) => {
     const { t } = useI18n();
@@ -49,31 +51,52 @@ const History = ({ base, filter }) => {
                         {data.games.map((game) => (
                             <GameCard key={game.id} game={game} />
                         ))}
-                        <div className="spread">
-                            <Button
-                                size="small"
-                                disabled={page === 1}
-                                onClick={() => setPage(page - 1)}
-                                aria-label={t('common.previous')}
-                            >
-                                <Icon name="back" />
-                            </Button>
-                            <span className="small muted tabular">
-                                {page} / {Math.max(1, Math.ceil(data.total / data.pageSize))}
-                            </span>
-                            <Button
-                                size="small"
-                                disabled={page * data.pageSize >= data.total}
-                                onClick={() => setPage(page + 1)}
-                                aria-label={t('common.next')}
-                            >
-                                <Icon name="next" />
-                            </Button>
-                        </div>
+                        <Pager
+                            page={page}
+                            total={data.total}
+                            pageSize={data.pageSize}
+                            onPage={setPage}
+                        />
                     </div>
                 )
             }
         </Loadable>
+    );
+};
+
+const WIDE = '(min-width: 1100px)';
+const subscribeWide = (callback) => {
+    const query = window.matchMedia(WIDE);
+    query.addEventListener('change', callback);
+    return () => query.removeEventListener('change', callback);
+};
+const isWide = () => window.matchMedia(WIDE).matches;
+
+// Desktop only: the latest games beside the standings.
+const RecentGames = ({ base, filter, onMore }) => {
+    const { t } = useI18n();
+    const state = useApi(`${base}/games`, { page: 1, pageSize: 5, ...filter });
+
+    if (!state.data?.games.length) {
+        return null;
+    }
+
+    return (
+        <Section
+            title={t('place.recent')}
+            action={
+                <Button size="small" variant="ghost" onClick={onMore}>
+                    {t('leaderboard.history')}
+                    <Icon name="next" size={16} />
+                </Button>
+            }
+        >
+            <div className="stack">
+                {state.data.games.map((game) => (
+                    <GameCard key={game.id} game={game} />
+                ))}
+            </div>
+        </Section>
     );
 };
 
@@ -113,6 +136,20 @@ export const Leaderboard = () => {
     const [searchParams, setSearchParams] = useSearchParams();
     const tab = searchParams.get('tab') || 'standings';
     const [editing, setEditing] = useState(false);
+    const setTab = (next) =>
+        setSearchParams(
+            (current) => {
+                const copy = new URLSearchParams(current);
+                copy.delete('page');
+                if (next === 'standings') {
+                    copy.delete('tab');
+                } else {
+                    copy.set('tab', next);
+                }
+                return copy;
+            },
+            { replace: true }
+        );
     const filter = searchParams.get('filterValue')
         ? {
               filterKey: searchParams.get('filterKey'),
@@ -137,6 +174,8 @@ export const Leaderboard = () => {
     const base = `/scoreboard/leaderboards/by-slug/${leaderboardSlug}`;
     const state = useApi(base, filter);
     usePageLeaderboard(state.data?.leaderboard.id);
+    useTitle(state.data?.leaderboard.name || '');
+    const wide = useSyncExternalStore(subscribeWide, isWide);
 
     return (
         <Loadable state={state}>
@@ -145,7 +184,8 @@ export const Leaderboard = () => {
                 const game = getGame(leaderboard.gameType);
                 const format = getFormat(leaderboard.gameType, leaderboard.format);
                 const filterField = gameFields(leaderboard).find((field) => field.filterable);
-                const filterValues = filterField ? data.stats[filterField.key] || [] : [];
+                // Built from every game, so the chips stay after one is chosen.
+                const filterValues = filterField ? data.filterOptions?.[filterField.key] || [] : [];
                 const top = data.standings[0];
 
                 return (
@@ -180,10 +220,8 @@ export const Leaderboard = () => {
                                     {label(game?.name)} · {label(format?.name)}
                                 </span>
                                 <span>
-                                    {t('leaderboard.totals', {
-                                        games: data.totals.games,
-                                        players: data.totals.players,
-                                    })}
+                                    {t('leaderboard.totalGames', { n: data.totals.games })} ·{' '}
+{t('leaderboard.totalPlayers', { n: data.totals.players })}
                                 </span>
                             </div>
                             {leaderboard.description && (
@@ -226,21 +264,7 @@ export const Leaderboard = () => {
 
                         <Tabs
                             value={tab}
-                            onChange={(next) =>
-                                setSearchParams(
-                                    (current) => {
-                                        const copy = new URLSearchParams(current);
-                                        copy.delete('page');
-                                        if (next === 'standings') {
-                                            copy.delete('tab');
-                                        } else {
-                                            copy.set('tab', next);
-                                        }
-                                        return copy;
-                                    },
-                                    { replace: true }
-                                )
-                            }
+                            onChange={setTab}
                             tabs={[
                                 { id: 'standings', label: t('leaderboard.standings') },
                                 { id: 'history', label: t('leaderboard.history') },
@@ -250,21 +274,33 @@ export const Leaderboard = () => {
                         />
 
                         {tab === 'standings' && (
-                            <div className="stack">
-                                <Podium rows={data.standings} minGames={MIN_RANKED_GAMES} />
-                                <Standings rows={data.standings} minGames={MIN_RANKED_GAMES} />
-                                <p className="small muted">
-                                    {t('leaderboard.pointsRules')}: {t('leaderboard.win')}{' '}
-                                    {leaderboard.pointsConfig.win} · {t('leaderboard.draw')}{' '}
-                                    {leaderboard.pointsConfig.draw} · {t('leaderboard.loss')}{' '}
-                                    {leaderboard.pointsConfig.loss}
-                                    {leaderboard.pointsConfig.participation
-                                        ? ` · ${t('leaderboard.participation')} +${leaderboard.pointsConfig.participation}`
-                                        : ''}
-                                    {leaderboard.pointsConfig.placement?.length
-                                        ? ` · ${t('shape.ffa')}: ${leaderboard.pointsConfig.placement.join('/')}`
-                                        : ''}
-                                </p>
+                            <div className={styles.standingsSplit}>
+                                <div className="stack">
+                                    <Podium rows={data.standings} minGames={MIN_RANKED_GAMES} />
+                                    <Standings rows={data.standings} minGames={MIN_RANKED_GAMES} />
+                                    <p className="small muted">
+                                        {t('leaderboard.pointsRules')}: {t('leaderboard.win')}{' '}
+                                        {leaderboard.pointsConfig.win} · {t('leaderboard.draw')}{' '}
+                                        {leaderboard.pointsConfig.draw} · {t('leaderboard.loss')}{' '}
+                                        {leaderboard.pointsConfig.loss}
+                                        {leaderboard.pointsConfig.participation
+                                            ? ` · ${t('leaderboard.participation')} +${leaderboard.pointsConfig.participation}`
+                                            : ''}
+                                        {leaderboard.pointsConfig.placement?.length
+                                            ? ` · ${t('shape.ffa')}: ${leaderboard.pointsConfig.placement.join('/')}`
+                                            : ''}
+                                    </p>
+                                </div>
+                                {wide && data.totals.games > 0 && (
+                                    <RecentGames
+                                        base={base}
+                                        filter={filter}
+                                        onMore={() => {
+                                            setTab('history');
+                                            window.scrollTo({ top: 0 });
+                                        }}
+                                    />
+                                )}
                             </div>
                         )}
                         {tab === 'history' && <History base={base} filter={filter} />}

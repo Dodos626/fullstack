@@ -6,6 +6,7 @@ import { Icon } from '../components/Icon';
 import { BadgeTile } from '../components/Badges';
 import { useApi } from '../hooks/useApi';
 import { useI18n } from '../i18n/I18nContext';
+import { useTitle } from '../hooks/useTitle';
 import { useGames } from '../games/GamesContext';
 import { getPresentation } from '../games/presentation';
 import { ShareButton } from '../share/ShareButton';
@@ -289,6 +290,11 @@ export const Summary = () => {
     const { getGame } = useGames();
     const [year, setYear] = useState(null);
     const state = useApi(`/scoreboard/players/${username}/summary`, year ? { year } : undefined);
+    useTitle(
+        state.data
+            ? `${state.data.player.displayName} · ${t('summary.title', { year: state.data.year })}`
+            : ''
+    );
 
     // Snap between story cards while this page is open.
     useEffect(() => {

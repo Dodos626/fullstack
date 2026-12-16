@@ -1,6 +1,6 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import styles from './Layout.module.css';
 import { useI18n } from '../i18n/I18nContext';
 import { useAuth } from '../auth/AuthContext';
@@ -23,6 +23,26 @@ const SlotContext = createContext(null);
 export const PageActions = ({ children }) => {
     const slot = useContext(SlotContext);
     return slot ? createPortal(children, slot) : null;
+};
+
+// New pages start at the top; back/forward (POP) keeps the browser's scroll restoration.
+// Only the path counts, so switching tabs via search params keeps the position.
+const ScrollToTop = () => {
+    const { pathname } = useLocation();
+    const navigationType = useNavigationType();
+
+    const typeRef = useRef(navigationType);
+    useEffect(() => {
+        typeRef.current = navigationType;
+    });
+
+    useEffect(() => {
+        if (typeRef.current !== 'POP') {
+            window.scrollTo(0, 0);
+        }
+    }, [pathname]);
+
+    return null;
 };
 
 const SIDEBAR_LIVE = 4;
@@ -154,7 +174,7 @@ const Sidebar = () => {
             )}
 
             <div className={`${styles.navGroup} ${styles.navBottom}`}>
-                {canEdit && (
+                {isAdmin && (
                     <NavLink to="/manage" className={link}>
                         <Icon name="sliders" />
                         {t('nav.manage')}
@@ -171,9 +191,9 @@ const Sidebar = () => {
 
 const TabBar = ({ inClub }) => {
     const { t } = useI18n();
-    const { canEdit } = useAuth();
+    const { canEdit, isAdmin } = useAuth();
     const { canRecord, openRecord } = useActions();
-    const tab = (to, id, icon, end) => (
+    const tab = (to, id, icon, end, label = t(`nav.${id}`)) => (
         <NavLink
             key={id}
             to={to}
@@ -185,7 +205,7 @@ const TabBar = ({ inClub }) => {
             <span className={styles.tabIcon}>
                 <Icon name={icon} size={22} />
             </span>
-            <span>{t(`nav.${id}`)}</span>
+            <span>{label}</span>
         </NavLink>
     );
 
@@ -206,7 +226,10 @@ const TabBar = ({ inClub }) => {
                     <span>{t('nav.record')}</span>
                 </button>
             )}
-            {canEdit && tab('/manage', 'manage', 'sliders')}
+            {canEdit &&
+                (isAdmin
+                    ? tab('/manage', 'manage', 'sliders')
+                    : tab('/manage', 'manage', 'userPlus', false, t('nav.add')))}
             {tab('/account', 'account', 'user')}
         </nav>
     );
@@ -225,6 +248,7 @@ export const Layout = () => {
 
     return (
         <SlotContext.Provider value={slot}>
+            <ScrollToTop />
             <div className={styles.shell}>
                 <a href="#main" className={styles.skip}>
                     {t('common.skip')}

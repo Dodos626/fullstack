@@ -19,7 +19,7 @@ export const ShareButton = ({ render, fileName, text, label, ...props }) => {
                 toast(t('share.saved'));
             }
         } catch {
-            toast(t('share.failed'));
+            toast.error(t('share.failed'));
         } finally {
             setBusy(false);
         }

@@ -1,6 +1,15 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import {
+    createContext,
+    useCallback,
+    useContext,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
 import {
     api,
+    bumpData,
     rawRequest,
     requestRefresh,
     setAccessToken,
@@ -13,15 +22,27 @@ const loadMe = () => api.get('/scoreboard/me');
 
 export const AuthProvider = ({ children }) => {
     const [session, setSession] = useState({ loading: true, me: null });
+    const hadToken = useRef(false);
 
     const applyToken = useCallback(async (token) => {
+        // Screens that loaded before the session settled (or under the previous user)
+        // refetch with the current permissions. A visitor staying a visitor needs nothing.
+        const changed = Boolean(token) || hadToken.current;
+        hadToken.current = Boolean(token);
         setAccessToken(token);
         const me = token ? await loadMe() : null;
         setSession({ loading: false, me: me?.user ? me : null });
+        if (changed) {
+            bumpData();
+        }
     }, []);
 
     useEffect(() => {
-        setSessionLostHandler(() => setSession({ loading: false, me: null }));
+        setSessionLostHandler(() => {
+            hadToken.current = false;
+            setSession({ loading: false, me: null });
+            bumpData();
+        });
         requestRefresh()
             .then((result) => applyToken(result.accessToken))
             .catch(() => applyToken(null));

@@ -1,6 +1,6 @@
 // Hand-written service worker: app shell offline, hashed assets cache-first,
-// scoreboard API reads network-first so the last loaded pages work offline.
-const VERSION = 'v1';
+// public scoreboard API reads network-first so the last loaded pages work offline.
+const VERSION = 'v2';
 const SHELL_CACHE = `scoreboard-shell-${VERSION}`;
 const ASSET_CACHE = `scoreboard-assets-${VERSION}`;
 const API_CACHE = `scoreboard-api-${VERSION}`;
@@ -83,9 +83,13 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // The API may live on another origin in development (VITE_API_URL). All scoreboard
-    // reads are public data; the signed-in member's own /me is never cached.
-    if (isApiRead(url) && url.pathname !== '/api/scoreboard/me') {
+    // The API may live on another origin in development (VITE_API_URL). Only visitor
+    // reads are cached; anything sent with a member's token (and /me) passes through.
+    if (
+        isApiRead(url) &&
+        url.pathname !== '/api/scoreboard/me' &&
+        !request.headers.has('Authorization')
+    ) {
         event.respondWith(networkFirst(request, API_CACHE));
     }
 });

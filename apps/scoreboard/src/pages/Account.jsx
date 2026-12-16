@@ -1,10 +1,23 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import styles from './pages.module.css';
-import { Avatar, Button, Card, ErrorBox, Field, Input, Segmented, Spinner } from '../components/ui';
+import {
+    Avatar,
+    Button,
+    Card,
+    ErrorBox,
+    Field,
+    Input,
+    Segmented,
+    Spinner,
+    useToast,
+} from '../components/ui';
 import { useI18n } from '../i18n/I18nContext';
 import { useAuth } from '../auth/AuthContext';
 import { useApi } from '../hooks/useApi';
+import { useTitle } from '../hooks/useTitle';
+import { api } from '../api/client';
+import { useSubmit } from '../forms/useSubmit';
 import { BACKGROUNDS, THEMES, useTheme } from '../theme/ThemeContext';
 import { Icon } from '../components/Icon';
 
@@ -85,7 +98,7 @@ const Preferences = () => {
 
 // Shown to visitors: what the club is, how to get on the board, and a quick way to
 // find your own profile.
-const Welcome = () => {
+export const Welcome = ({ compact }) => {
     const { t } = useI18n();
     const [query, setQuery] = useState('');
     const term = query.trim();
@@ -94,8 +107,8 @@ const Welcome = () => {
     return (
         <Card className={`stack ${styles.welcome}`}>
             <h2>{t('quick.newHere')}</h2>
-            <p>{t('quick.newHereBody')}</p>
-            <p className="small muted">{t('quick.newHereSteps')}</p>
+            <p className={compact ? 'small' : undefined}>{t('quick.newHereBody')}</p>
+            {!compact && <p className="small muted">{t('quick.newHereSteps')}</p>}
             <Field label={t('quick.findYourself')}>
                 <Input
                     type="search"
@@ -119,6 +132,64 @@ const Welcome = () => {
                     ))}
                 </div>
             )}
+        </Card>
+    );
+};
+
+const PasswordForm = ({ username }) => {
+    const { t } = useI18n();
+    const toast = useToast();
+    const [currentPassword, setCurrentPassword] = useState('');
+    const [newPassword, setNewPassword] = useState('');
+    const { busy, error, run } = useSubmit(async () => {
+        try {
+            await api.put('/scoreboard/me/password', { currentPassword, newPassword });
+        } catch (caught) {
+            throw caught.status === 400 && /current password/i.test(caught.message)
+                ? new Error(t('auth.wrongPassword'))
+                : caught;
+        }
+        setCurrentPassword('');
+        setNewPassword('');
+        toast(t('auth.passwordChanged'));
+    });
+
+    return (
+        <Card>
+            <form
+                className="stack"
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    run();
+                }}
+            >
+                <h2>{t('auth.changePassword')}</h2>
+                <ErrorBox error={error} />
+                <input type="text" autoComplete="username" hidden readOnly value={username} />
+                <Field label={t('auth.currentPassword')}>
+                    <Input
+                        type="password"
+                        value={currentPassword}
+                        onChange={(event) => setCurrentPassword(event.target.value)}
+                        autoComplete="current-password"
+                        required
+                    />
+                </Field>
+                <Field label={t('player.newPassword')} hint={t('auth.passwordHint')}>
+                    <Input
+                        type="password"
+                        value={newPassword}
+                        onChange={(event) => setNewPassword(event.target.value)}
+                        autoComplete="new-password"
+                        minLength={8}
+                        maxLength={128}
+                        required
+                    />
+                </Field>
+                <Button type="submit" disabled={busy}>
+                    {busy ? t('common.saving') : t('auth.changePassword')}
+                </Button>
+            </form>
         </Card>
     );
 };
@@ -181,6 +252,7 @@ const LoginForm = () => {
 export const Account = () => {
     const { t } = useI18n();
     const { loading, me, isLoggedIn, canEdit, logout } = useAuth();
+    useTitle(t('nav.account'));
 
     if (loading) {
         return <Spinner />;
@@ -205,7 +277,7 @@ export const Account = () => {
                                 })}
                             </strong>
                             <span className="small muted" style={{ display: 'block' }}>
-                                {me.user.role}
+                                {t(`roles.${me.user.role}`)}
                             </span>
                         </div>
                     </div>
@@ -221,6 +293,8 @@ export const Account = () => {
             ) : (
                 <LoginForm />
             )}
+
+            {isLoggedIn && canEdit && <PasswordForm username={me.player?.username || ''} />}
 
             <Preferences />
         </div>

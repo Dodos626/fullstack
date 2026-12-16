@@ -1,3 +1,5 @@
+import { AVATAR_COLORS, manaColor } from '../games/presentation';
+
 // Canvas helpers for branded share images (no dependencies).
 // Colours are fixed (Night map palette) so shared images look the same on every theme.
 
@@ -21,8 +23,8 @@ export const FONTS = {
     body: "'IBM Plex Sans', system-ui, 'Segoe UI', Roboto, sans-serif",
 };
 
-export const CLUB_NAME = 'Λέσχη Φίλων Φανταστικού';
-export const SITE = 'scoreboard.chlktheo.com';
+const CLUB_NAME = 'Λέσχη Φίλων Φανταστικού';
+const SITE = 'scoreboard.chlktheo.com';
 
 export const font = (weight, size, family = FONTS.body) => `${weight} ${size}px ${family}`;
 
@@ -64,7 +66,7 @@ export const roundRect = (ctx, x, y, width, height, radius) => {
 };
 
 // Shortens `text` with an ellipsis so it fits `maxWidth` in the current font.
-export const ellipsize = (ctx, text, maxWidth) => {
+const ellipsize = (ctx, text, maxWidth) => {
     const value = String(text ?? '');
     if (!maxWidth || ctx.measureText(value).width <= maxWidth) {
         return value;
@@ -202,9 +204,7 @@ export const drawMedal = (ctx, cx, cy, r, rank) => {
     ctx.restore();
 };
 
-const AVATAR_COLORS = ['#3d6b55', '#9a3f3f', '#7a5a22', '#355a80', '#5e4c86', '#256660', '#86502e'];
-
-export const initials = (name) =>
+const initials = (name) =>
     String(name || '?')
         .split(/\s+/)
         .filter(Boolean)
@@ -231,13 +231,11 @@ export const drawAvatar = (ctx, cx, cy, r, player) => {
     ctx.restore();
 };
 
-const MANA = { W: '#f3ead0', U: '#3f7fc1', B: '#4a4140', R: '#d0553f', G: '#3f8a5a', C: '#b9b4ab' };
-
 export const drawManaPips = (ctx, x, cy, colors = [], r = 9) => {
     colors.forEach((code, index) => {
         ctx.beginPath();
         ctx.arc(x + r + index * (r * 2 + 6), cy, r, 0, Math.PI * 2);
-        ctx.fillStyle = MANA[code] || MANA.C;
+        ctx.fillStyle = manaColor(code);
         ctx.fill();
         ctx.lineWidth = 1.5;
         ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
@@ -247,7 +245,7 @@ export const drawManaPips = (ctx, x, cy, colors = [], r = 9) => {
 };
 
 // The club logo: gold rounded square with a navy bar chart (32px grid).
-export const drawLogo = (ctx, x, y, size) => {
+const drawLogo = (ctx, x, y, size) => {
     const s = size / 32;
     ctx.save();
     ctx.translate(x, y);

@@ -8,6 +8,8 @@ import { useApi } from '../hooks/useApi';
 import { useCountdown } from '../hooks/useCountdown';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { useI18n } from '../i18n/I18nContext';
+import { roundTitle } from '../games/tournament';
+import { useTitle } from '../hooks/useTitle';
 
 const PAGE_SIZE = 8;
 const PAGE_MS = 10000;
@@ -79,25 +81,6 @@ const signatures = (data) => {
         }
     }
     return map;
-};
-
-// "Round 2 of 3", "Top 8", "Final" for structured events; "Round 2" otherwise.
-const roundLabel = (round, data, t) => {
-    if (!round) return t('tournament.rounds');
-    const structure = data.structure;
-    if (round.phase === 'cut') {
-        const size = round.games.reduce((sum, game) => sum + game.participants.length, 0);
-        return round.games.length === 1
-            ? t('structure.final')
-            : t('structure.playoff', { n: size });
-    }
-    if (!structure || structure.structure === 'manual') {
-        return t('tournament.round', { n: round.round });
-    }
-    return t('structure.swissRound', {
-        n: round.round,
-        total: structure.rounds || structure.recommended.rounds,
-    });
 };
 
 const TableCard = ({ game, shortName, flash }) => {
@@ -311,6 +294,7 @@ export const LiveTournament = () => {
     const [params, setParams] = useSearchParams();
     const tv = params.get('tv') === '1';
     const state = useApi(`/scoreboard/tournaments/${id}`, null, { interval: 10000 });
+    useTitle(state.data?.tournament.name || '');
     const followUrl = `${window.location.origin}/tournaments/${id}`;
     const shortName = useShortNames(state.data);
     const idle = useIdle(tv);
@@ -375,7 +359,7 @@ export const LiveTournament = () => {
                                         </Badge>
                                         {tv && <span>{leaderboard.name}</span>}
                                         {tournament.currentRound > 0 && (
-                                            <strong>{roundLabel(round, data, t)}</strong>
+                                            <strong>{roundTitle(round, data, t)}</strong>
                                         )}
                                     </div>
                                 </div>
@@ -411,7 +395,7 @@ export const LiveTournament = () => {
                             )}
 
                             <div className={styles.grid}>
-                                <Section title={roundLabel(round, data, t)}>
+                                <Section title={roundTitle(round, data, t)}>
                                     {games.length ? (
                                         <div className={styles.tables}>
                                             {games.map((game) => (

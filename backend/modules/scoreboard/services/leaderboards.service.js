@@ -9,6 +9,7 @@ const { getGame, getFormat, fieldsForFormat } = require('../games');
 const {
     computeStandings,
     computeFieldStats,
+    computeFilterOptions,
     computeLeaderboardInsights,
 } = require('../scoreboard.stats');
 const { HttpError, notFound } = require('../scoreboard.errors');
@@ -228,7 +229,8 @@ const findLeaderboard = async (leaderboardSlug, viewer) => {
 
 const getLeaderboard = async (leaderboardSlug, viewer, query = {}) => {
     const { leaderboard } = await findLeaderboard(leaderboardSlug, viewer);
-    const games = (await loadStatGames({ leaderboardId: leaderboard.id })).filter((game) =>
+    const allGames = await loadStatGames({ leaderboardId: leaderboard.id });
+    const games = allGames.filter((game) =>
         matchesFilter(game, query.filterKey, query.filterValue)
     );
     const tournaments = await ScoreboardTournament.findAll({
@@ -240,15 +242,18 @@ const getLeaderboard = async (leaderboardSlug, viewer, query = {}) => {
         limit: 50,
     });
     const game = getGame(leaderboard.gameType);
-    const numericKeys = fieldsForFormat(game?.gameFields || [], leaderboard.format)
+    const gameFields = fieldsForFormat(game?.gameFields || [], leaderboard.format);
+    const numericKeys = gameFields
         .filter((field) => field.type === 'number')
         .map((field) => field.key);
+    const filterableKeys = gameFields.filter((field) => field.filterable).map((field) => field.key);
     const insights = computeLeaderboardInsights(games, { numericKeys });
 
     return {
         leaderboard: serializeLeaderboard(leaderboard),
         standings: await attachPlayers(withRankChange(games), { viewer }),
         stats: computeFieldStats(games, statFieldKeys([leaderboard])),
+        filterOptions: computeFilterOptions(allGames, filterableKeys),
         insights: {
             ...insights,
             rivalries: await attachRivalryPlayers(insights.rivalries, viewer),

@@ -12,6 +12,7 @@ import {
     Loadable,
     Menu,
     Section,
+    useToast,
 } from '../components/ui';
 import { GameCard } from '../components/GameCard';
 import { Icon } from '../components/Icon';
@@ -23,9 +24,73 @@ import { useGames } from '../games/GamesContext';
 import { useActions } from '../actions/ActionsContext';
 import { getPresentation } from '../games/presentation';
 import { ClubForm } from '../forms/ClubForm';
+import { useTitle } from '../hooks/useTitle';
+import { api } from '../api/client';
+import { Welcome } from './Account';
 
 const TONIGHT_HOURS = 12;
 const HOME_LIVE = 3;
+const PRESETS = [
+    { key: 'commander', gameType: 'mtg', format: 'commander', name: 'MTG Commander' },
+    { key: 'fnm', gameType: 'mtg', format: 'modern', name: 'MTG Modern FNM' },
+    { key: 'fab', gameType: 'fab', format: 'cc', name: 'FaB Classic Constructed' },
+    { key: 'boardgames', gameType: 'boardgame', format: 'competitive', name: 'Board games' },
+];
+
+// First run: one tap creates a ready-to-use leaderboard with the format's default points.
+const Presets = ({ onCustom }) => {
+    const { t } = useI18n();
+    const { games } = useGames();
+    const toast = useToast();
+    const [busy, setBusy] = useState(false);
+    const available = PRESETS.filter((preset) =>
+        games
+            .find((game) => game.id === preset.gameType)
+            ?.formats.some((format) => format.id === preset.format)
+    );
+
+    const create = async ({ key, ...body }) => {
+        setBusy(true);
+        try {
+            await api.post('/scoreboard/leaderboards', { ...body, tags: [body.gameType] });
+            toast(t('home.presetCreated', { name: t(`home.presets.${key}`) }));
+        } catch (error) {
+            toast.error(error);
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    return (
+        <Card className="stack">
+            <h2>{t('home.firstRun')}</h2>
+            <p className="small muted">{t('home.firstRunHint')}</p>
+            <div className={styles.quickAdd}>
+                {available.map((preset) => (
+                    <button
+                        key={preset.key}
+                        type="button"
+                        className={styles.quickAddItem}
+                        disabled={busy}
+                        onClick={() => create(preset)}
+                    >
+                        <Icon name={getPresentation(preset.gameType).icon} />
+                        {t(`home.presets.${preset.key}`)}
+                    </button>
+                ))}
+                <button
+                    type="button"
+                    className={styles.quickAddItem}
+                    disabled={busy}
+                    onClick={onCustom}
+                >
+                    <Icon name="plus" />
+                    {t('home.customLeaderboard')}
+                </button>
+            </div>
+        </Card>
+    );
+};
 
 const LeaderboardCard = ({ leaderboard }) => {
     const { t, label, relative } = useI18n();
@@ -134,13 +199,14 @@ const Tonight = ({ games, leaderboards }) => {
 
 export const Home = () => {
     const { t, label } = useI18n();
-    const { canEdit, isAdmin } = useAuth();
+    const { canEdit, isAdmin, isLoggedIn, loading } = useAuth();
     const { games } = useGames();
     const { club: state, openNew } = useActions();
     const [editing, setEditing] = useState(false);
     const [gameType, setGameType] = useSearchParam('game', 'all');
     const [liveParam, setLiveParam] = useSearchParam('live', '');
     const showAllLive = liveParam === 'all';
+    useTitle(state.data?.club.name || '');
 
     return (
         <Loadable state={state}>
@@ -195,6 +261,8 @@ export const Home = () => {
                                 </span>
                             )}
                         </header>
+
+                        {!loading && !isLoggedIn && <Welcome compact />}
 
                         {data.tournaments.length > 0 && (
                             <Section title={t('place.live')}>
@@ -272,7 +340,9 @@ export const Home = () => {
                                         ))}
                                     </ChipRow>
                                 )}
-                                {shown.length === 0 ? (
+                                {data.leaderboards.length === 0 && isAdmin ? (
+                                    <Presets onCustom={() => openNew('leaderboard')} />
+                                ) : shown.length === 0 ? (
                                     <Empty
                                         icon="trophy"
                                         action={

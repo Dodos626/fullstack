@@ -10,7 +10,7 @@ brief is in [README](./README).
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Stack       | Vite + React Router SPA in `apps/scoreboard`, API in the main Express backend                                                                                                                                             |
 | Visibility  | Everything is public to read; writing needs a login                                                                                                                                                                       |
-| Roles       | `admin` (logins + everything) and `scoreboard` member (create/edit everything, audited)                                                                                                                                   |
+| Roles       | `scoreboard_admin` and site `admin` manage everything (leaderboards, logins, roles, anyone's games); `scoreboard` members record games, run tournaments, add players, and change or delete only what they created         |
 | Players     | Site-wide: first name, last name, unique username. Optional login, given by an admin                                                                                                                                      |
 | Login       | Username **or** email + password. Email is optional on accounts                                                                                                                                                           |
 | Game shapes | 1v1, free-for-all pods, teams, co-op                                                                                                                                                                                      |
@@ -182,4 +182,4 @@ docker compose exec backend npm run db:seed
 
 - App: http://scoreboard.lvh.me:5176
 - Member demo login: `theo` / `Member123!`
-- Admin demo login: `admin@example.com` / `Admin123!` (can also manage player logins)
+- Admin demo login (local only): `admin@example.com` / `Admin123!` (can also manage player logins)

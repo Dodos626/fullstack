@@ -13,7 +13,34 @@ concurrency:
     cancel-in-progress: false
 
 jobs:
+    # Nothing is deployed unless lint, tests and the scoreboard build pass.
+    checks:
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+                  cache-dependency-path: |
+                      backend/package-lock.json
+                      apps/scoreboard/package-lock.json
+            - name: Backend lint and tests
+              working-directory: backend
+              run: |
+                  npm ci
+                  npx eslint modules/scoreboard test
+                  npm test
+            - name: Scoreboard lint and build
+              working-directory: apps/scoreboard
+              run: |
+                  npm ci
+                  npm run lint
+                  npm run build
+
     deploy:
+        needs: checks
         if: github.ref == 'refs/heads/main'
         runs-on: ubuntu-latest
         timeout-minutes: 30

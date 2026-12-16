@@ -17,6 +17,7 @@ import { GameCard } from '../components/GameCard';
 import { RoundTimer } from '../components/RoundTimer';
 import { PageActions } from '../components/Layout';
 import { useApi } from '../hooks/useApi';
+import { useTitle } from '../hooks/useTitle';
 import { useSearchParam } from '../hooks/useSearchParam';
 import { api } from '../api/client';
 import { useI18n } from '../i18n/I18nContext';
@@ -29,32 +30,13 @@ import { EntrantsSheet } from '../forms/EntrantsSheet';
 import { Icon } from '../components/Icon';
 import { MatchResultSheet } from '../forms/MatchResultSheet';
 import tstyles from './Tournament.module.css';
+import { nextStep, plannedCut, plannedRounds, roundTitle } from '../games/tournament';
 import { shareOrDownload, slugify } from '../share/share';
 import { tournamentResultImage } from '../share/images';
 
-// What the "next" button does for automatically paired events.
-const nextStep = (data) => {
-    const { tournament, structure, rounds } = data;
-    const active = data.entrants.filter((entry) => !entry.dropped).length;
-    const plannedRounds = structure.rounds || structure.recommended.rounds;
-    const plannedCut = structure.cut ?? structure.recommended.cut;
-    const current = rounds.find((round) => round.round === tournament.currentRound);
-    const open = current?.games.filter((game) => game.status !== 'completed').length || 0;
-    const swissPlayed = rounds.filter((round) => round.phase !== 'cut').length;
-
-    if (open > 0) return { kind: 'wait', open };
-    if (structure.phase === 'cut') {
-        const tables = current?.games.length || 0;
-        return tables <= 1 ? { kind: 'done' } : { kind: 'cut-next' };
-    }
-    if (swissPlayed < plannedRounds) return { kind: 'pair', round: tournament.currentRound + 1 };
-    if (plannedCut > 0 && active >= plannedCut) return { kind: 'cut', size: plannedCut };
-    return { kind: 'done' };
-};
-
 // The one main action for the tournament's current state, plus the round timer.
 // Less common actions (re-pair, end early, reopen) live in the page's "⋯" menu.
-const Controls = ({ data, busy, update, pair }) => {
+const Controls = ({ data, busy, update, pair, finish }) => {
     const { t } = useI18n();
     const { tournament, structure } = data;
     const auto = structure.structure !== 'manual';
@@ -161,6 +143,10 @@ const Controls = ({ data, busy, update, pair }) => {
                 </Button>
             </div>
             {timer}
+            <Button block disabled={busy} onClick={finish}>
+                <Icon name="check" />
+                {t('tournament.finish')}
+            </Button>
         </div>
     );
 };
@@ -244,17 +230,6 @@ const PairingCard = ({ game, round, canEdit, onOpen }) => {
     );
 };
 
-const roundTitle = (round, data, t) => {
-    if (round.phase !== 'cut') {
-        const planned = data.structure.rounds || data.structure.recommended.rounds;
-        return data.structure.structure === 'manual'
-            ? t('tournament.round', { n: round.round })
-            : t('structure.swissRound', { n: round.round, total: planned });
-    }
-    const size = round.games.reduce((sum, game) => sum + game.participants.length, 0);
-    return round.games.length === 1 ? t('structure.final') : t('structure.playoff', { n: size });
-};
-
 const Tiebreakers = ({ data }) => {
     const { t } = useI18n();
     const system =
@@ -311,6 +286,7 @@ export const Tournament = () => {
     const [openGame, setOpenGame] = useState(null);
     const [busy, setBusy] = useState(false);
     usePageLeaderboard(state.data?.leaderboard.id);
+    useTitle(state.data?.tournament.name || '');
 
     const call = async (request) => {
         setBusy(true);
@@ -319,7 +295,7 @@ export const Tournament = () => {
             state.setData(next);
             return next;
         } catch (error) {
-            toast(error.message);
+            toast.error(error);
             return null;
         } finally {
             setBusy(false);
@@ -354,6 +330,18 @@ export const Tournament = () => {
         }
     };
 
+    const finish = async () => {
+        if (
+            await confirm({
+                title: t('tournament.finishTitle'),
+                body: t('tournament.finishBody'),
+                confirmLabel: t('tournament.finish'),
+            })
+        ) {
+            update({ status: 'finished' });
+        }
+    };
+
     const remove = async () => {
         if (
             !(await confirm({
@@ -369,7 +357,7 @@ export const Tournament = () => {
             await api.delete(`/scoreboard/tournaments/${id}`);
             navigate('/', { replace: true });
         } catch (error) {
-            toast(error.message);
+            toast.error(error);
         }
     };
 
@@ -440,7 +428,7 @@ export const Tournament = () => {
                             toast(t('share.saved'));
                         }
                     } catch {
-                        toast(t('share.failed'));
+                        toast.error(t('share.failed'));
                     }
                 };
 
@@ -477,11 +465,10 @@ export const Tournament = () => {
                                         icon: 'check',
                                         hidden:
                                             !canEdit ||
+                                            !auto ||
                                             tournament.status !== 'live' ||
-                                            (auto && step?.kind === 'done'),
-                                        onClick: auto
-                                            ? finishEarly
-                                            : () => update({ status: 'finished' }),
+                                            step?.kind === 'done',
+                                        onClick: finishEarly,
                                     },
                                     {
                                         label: t('tournament.reopen'),
@@ -521,21 +508,15 @@ export const Tournament = () => {
                                 {auto && (
                                     <span>
                                         {t(`structure.kind.${data.structure.structure}`)} ·{' '}
-                                        {(data.structure.cut ?? data.structure.recommended.cut) > 0
+                                        {plannedCut(data.structure) > 0
                                             ? t('structure.plan', {
-                                                  rounds:
-                                                      data.structure.rounds ||
-                                                      data.structure.recommended.rounds,
+                                                  rounds: plannedRounds(data.structure),
                                                   cut: t('structure.topN', {
-                                                      n:
-                                                          data.structure.cut ??
-                                                          data.structure.recommended.cut,
+                                                      n: plannedCut(data.structure),
                                                   }),
                                               })
                                             : t('structure.planNoCut', {
-                                                  rounds:
-                                                      data.structure.rounds ||
-                                                      data.structure.recommended.rounds,
+                                                  rounds: plannedRounds(data.structure),
                                               })}
                                     </span>
                                 )}
@@ -552,7 +533,13 @@ export const Tournament = () => {
                         )}
 
                         {canEdit && (
-                            <Controls data={data} busy={busy} update={update} pair={pair} />
+                            <Controls
+                                data={data}
+                                busy={busy}
+                                update={update}
+                                pair={pair}
+                                finish={finish}
+                            />
                         )}
 
                         <Tabs

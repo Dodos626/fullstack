@@ -9,7 +9,7 @@
     display: grid;
     justify-items: center;
     gap: 4px;
-    min-height: 84px;
+    min-height: 92px;
     padding: 10px 6px;
     border: 2px solid var(--border);
     border-radius: var(--radius-sm);
@@ -183,12 +183,6 @@
     background: var(--surface-solid);
 }
 
-.guestRow {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-}
-
 .detailsToggle {
     display: flex;
     align-items: center;
@@ -218,10 +212,6 @@
 
 .footerError {
     color: var(--danger-text);
-}
-
-.pick {
-    min-height: 92px;
 }
 
 .stepCount {

@@ -1,6 +1,13 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import styles from './OutboxBanner.module.css';
-import { flushOutbox, getOutbox, subscribeOutbox } from '../api/client';
+import {
+    clearOutboxFailures,
+    flushOutbox,
+    getOutbox,
+    getOutboxFailures,
+    subscribeOutbox,
+    subscribeOutboxFailures,
+} from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import { useToast } from './ui';
@@ -21,6 +28,7 @@ export const OutboxBanner = () => {
     const { loading, isLoggedIn } = useAuth();
     const toast = useToast();
     const outbox = useSyncExternalStore(subscribeOutbox, getOutbox);
+    const failures = useSyncExternalStore(subscribeOutboxFailures, getOutboxFailures);
     const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine);
     const [busy, setBusy] = useState(false);
 
@@ -30,8 +38,18 @@ export const OutboxBanner = () => {
         }
     }, [loading, isLoggedIn]);
 
+    const failedBanner = failures.length > 0 && (
+        <div className={`${styles.banner} ${styles.failed}`} role="alert">
+            <Icon name="x" size={18} />
+            <span className="grow">{t('pwa.failed', { n: failures.length })}</span>
+            <button type="button" className={styles.dismiss} onClick={clearOutboxFailures}>
+                {t('pwa.dismiss')}
+            </button>
+        </div>
+    );
+
     if (!outbox.length) {
-        return null;
+        return failedBanner ? <div className={styles.wrap}>{failedBanner}</div> : null;
     }
 
     const retry = async () => {
@@ -47,15 +65,18 @@ export const OutboxBanner = () => {
     };
 
     return (
-        <div className={styles.banner} role="status">
-            <Icon name={online ? 'upload' : 'wifiOff'} size={18} />
-            <span className="grow">
-                {outbox.length === 1 ? t('pwa.waitingOne') : t('pwa.waiting', { n: outbox.length })}
-                {!online && ` · ${t('pwa.offline')}`}
-            </span>
-            <button type="button" className={styles.retry} onClick={retry} disabled={busy}>
-                {busy ? t('pwa.syncing') : t('pwa.retry')}
-            </button>
+        <div className={styles.wrap}>
+            {failedBanner}
+            <div className={styles.banner} role="status">
+                <Icon name={online ? 'upload' : 'wifiOff'} size={18} />
+                <span className="grow">
+                    {t('pwa.waiting', { n: outbox.length })}
+                    {!online && ` · ${t('pwa.offline')}`}
+                </span>
+                <button type="button" className={styles.retry} onClick={retry} disabled={busy}>
+                    {busy ? t('pwa.syncing') : t('pwa.retry')}
+                </button>
+            </div>
         </div>
     );
 };

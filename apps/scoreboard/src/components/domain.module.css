@@ -336,6 +336,22 @@ button.listItem {
     cursor: pointer;
 }
 
+/* A list row's main line: its own block, cut with an ellipsis. */
+.title {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.block {
+    display: block;
+}
+
+.end {
+    text-align: right;
+}
+
 .chevron {
     display: grid;
     color: var(--muted);

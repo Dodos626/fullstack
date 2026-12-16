@@ -64,7 +64,7 @@ const Movement = ({ row }) => {
 };
 
 // Splits standings into ranked rows and newcomers with too few games, and marks shared ranks.
-export const rankRows = (rows, { minGames = 0 } = {}) => {
+const rankRows = (rows, { minGames = 0 } = {}) => {
     const ranked = rows.filter((row) => !minGames || (row.games ?? minGames) >= minGames);
     const unranked = rows.filter((row) => minGames && (row.games ?? minGames) < minGames);
     const counts = ranked.reduce(

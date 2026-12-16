@@ -6,12 +6,7 @@ import { api } from '../api/client';
 import { useI18n } from '../i18n/I18nContext';
 import { useGames } from '../games/GamesContext';
 import { manaColor } from '../games/presentation';
-
-const normalize = (value) =>
-    String(value || '')
-        .toLowerCase()
-        .normalize('NFKD')
-        .replace(/[\u0300-\u036f]/g, '');
+import { normalize } from './names';
 
 // Where each lookup gets its options. Remote sources are searched on the backend;
 // the board game catalog ships with /scoreboard/meta and is filtered locally.

@@ -1,8 +1,21 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import {
+    Children,
+    Fragment,
+    cloneElement,
+    createContext,
+    isValidElement,
+    useCallback,
+    useContext,
+    useEffect,
+    useId,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
 import { Link } from 'react-router-dom';
 import styles from './ui.module.css';
 import { useI18n } from '../i18n/I18nContext';
-import { manaColor } from '../games/presentation';
+import { AVATAR_COLORS, manaColor } from '../games/presentation';
 import { Icon } from './Icon';
 
 const cx = (...names) => names.filter(Boolean).join(' ');
@@ -86,14 +99,6 @@ export const Section = ({ title, action, children }) => (
     </section>
 );
 
-export const Field = ({ label, hint, children }) => (
-    <label className={styles.field}>
-        <span className={styles.label}>{label}</span>
-        {children}
-        {hint && <span className={styles.hint}>{hint}</span>}
-    </label>
-);
-
 export const Input = ({ className, ...props }) => (
     <input className={cx(styles.input, className)} {...props} />
 );
@@ -107,6 +112,78 @@ export const Select = ({ className, children, ...props }) => (
 export const Textarea = ({ className, ...props }) => (
     <textarea className={cx(styles.input, className)} {...props} />
 );
+
+const CONTROLS = ['input', 'select', 'textarea', Input, Select, Textarea];
+
+// Gives the first text control (Input, Select, Textarea, possibly inside a fragment) the
+// label's id and the hint. Returns the new children and the control's id (if any).
+const linkControl = (children, extra) => {
+    let controlId;
+    const visit = (nodes) =>
+        Children.map(nodes, (child) => {
+            if (controlId || !isValidElement(child)) {
+                return child;
+            }
+            if (CONTROLS.includes(child.type)) {
+                controlId = child.props.id || extra.id;
+                return cloneElement(child, {
+                    id: controlId,
+                    'aria-describedby': child.props['aria-describedby'] || extra.describedBy,
+                });
+            }
+            if (child.type === Fragment) {
+                return cloneElement(child, {}, visit(child.props.children));
+            }
+            return child;
+        });
+    const linked = visit(children);
+    return { linked, controlId };
+};
+
+// A labelled form row. Text controls are linked to the label, so tapping it focuses them;
+// anything else (Segmented, chips) becomes a labelled group whose label and hint are plain
+// text, so tapping them never activates the first button inside.
+export const Field = ({ label, hint, children }) => {
+    const baseId = useId();
+    const labelId = `${baseId}-label`;
+    const hintId = hint ? `${baseId}-hint` : undefined;
+    const { linked, controlId } = linkControl(children, {
+        id: `${baseId}-control`,
+        describedBy: hintId,
+    });
+    const hintNode = hint && (
+        <span id={hintId} className={styles.hint}>
+            {hint}
+        </span>
+    );
+
+    if (controlId) {
+        return (
+            <div className={styles.field}>
+                <label className={styles.label} htmlFor={controlId}>
+                    {label}
+                </label>
+                {linked}
+                {hintNode}
+            </div>
+        );
+    }
+
+    return (
+        <div
+            className={styles.field}
+            role="group"
+            aria-labelledby={labelId}
+            aria-describedby={hintId}
+        >
+            <span id={labelId} className={styles.label}>
+                {label}
+            </span>
+            {children}
+            {hintNode}
+        </div>
+    );
+};
 
 export const ErrorBox = ({ error, onRetry }) => {
     const { t } = useI18n();
@@ -198,9 +275,6 @@ export const Segmented = ({ options, value, onChange, label }) => (
     </div>
 );
 
-// Mid-tone colours that keep white initials readable (4.5:1) on every theme.
-const AVATAR_COLORS = ['#3d6b55', '#9a3f3f', '#7a5a22', '#355a80', '#5e4c86', '#256660', '#86502e'];
-
 export const Avatar = ({ player, size }) => {
     const name = player?.displayName || player?.username || '?';
     const initials = name
@@ -277,14 +351,17 @@ export const ConfirmProvider = ({ children }) => {
         if (!request) {
             return undefined;
         }
+        // Capture phase on window runs before any sheet's Escape handler underneath.
         const onKey = (event) => {
             if (event.key === 'Escape') {
+                event.preventDefault();
+                event.stopImmediatePropagation();
                 request.resolve(false);
                 setRequest(null);
             }
         };
-        document.addEventListener('keydown', onKey);
-        return () => document.removeEventListener('keydown', onKey);
+        window.addEventListener('keydown', onKey, true);
+        return () => window.removeEventListener('keydown', onKey, true);
     }, [request]);
 
     return (
@@ -402,30 +479,74 @@ export const Menu = ({ items, label }) => {
     );
 };
 
-const ToastContext = createContext(() => {});
+const WarningIcon = () => (
+    <svg
+        viewBox="0 0 24 24"
+        width={18}
+        height={18}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        focusable="false"
+    >
+        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+        <path d="M12 9v4" />
+        <path d="M12 17h.01" />
+    </svg>
+);
 
-// toast('Saved') or toast('Saved', { actions: [{ label, icon, onClick }], duration }).
+const ToastContext = createContext(null);
+
+// toast('Saved') or toast('Saved', { actions: [{ label, icon, onClick }], duration, tone }).
+// tone 'error' shows a warning icon in the danger colour; toast.error(errorOrText) is the
+// shorthand for failures and accepts an Error.
 export const ToastProvider = ({ children }) => {
+    const { t } = useI18n();
     const [toast, setToast] = useState(null);
-    const timer = useRef(null);
 
-    const show = useCallback((text, { actions = [], duration } = {}) => {
-        clearTimeout(timer.current);
-        setToast({ text, actions, key: Date.now() });
-        timer.current = setTimeout(
+    const value = useMemo(() => {
+        const show = (text, { actions = [], duration, tone = 'success' } = {}) =>
+            setToast((previous) => ({
+                text,
+                actions,
+                tone,
+                duration,
+                key: (previous?.key ?? 0) + 1,
+            }));
+        const error = (reason, options) =>
+            show((typeof reason === 'string' ? reason : reason?.message) || t('common.error'), {
+                ...options,
+                tone: 'error',
+            });
+        return Object.assign(show, { error });
+    }, [t]);
+
+    useEffect(() => {
+        if (!toast) {
+            return undefined;
+        }
+        const timer = setTimeout(
             () => setToast(null),
-            duration ?? (actions.length ? 7000 : 2400)
+            toast.duration ?? (toast.actions.length ? 7000 : toast.tone === 'error' ? 4000 : 2400)
         );
-    }, []);
+        return () => clearTimeout(timer);
+    }, [toast]);
 
-    useEffect(() => () => clearTimeout(timer.current), []);
+    const isError = toast?.tone === 'error';
 
     return (
-        <ToastContext.Provider value={show}>
+        <ToastContext.Provider value={value}>
             {children}
             {toast && (
-                <div key={toast.key} className={styles.toast} role="status">
-                    <Icon name="check" size={18} />
+                <div
+                    key={toast.key}
+                    className={cx(styles.toast, isError && styles.toastError)}
+                    role={isError ? 'alert' : 'status'}
+                >
+                    {isError ? <WarningIcon /> : <Icon name="check" size={18} />}
                     <span className={styles.toastText}>{toast.text}</span>
                     {toast.actions.map((action) => (
                         <button
@@ -433,7 +554,6 @@ export const ToastProvider = ({ children }) => {
                             type="button"
                             className={styles.toastAction}
                             onClick={() => {
-                                clearTimeout(timer.current);
                                 setToast(null);
                                 action.onClick();
                             }}
@@ -448,4 +568,6 @@ export const ToastProvider = ({ children }) => {
     );
 };
 
-export const useToast = () => useContext(ToastContext);
+const noopToast = Object.assign(() => {}, { error: () => {} });
+
+export const useToast = () => useContext(ToastContext) || noopToast;

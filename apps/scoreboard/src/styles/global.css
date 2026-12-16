@@ -171,15 +171,6 @@ body::after {
     display: none;
 }
 
-/* A real photo saved as /map-background.jpg replaces the drawn map. */
-[data-bg='map'] body::before {
-    background:
-        linear-gradient(180deg, color-mix(in srgb, var(--bg) 40%, transparent), var(--bg-2)),
-        url('/map-background.jpg') center / cover no-repeat,
-        radial-gradient(120% 70% at 50% 0%, var(--glow), transparent 70%),
-        linear-gradient(180deg, var(--bg), var(--bg-2));
-}
-
 body {
     margin: 0;
     min-width: 320px;

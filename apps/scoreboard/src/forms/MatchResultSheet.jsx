@@ -31,6 +31,33 @@ const MatchResultSheetBody = ({ open, game, singleGame, onClose, onSaved }) => {
     );
     const options = singleGame ? SINGLE_GAME : MATCH_SCORES;
 
+    // Same body for saving a result and for undoing it back to a pending table.
+    const bodyFor = (status, scores = [], results = []) => ({
+        shape: '1v1',
+        status,
+        round: game.round,
+        tableNumber: game.tableNumber,
+        playedAt: game.playedAt,
+        notes: game.notes || '',
+        meta: game.meta || {},
+        participants: [a, b].map((entry, index) => ({
+            playerId: entry.playerId,
+            result: results[index] ?? null,
+            score: scores[index] ?? null,
+            meta: entry.meta || {},
+        })),
+    });
+
+    const undo = async () => {
+        try {
+            const restored = await api.put(`/scoreboard/games/${game.id}`, bodyFor('pending'));
+            toast(t('quick.resultUndone'));
+            onSaved?.(restored);
+        } catch (caught) {
+            (toast.error ?? toast)(caught.message);
+        }
+    };
+
     const { busy, error, run } = useSubmit(async (scoreA, scoreB) => {
         const result =
             scoreA > scoreB
@@ -38,20 +65,13 @@ const MatchResultSheetBody = ({ open, game, singleGame, onClose, onSaved }) => {
                 : scoreA < scoreB
                   ? ['loss', 'win']
                   : ['draw', 'draw'];
-        const saved = await api.put(`/scoreboard/games/${game.id}`, {
-            shape: '1v1',
-            status: 'completed',
-            round: game.round,
-            tableNumber: game.tableNumber,
-            playedAt: game.playedAt,
-            notes: game.notes || '',
-            meta: game.meta || {},
-            participants: [
-                { playerId: a.playerId, result: result[0], score: scoreA, meta: a.meta || {} },
-                { playerId: b.playerId, result: result[1], score: scoreB, meta: b.meta || {} },
-            ],
+        const saved = await api.put(
+            `/scoreboard/games/${game.id}`,
+            bodyFor('completed', [scoreA, scoreB], result)
+        );
+        toast(t('game.recorded'), {
+            actions: [{ label: t('quick.undo'), icon: 'undo', onClick: undo }],
         });
-        toast(t('game.recorded'));
         onSaved?.(saved);
     });
 

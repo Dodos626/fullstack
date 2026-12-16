@@ -20,6 +20,22 @@ const initialLanguage = () => {
 const lookup = (dictionary, key) =>
     key.split('.').reduce((value, part) => (value == null ? undefined : value[part]), dictionary);
 
+// Plural messages are { one, other } objects, picked by params.n.
+export const translate = (language, key, params) => {
+    let template = lookup(messages[language], key) ?? lookup(messages.en, key) ?? key;
+
+    if (template?.other !== undefined && params?.n !== undefined) {
+        template = Number(params.n) === 1 ? template.one : template.other;
+    }
+    if (typeof template !== 'string' || !params) {
+        return template;
+    }
+
+    return template.replace(/\{(\w+)\}/g, (match, name) =>
+        params[name] === undefined ? match : String(params[name])
+    );
+};
+
 export const I18nProvider = ({ children }) => {
     const [language, setLanguageState] = useState(initialLanguage);
 
@@ -36,20 +52,7 @@ export const I18nProvider = ({ children }) => {
         }
     }, []);
 
-    const t = useCallback(
-        (key, params) => {
-            const template = lookup(messages[language], key) ?? lookup(messages.en, key) ?? key;
-
-            if (typeof template !== 'string' || !params) {
-                return template;
-            }
-
-            return template.replace(/\{(\w+)\}/g, (match, name) =>
-                params[name] === undefined ? match : String(params[name])
-            );
-        },
-        [language]
-    );
+    const t = useCallback((key, params) => translate(language, key, params), [language]);
 
     // Picks the current language from a { en, el } label object or returns plain strings.
     const label = useCallback(

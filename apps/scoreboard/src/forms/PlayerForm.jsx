@@ -1,18 +1,11 @@
 import { useState } from 'react';
-import { Sheet } from '../components/Sheet';
-import { Button, ErrorBox, Field, Input, useToast } from '../components/ui';
+import { Field, Input, useToast } from '../components/ui';
 import { api } from '../api/client';
 import { useI18n } from '../i18n/I18nContext';
 import { useSubmit } from './useSubmit';
 import { whenOpen } from './whenOpen';
-
-const suggestUsername = (firstName, lastName) =>
-    `${firstName}${lastName ? `.${lastName}` : ''}`
-        .toLowerCase()
-        .normalize('NFKD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^\p{L}\p{N}._-]+/gu, '')
-        .slice(0, 40);
+import { usernameFor } from './names';
+import { FormSheet } from './FormSheet';
 
 const PlayerFormBody = ({ open, player, initialName = '', onClose, onSaved }) => {
     const { t } = useI18n();
@@ -27,7 +20,7 @@ const PlayerFormBody = ({ open, player, initialName = '', onClose, onSaved }) =>
         }
         const [firstName = '', ...rest] = initialName.trim().split(/\s+/);
         const lastName = rest.join(' ');
-        return { firstName, lastName, username: suggestUsername(firstName, lastName) };
+        return { firstName, lastName, username: usernameFor(firstName, lastName) };
     });
     const [touched, setTouched] = useState(Boolean(player));
 
@@ -45,68 +38,53 @@ const PlayerFormBody = ({ open, player, initialName = '', onClose, onSaved }) =>
     const setName = (key) => (event) => {
         const next = { ...form, [key]: event.target.value };
         if (!touched) {
-            next.username = suggestUsername(next.firstName, next.lastName);
+            next.username = usernameFor(next.firstName, next.lastName);
         }
         setForm(next);
     };
 
     return (
-        <Sheet
+        <FormSheet
             open={open}
             title={player ? t('common.edit') : t('player.new')}
             onClose={onClose}
-            footer={
-                <>
-                    <Button onClick={onClose}>{t('common.cancel')}</Button>
-                    <Button variant="primary" type="submit" form="player-form" disabled={busy}>
-                        {busy ? t('common.saving') : t('common.save')}
-                    </Button>
-                </>
-            }
+            onSubmit={run}
+            busy={busy}
+            error={error}
         >
-            <form
-                id="player-form"
-                className="stack"
-                onSubmit={(event) => {
-                    event.preventDefault();
-                    run();
-                }}
-            >
-                <ErrorBox error={error} />
-                <Field label={t('player.firstName')}>
-                    <Input
-                        value={form.firstName}
-                        onChange={setName('firstName')}
-                        required
-                        maxLength={60}
-                        autoComplete="off"
-                        autoFocus={!player}
-                    />
-                </Field>
-                <Field label={t('player.lastName')}>
-                    <Input
-                        value={form.lastName}
-                        onChange={setName('lastName')}
-                        maxLength={60}
-                        autoComplete="off"
-                    />
-                </Field>
-                <Field label={t('player.username')} hint={t('player.usernameHint')}>
-                    <Input
-                        value={form.username}
-                        onChange={(event) => {
-                            setTouched(true);
-                            setForm({ ...form, username: event.target.value.toLowerCase() });
-                        }}
-                        required
-                        minLength={2}
-                        maxLength={40}
-                        autoCapitalize="none"
-                        autoCorrect="off"
-                    />
-                </Field>
-            </form>
-        </Sheet>
+            <Field label={t('player.firstName')}>
+                <Input
+                    value={form.firstName}
+                    onChange={setName('firstName')}
+                    required
+                    maxLength={60}
+                    autoComplete="off"
+                    autoFocus={!player}
+                />
+            </Field>
+            <Field label={t('player.lastName')}>
+                <Input
+                    value={form.lastName}
+                    onChange={setName('lastName')}
+                    maxLength={60}
+                    autoComplete="off"
+                />
+            </Field>
+            <Field label={t('player.username')} hint={t('player.usernameHint')}>
+                <Input
+                    value={form.username}
+                    onChange={(event) => {
+                        setTouched(true);
+                        setForm({ ...form, username: event.target.value.toLowerCase() });
+                    }}
+                    required
+                    minLength={2}
+                    maxLength={40}
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                />
+            </Field>
+        </FormSheet>
     );
 };
 

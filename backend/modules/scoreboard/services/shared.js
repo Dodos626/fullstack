@@ -31,6 +31,14 @@ const assertCanManage = (user, entity, what = 'this') => {
     }
 };
 
+// A player with a login is someone's account, so only admins may edit it.
+const assertCanEditPlayer = (user, player) => {
+    if (player?.userId && !isScoreboardAdmin(user)) {
+        throw new HttpError(403, 'Only an admin can change a player who has a login');
+    }
+    assertCanManage(user, player, 'this player');
+};
+
 const serializePlayer = (player, { viewer } = {}) => {
     if (!player) {
         return null;
@@ -49,7 +57,7 @@ const serializePlayer = (player, { viewer } = {}) => {
         serialized.hasAccount = Boolean(values.userId);
         serialized.createdById = values.createdById ?? null;
 
-        if (values.user) {
+        if (values.user && isScoreboardAdmin(viewer)) {
             serialized.account = {
                 email: values.user.email,
                 role: values.user.role,
@@ -263,6 +271,7 @@ module.exports = {
     isScoreboardAdmin,
     canManage,
     assertCanManage,
+    assertCanEditPlayer,
     serializePlayer,
     serializeLeaderboard,
     serializeGame,

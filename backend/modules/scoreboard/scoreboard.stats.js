@@ -206,6 +206,31 @@ const computeFieldStats = (
     );
 };
 
+// Distinct values of each game field with how many games used them, grouped
+// case-insensitively like the filter itself, most used first.
+const computeFilterOptions = (games, keys = []) =>
+    Object.fromEntries(
+        keys.map((key) => {
+            const bucket = new Map();
+            for (const game of games) {
+                const raw = game.meta?.[key];
+                const value = typeof raw === 'string' ? raw.trim() : '';
+                if (!value) {
+                    continue;
+                }
+                const current = bucket.get(value.toLowerCase()) || { value, games: 0 };
+                current.games += 1;
+                bucket.set(value.toLowerCase(), current);
+            }
+            return [
+                key,
+                [...bucket.values()].sort(
+                    (a, b) => b.games - a.games || a.value.localeCompare(b.value)
+                ),
+            ];
+        })
+    );
+
 const rate = (wins, games) => (games ? Math.round((wins / games) * 1000) / 10 : 0);
 const average = (values) =>
     values.length
@@ -583,6 +608,7 @@ module.exports = {
     computeStandings,
     computeHeadToHead,
     computeFieldStats,
+    computeFilterOptions,
     streakFromResults,
     computeRivalry,
     computePlayerInsights,

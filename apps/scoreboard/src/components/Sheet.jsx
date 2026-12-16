@@ -12,9 +12,11 @@ export const Sheet = ({ open, title, onClose, children, footer, confirmClose }) 
     const panel = useRef(null);
     const [asking, setAsking] = useState(false);
     const requestClose = () => (confirmClose ? setAsking(true) : onClose());
-    const closeRef = useRef(requestClose);
+    // Escape dismisses the inner discard prompt first; otherwise it asks to close.
+    const onEscape = () => (asking ? setAsking(false) : requestClose());
+    const closeRef = useRef(onEscape);
     useEffect(() => {
-        closeRef.current = requestClose;
+        closeRef.current = onEscape;
     });
 
     useEffect(() => {

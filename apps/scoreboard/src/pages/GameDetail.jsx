@@ -16,7 +16,10 @@ import {
 import { PageActions } from '../components/Layout';
 import { useActions, usePageLeaderboard } from '../actions/ActionsContext';
 import { MetaValue } from '../components/MetaValue';
+import { ListRow } from '../components/ListRow';
+import { placeLabel } from '../components/GameCard';
 import { useApi } from '../hooks/useApi';
+import { useTitle } from '../hooks/useTitle';
 import { api } from '../api/client';
 import { useI18n } from '../i18n/I18nContext';
 import { useAuth } from '../auth/AuthContext';
@@ -29,7 +32,7 @@ import { gameResultImage } from '../share/images';
 export const GameDetail = () => {
     const { id } = useParams();
     const { t, label, formatDate, language } = useI18n();
-    const { canEdit, canManage } = useAuth();
+    const { canEdit, isAdmin, canManage } = useAuth();
     const { gameFields, participantFields } = useGames();
     const navigate = useNavigate();
     const toast = useToast();
@@ -38,6 +41,13 @@ export const GameDetail = () => {
     const state = useApi(`/scoreboard/games/${id}`);
     const [editing, setEditing] = useState(false);
     usePageLeaderboard(state.data?.leaderboard.id);
+    useTitle(state.data?.leaderboard.name || '');
+    // Organisers can change their tournament's tables; the game itself does not say who that is.
+    const organiserCheck =
+        canEdit && !isAdmin && state.data?.tournamentId && !canManage(state.data);
+    const tournamentState = useApi(
+        organiserCheck ? `/scoreboard/tournaments/${state.data.tournamentId}` : null
+    );
 
     const remove = async () => {
         if (
@@ -59,7 +69,7 @@ export const GameDetail = () => {
                 navigate(`/${state.data.leaderboard.slug}`, { replace: true });
             }
         } catch (error) {
-            toast(error.message);
+            toast.error(error);
         }
     };
 
@@ -69,8 +79,11 @@ export const GameDetail = () => {
                 const leaderboard = game.leaderboard;
                 const gFields = gameFields(leaderboard);
                 const pFields = participantFields(leaderboard);
-                // Tournament tables can also be changed by the organiser; the API decides.
-                const mine = canManage(game) || (canEdit && Boolean(game.tournamentId));
+                const mine =
+                    canManage(game) ||
+                    (canEdit &&
+                        Boolean(game.tournamentId) &&
+                        canManage(tournamentState.data?.tournament));
 
                 return (
                     <div className="stack-lg">
@@ -155,75 +168,62 @@ export const GameDetail = () => {
                         <Section title={t('game.players')}>
                             <div className={dstyles.list}>
                                 {game.participants.map((entry) => (
-                                    <Link
+                                    <ListRow
                                         key={entry.playerId}
                                         to={`/players/${entry.player.username}`}
-                                        className={dstyles.listItem}
-                                    >
-                                        <span
-                                            className="tabular"
-                                            style={{
-                                                width: 28,
-                                                textAlign: 'center',
-                                                fontWeight: 800,
-                                            }}
-                                        >
-                                            {game.shape === 'teams'
-                                                ? `T${entry.team}`
-                                                : game.shape === 'coop'
-                                                  ? ''
-                                                  : (entry.placement ?? '·')}
-                                        </span>
-                                        <Avatar player={entry.player} />
-                                        <span className="grow">
-                                            <strong
-                                                className="ellipsis"
-                                                style={{ display: 'block' }}
-                                            >
-                                                {entry.player.displayName}
-                                            </strong>
-                                            <span className="small muted">
-                                                {pFields
-                                                    .filter(
-                                                        (field) =>
-                                                            entry.meta[field.key] !== undefined
-                                                    )
-                                                    .map((field) => (
-                                                        <span
-                                                            key={field.key}
-                                                            style={{ marginRight: 8 }}
-                                                        >
-                                                            <MetaValue
-                                                                field={field}
-                                                                value={entry.meta[field.key]}
-                                                            />
-                                                        </span>
-                                                    ))}
-                                            </span>
-                                        </span>
-                                        <span style={{ textAlign: 'right' }}>
-                                            {entry.result && (
-                                                <strong
-                                                    className={
-                                                        entry.result === 'win' ? dstyles.winner : ''
-                                                    }
+                                        leading={
+                                            <>
+                                                <span
+                                                    className="tabular"
+                                                    style={{
+                                                        width: 28,
+                                                        textAlign: 'center',
+                                                        fontWeight: 800,
+                                                    }}
                                                 >
-                                                    {t(`result.${entry.result}`)}
-                                                </strong>
-                                            )}
-                                            <span
-                                                className="small muted tabular"
-                                                style={{ display: 'block' }}
-                                            >
-                                                {entry.score !== null && entry.score !== undefined
-                                                    ? `${entry.score} · `
-                                                    : ''}
-                                                {entry.points
-                                                    ? t('game.points', { n: entry.points })
-                                                    : ''}
+                                                    {placeLabel(game, entry)}
+                                                </span>
+                                                <Avatar player={entry.player} />
+                                            </>
+                                        }
+                                        title={entry.player.displayName}
+                                        subtitle={pFields
+                                            .filter((field) => entry.meta[field.key] !== undefined)
+                                            .map((field) => (
+                                                <span key={field.key} style={{ marginRight: 8 }}>
+                                                    <MetaValue
+                                                        field={field}
+                                                        value={entry.meta[field.key]}
+                                                    />
+                                                </span>
+                                            ))}
+                                        trailing={
+                                            <span className={dstyles.end}>
+                                                {entry.result && (
+                                                    <strong
+                                                        className={
+                                                            entry.result === 'win'
+                                                                ? dstyles.winner
+                                                                : ''
+                                                        }
+                                                    >
+                                                        {t(`result.${entry.result}`)}
+                                                    </strong>
+                                                )}
+                                                <span
+                                                    className={`small muted tabular ${dstyles.block}`}
+                                                >
+                                                    {entry.score !== null &&
+                                                    entry.score !== undefined
+                                                        ? `${entry.score} · `
+                                                        : ''}
+                                                    {entry.points
+                                                        ? t('game.points', { n: entry.points })
+                                                        : ''}
+                                                </span>
                                             </span>
-                                        </span>
-                                    </Link>
+                                        }
+                                    />
                                 ))}
                             </div>
                         </Section>

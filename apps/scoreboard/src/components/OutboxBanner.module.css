@@ -1,7 +1,10 @@
-.banner {
+.wrap {
     position: sticky;
     top: calc(56px + env(safe-area-inset-top, 0px));
     z-index: 9;
+}
+
+.banner {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -36,4 +39,24 @@
 
 .retry:disabled {
     opacity: 0.6;
+}
+
+.failed {
+    border-color: color-mix(in srgb, var(--danger) 60%, var(--border-strong));
+}
+
+.failed > svg {
+    color: var(--danger-text);
+}
+
+.dismiss {
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
 }

@@ -78,6 +78,14 @@ router.get(
     })
 );
 
+router.put(
+    '/me/password',
+    editor,
+    handle((req) => players.changeOwnPassword(req, schemas.passwordChangeSchema.parse(req.body)), {
+        message: 'Password changed',
+    })
+);
+
 // Club (the app serves a single club)
 router.get(
     '/club',

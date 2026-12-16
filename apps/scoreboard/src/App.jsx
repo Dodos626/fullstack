@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { I18nProvider } from './i18n/I18nContext';
 import { ThemeProvider } from './theme/ThemeContext';
@@ -6,19 +7,26 @@ import { GamesProvider } from './games/GamesContext';
 import { ConfirmProvider, ToastProvider, Spinner } from './components/ui';
 import { ActionsProvider } from './actions/ActionsContext';
 import { Layout } from './components/Layout';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { Home } from './pages/Home';
 import { Leaderboard } from './pages/Leaderboard';
 import { Combined } from './pages/Combined';
 import { Tournament } from './pages/Tournament';
-import { LiveTournament } from './pages/LiveTournament';
 import { GameDetail } from './pages/GameDetail';
 import { Players } from './pages/Players';
 import { PlayerProfile } from './pages/PlayerProfile';
-import { Summary } from './pages/Summary';
 import { Rivalry, RivalryPicker } from './pages/Rivalry';
 import { Account } from './pages/Account';
 import { Manage } from './pages/Manage';
 import { NotFound } from './pages/NotFound';
+
+// Rarely opened pages load on demand (the live view also brings the QR code library).
+const LiveTournament = lazy(() =>
+    import('./pages/LiveTournament').then((module) => ({ default: module.LiveTournament }))
+);
+const Summary = lazy(() =>
+    import('./pages/Summary').then((module) => ({ default: module.Summary }))
+);
 
 const EditorOnly = ({ children }) => {
     const { loading, canEdit } = useAuth();
@@ -38,44 +46,63 @@ export const App = () => (
                     <ToastProvider>
                         <ConfirmProvider>
                             <BrowserRouter>
-                                <Routes>
-                                    <Route path="/live/:id" element={<LiveTournament />} />
-                                    <Route
-                                        element={
-                                            <ActionsProvider>
-                                                <Layout />
-                                            </ActionsProvider>
-                                        }
-                                    >
-                                        <Route index element={<Home />} />
-                                        <Route path="players" element={<Players />} />
+                                <ErrorBoundary>
+                                    <Routes>
                                         <Route
-                                            path="players/:username/summary"
-                                            element={<Summary />}
-                                        />
-                                        <Route
-                                            path="players/:username"
-                                            element={<PlayerProfile />}
-                                        />
-                                        <Route path="vs" element={<RivalryPicker />} />
-                                        <Route path="vs/:a" element={<RivalryPicker />} />
-                                        <Route path="vs/:a/:b" element={<Rivalry />} />
-                                        <Route path="games/:id" element={<GameDetail />} />
-                                        <Route path="tournaments/:id" element={<Tournament />} />
-                                        <Route path="account" element={<Account />} />
-                                        <Route
-                                            path="manage"
+                                            path="/live/:id"
                                             element={
-                                                <EditorOnly>
-                                                    <Manage />
-                                                </EditorOnly>
+                                                <Suspense fallback={<Spinner />}>
+                                                    <LiveTournament />
+                                                </Suspense>
                                             }
                                         />
-                                        <Route path="combined" element={<Combined />} />
-                                        <Route path=":leaderboardSlug" element={<Leaderboard />} />
-                                        <Route path="*" element={<NotFound />} />
-                                    </Route>
-                                </Routes>
+                                        <Route
+                                            element={
+                                                <ActionsProvider>
+                                                    <Layout />
+                                                </ActionsProvider>
+                                            }
+                                        >
+                                            <Route index element={<Home />} />
+                                            <Route path="players" element={<Players />} />
+                                            <Route
+                                                path="players/:username/summary"
+                                                element={
+                                                    <Suspense fallback={<Spinner />}>
+                                                        <Summary />
+                                                    </Suspense>
+                                                }
+                                            />
+                                            <Route
+                                                path="players/:username"
+                                                element={<PlayerProfile />}
+                                            />
+                                            <Route path="vs" element={<RivalryPicker />} />
+                                            <Route path="vs/:a" element={<RivalryPicker />} />
+                                            <Route path="vs/:a/:b" element={<Rivalry />} />
+                                            <Route path="games/:id" element={<GameDetail />} />
+                                            <Route
+                                                path="tournaments/:id"
+                                                element={<Tournament />}
+                                            />
+                                            <Route path="account" element={<Account />} />
+                                            <Route
+                                                path="manage"
+                                                element={
+                                                    <EditorOnly>
+                                                        <Manage />
+                                                    </EditorOnly>
+                                                }
+                                            />
+                                            <Route path="combined" element={<Combined />} />
+                                            <Route
+                                                path=":leaderboardSlug"
+                                                element={<Leaderboard />}
+                                            />
+                                            <Route path="*" element={<NotFound />} />
+                                        </Route>
+                                    </Routes>
+                                </ErrorBoundary>
                             </BrowserRouter>
                         </ConfirmProvider>
                     </ToastProvider>

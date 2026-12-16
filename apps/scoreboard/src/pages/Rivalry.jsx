@@ -10,6 +10,7 @@ import { MetaValue } from '../components/MetaValue';
 import { PlayerSearch } from '../forms/PlayerSearch';
 import { useApi } from '../hooks/useApi';
 import { useI18n } from '../i18n/I18nContext';
+import { useTitle } from '../hooks/useTitle';
 import { useGames } from '../games/GamesContext';
 import { getPresentation } from '../games/presentation';
 import { Icon } from '../components/Icon';
@@ -66,6 +67,7 @@ export const RivalryPicker = () => {
     const { t } = useI18n();
     const navigate = useNavigate();
     const state = useApi(a ? `/scoreboard/players/${a}` : null);
+    useTitle(t('rivalry.title'));
 
     return (
         <div className="stack-lg">
@@ -112,6 +114,9 @@ export const Rivalry = () => {
         return copy;
     }, [query]);
     const state = useApi(`/scoreboard/rivalry/${a}/${b}`, scope);
+    useTitle(
+        state.data ? `${state.data.a.displayName} ${t('game.vs')} ${state.data.b.displayName}` : ''
+    );
 
     const setScope = (next) =>
         setSearchParams(

@@ -20,9 +20,11 @@ import { PageActions } from '../components/Layout';
 import { useSearchParam } from '../hooks/useSearchParam';
 import { Columns, Donut, Meter, Sparkline, SplitBar } from '../components/Charts';
 import { GameCard } from '../components/GameCard';
+import { ListRow } from '../components/ListRow';
 import { FieldStats, StatTiles } from '../components/Stats';
 import { useApi } from '../hooks/useApi';
 import { useI18n } from '../i18n/I18nContext';
+import { useTitle } from '../hooks/useTitle';
 import { useAuth } from '../auth/AuthContext';
 import { useGames } from '../games/GamesContext';
 import { PlayerForm } from '../forms/PlayerForm';
@@ -222,6 +224,7 @@ export const PlayerProfile = () => {
     const { games } = useGames();
     const navigate = useNavigate();
     const state = useApi(`/scoreboard/players/${username}`);
+    useTitle(state.data?.player.displayName || '');
     const [tab, setTab] = useSearchParam('tab', 'overview');
     const [sheet, setSheet] = useState(null);
 
@@ -281,7 +284,7 @@ export const PlayerProfile = () => {
                                                     toast(t('player.deleted'));
                                                     navigate('/players', { replace: true });
                                                 } catch (error) {
-                                                    toast(error.message);
+                                                    toast.error(error);
                                                 }
                                             }
                                         },
@@ -295,7 +298,7 @@ export const PlayerProfile = () => {
                                 <h1 className="ellipsis">{player.displayName}</h1>
                                 <span className="muted">@{player.username}</span>
                                 {canEdit && (
-                                    <span className="small muted" style={{ display: 'block' }}>
+                                    <span className={`small muted ${dstyles.block}`}>
                                         {player.hasAccount
                                             ? t('player.hasLogin')
                                             : t('player.noLogin')}
@@ -343,43 +346,33 @@ export const PlayerProfile = () => {
                                 {tab === 'leaderboards' && (
                                     <div className={dstyles.list}>
                                         {data.leaderboards.map((entry) => (
-                                            <Link
+                                            <ListRow
                                                 key={entry.leaderboard.id}
                                                 to={`/${entry.leaderboard.slug}`}
-                                                className={dstyles.listItem}
-                                            >
-                                                <span className="grow">
-                                                    <strong
-                                                        className="ellipsis"
-                                                        style={{ display: 'block' }}
-                                                    >
-                                                        {entry.leaderboard.name}
-                                                    </strong>
-                                                    <span className="small muted tabular">
-                                                        {entry.wins}-{entry.losses}-{entry.draws} ·{' '}
-                                                        {entry.winRate}%
+                                                title={entry.leaderboard.name}
+                                                subtitle={`${entry.wins}-${entry.losses}-${entry.draws} · ${entry.winRate}%`}
+                                                subtitleClassName="small muted tabular"
+                                                trailing={
+                                                    <span className={dstyles.end}>
+                                                        <strong
+                                                            className="tabular"
+                                                            style={{ color: 'var(--accent-text)' }}
+                                                        >
+                                                            {entry.rank
+                                                                ? t('player.rankOf', {
+                                                                      rank: entry.rank,
+                                                                      of: entry.of,
+                                                                  })
+                                                                : '–'}
+                                                        </strong>
+                                                        <span
+                                                            className={`small muted tabular ${dstyles.block}`}
+                                                        >
+                                                            {entry.points} {t('leaderboard.points')}
+                                                        </span>
                                                     </span>
-                                                </span>
-                                                <span style={{ textAlign: 'right' }}>
-                                                    <strong
-                                                        className="tabular"
-                                                        style={{ color: 'var(--accent-text)' }}
-                                                    >
-                                                        {entry.rank
-                                                            ? t('player.rankOf', {
-                                                                  rank: entry.rank,
-                                                                  of: entry.of,
-                                                              })
-                                                            : '–'}
-                                                    </strong>
-                                                    <span
-                                                        className="small muted tabular"
-                                                        style={{ display: 'block' }}
-                                                    >
-                                                        {entry.points} {t('leaderboard.points')}
-                                                    </span>
-                                                </span>
-                                            </Link>
+                                                }
+                                            />
                                         ))}
                                     </div>
                                 )}
@@ -388,50 +381,44 @@ export const PlayerProfile = () => {
                                     (data.headToHead.length ? (
                                         <div className={dstyles.list}>
                                             {data.headToHead.map((record) => (
-                                                <Link
+                                                <ListRow
                                                     key={record.playerId}
                                                     to={`/vs/${player.username}/${record.player?.username}`}
-                                                    className={dstyles.listItem}
+                                                    leading={<Avatar player={record.player} />}
+                                                    title={record.player?.displayName}
+                                                    trailing={
+                                                        <span className={`tabular ${dstyles.end}`}>
+                                                            <strong>
+                                                                {record.wins}-{record.losses}
+                                                                {record.draws
+                                                                    ? `-${record.draws}`
+                                                                    : ''}
+                                                            </strong>
+                                                            <span
+                                                                className={`small muted ${dstyles.block}`}
+                                                            >
+                                                                {record.games}{' '}
+                                                                {t(
+                                                                    'leaderboard.games'
+                                                                ).toLowerCase()}
+                                                            </span>
+                                                        </span>
+                                                    }
                                                 >
-                                                    <Avatar player={record.player} />
-                                                    <span className="grow">
-                                                        <strong
-                                                            className="ellipsis"
-                                                            style={{ display: 'block' }}
-                                                        >
-                                                            {record.player?.displayName}
-                                                        </strong>
-                                                        <span
-                                                            style={{
-                                                                display: 'block',
-                                                                marginTop: 6,
-                                                            }}
-                                                        >
-                                                            <SplitBar
-                                                                left={record.wins}
-                                                                draws={record.draws}
-                                                                right={record.losses}
-                                                                height={6}
-                                                            />
-                                                        </span>
-                                                    </span>
                                                     <span
-                                                        className="tabular"
-                                                        style={{ textAlign: 'right' }}
+                                                        style={{
+                                                            display: 'block',
+                                                            marginTop: 6,
+                                                        }}
                                                     >
-                                                        <strong>
-                                                            {record.wins}-{record.losses}
-                                                            {record.draws ? `-${record.draws}` : ''}
-                                                        </strong>
-                                                        <span
-                                                            className="small muted"
-                                                            style={{ display: 'block' }}
-                                                        >
-                                                            {record.games}{' '}
-                                                            {t('leaderboard.games').toLowerCase()}
-                                                        </span>
+                                                        <SplitBar
+                                                            left={record.wins}
+                                                            draws={record.draws}
+                                                            right={record.losses}
+                                                            height={6}
+                                                        />
                                                     </span>
-                                                </Link>
+                                                </ListRow>
                                             ))}
                                         </div>
                                     ) : (

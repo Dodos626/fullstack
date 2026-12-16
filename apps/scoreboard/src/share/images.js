@@ -1,4 +1,4 @@
-import { messages } from '../i18n/messages';
+import { translate } from '../i18n/I18nContext';
 import {
     COLORS,
     FONTS,
@@ -19,19 +19,7 @@ import {
 const pickLanguage = (options) =>
     options?.language || (document.documentElement.lang === 'el' ? 'el' : 'en');
 
-const translator = (language) => {
-    const lookup = (dict, key) =>
-        key.split('.').reduce((value, part) => (value == null ? undefined : value[part]), dict);
-    return (key, params) => {
-        const template = lookup(messages[language], key) ?? lookup(messages.en, key) ?? key;
-        if (typeof template !== 'string' || !params) {
-            return template;
-        }
-        return template.replace(/\{(\w+)\}/g, (m, name) =>
-            params[name] === undefined ? m : String(params[name])
-        );
-    };
-};
+const translator = (language) => (key, params) => translate(language, key, params);
 
 const formatDate = (value, language) =>
     value
@@ -44,7 +32,7 @@ const formatDate = (value, language) =>
 
 // Short "what they played" line: commander (+ partner/background), hero, faction or deck.
 const PARTICIPANT_KEYS = ['commander', 'partner', 'background', 'hero', 'faction', 'deck'];
-export const describeParticipant = (meta = {}) =>
+const describeParticipant = (meta = {}) =>
     PARTICIPANT_KEYS.map((key) => meta?.[key])
         .filter((value) => value !== undefined && value !== null && value !== '')
         .map((value) => (Array.isArray(value) ? value.join(', ') : String(value)))

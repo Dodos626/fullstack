@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import styles from './pages.module.css';
 import dstyles from '../components/domain.module.css';
-import { Badge, Button, Empty, Loadable, Section, Tabs } from '../components/ui';
+import { Badge, Empty, Loadable, Section, Tabs } from '../components/ui';
 import { useApi } from '../hooks/useApi';
 import { useSearchParam } from '../hooks/useSearchParam';
 import { useI18n } from '../i18n/I18nContext';
+import { useTitle } from '../hooks/useTitle';
 import { useActions } from '../actions/ActionsContext';
 import { useAuth } from '../auth/AuthContext';
 import { ClubForm } from '../forms/ClubForm';
@@ -13,6 +14,8 @@ import { LeaderboardForm } from '../forms/LeaderboardForm';
 import { useGames } from '../games/GamesContext';
 import { getPresentation } from '../games/presentation';
 import { Icon } from '../components/Icon';
+import { ListRow } from '../components/ListRow';
+import { Pager } from '../components/Pager';
 
 const Audit = () => {
     const { t, formatDate } = useI18n();
@@ -59,27 +62,12 @@ const Audit = () => {
                                 </div>
                             ))}
                         </div>
-                        <div className="spread">
-                            <Button
-                                size="small"
-                                disabled={page === 1}
-                                onClick={() => setPageParam(String(page - 1))}
-                                aria-label={t('common.previous')}
-                            >
-                                <Icon name="back" />
-                            </Button>
-                            <span className="small muted tabular">
-                                {page} / {Math.max(1, Math.ceil(data.total / data.pageSize))}
-                            </span>
-                            <Button
-                                size="small"
-                                disabled={page * data.pageSize >= data.total}
-                                onClick={() => setPageParam(String(page + 1))}
-                                aria-label={t('common.next')}
-                            >
-                                <Icon name="next" />
-                            </Button>
-                        </div>
+                        <Pager
+                            page={page}
+                            total={data.total}
+                            pageSize={data.pageSize}
+                            onPage={(next) => setPageParam(String(next))}
+                        />
                     </div>
                 )
             }
@@ -134,44 +122,36 @@ const Club = () => {
         <Loadable state={state}>
             {(data) => (
                 <div className="stack">
-                    <button
-                        type="button"
-                        className={`${dstyles.listItem} ${dstyles.list}`}
+                    <ListRow
+                        className={dstyles.list}
                         onClick={() => setSheet({ type: 'club' })}
-                    >
-                        <span className="grow">
-                            <strong className="ellipsis" style={{ display: 'block' }}>
-                                {data.club.name}
-                            </strong>
-                            <span className="small muted">{data.club.location}</span>
-                        </span>
-                        <Icon name="edit" />
-                    </button>
+                        title={data.club.name}
+                        subtitle={data.club.location}
+                        trailing={<Icon name="edit" />}
+                    />
                     <div className={dstyles.list}>
                         {data.leaderboards.map((leaderboard) => (
-                            <button
+                            <ListRow
                                 key={leaderboard.id}
-                                type="button"
-                                className={dstyles.listItem}
                                 onClick={() => setSheet({ type: 'leaderboard', leaderboard })}
-                            >
-                                <Icon
-                                    name={getPresentation(leaderboard.gameType).icon}
-                                    style={{ color: getPresentation(leaderboard.gameType).accent }}
-                                />
-                                <span className="grow">
-                                    <strong className="ellipsis" style={{ display: 'block' }}>
-                                        {leaderboard.name}
-                                    </strong>
-                                    <span className="small muted">
-                                        {label(getGame(leaderboard.gameType)?.name)} · /
-                                        {leaderboard.slug}
-                                    </span>
-                                </span>
-                                <Badge>
-                                    {leaderboard.active ? t('common.active') : t('common.inactive')}
-                                </Badge>
-                            </button>
+                                leading={
+                                    <Icon
+                                        name={getPresentation(leaderboard.gameType).icon}
+                                        style={{
+                                            color: getPresentation(leaderboard.gameType).accent,
+                                        }}
+                                    />
+                                }
+                                title={leaderboard.name}
+                                subtitle={`${label(getGame(leaderboard.gameType)?.name)} · /${leaderboard.slug}`}
+                                trailing={
+                                    <Badge>
+                                        {leaderboard.active
+                                            ? t('common.active')
+                                            : t('common.inactive')}
+                                    </Badge>
+                                }
+                            />
                         ))}
                     </div>
                     <ClubForm
@@ -207,29 +187,17 @@ const Logins = () => {
                         ) : (
                             <div className={dstyles.list}>
                                 {withLogin.map((player) => (
-                                    <Link
+                                    <ListRow
                                         key={player.id}
                                         to={`/players/${player.username}`}
-                                        className={dstyles.listItem}
-                                    >
-                                        <span className="grow">
-                                            <strong
-                                                className="ellipsis"
-                                                style={{ display: 'block' }}
-                                            >
-                                                {player.displayName}
-                                            </strong>
-                                            <span className="small muted">
-                                                @{player.username}
-                                                {player.account?.email
-                                                    ? ` · ${player.account.email}`
-                                                    : ''}
-                                            </span>
-                                        </span>
-                                        <Badge>
-                                            {t(`roles.${player.account?.role || 'scoreboard'}`)}
-                                        </Badge>
-                                    </Link>
+                                        title={player.displayName}
+                                        subtitle={`@${player.username}${player.account?.email ? ` · ${player.account.email}` : ''}`}
+                                        trailing={
+                                            <Badge>
+                                                {t(`roles.${player.account?.role || 'scoreboard'}`)}
+                                            </Badge>
+                                        }
+                                    />
                                 ))}
                             </div>
                         )}
@@ -244,6 +212,7 @@ export const Manage = () => {
     const { t } = useI18n();
     const { isAdmin } = useAuth();
     const [tab, setTab] = useSearchParam('tab', 'club');
+    useTitle(isAdmin ? t('manage.title') : t('manage.memberTitle'));
 
     return (
         <div className="stack-lg">

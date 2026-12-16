@@ -16,7 +16,7 @@ export const EntrantsSheet = ({ open, data, onClose, onChanged }) => {
         try {
             onChanged(await api.post(`/scoreboard/tournaments/${tournament.id}/entries`, body));
         } catch (error) {
-            toast(error.message);
+            toast.error(error);
         }
     };
 

@@ -24,6 +24,7 @@ const { HttpError, notFound } = require('../scoreboard.errors');
 const {
     isEditor,
     assertCanManage,
+    assertCanEditPlayer,
     serializePlayer,
     serializeGame,
     gameIncludes,
@@ -101,7 +102,7 @@ const updatePlayer = async (req, id, input) =>
             throw notFound('Player');
         }
 
-        assertCanManage(req.user, player, 'this player');
+        assertCanEditPlayer(req.user, player);
         const before = plain(player);
         delete before.user;
 
@@ -395,6 +396,35 @@ const setPlayerAccount = async (req, id, input) =>
         return serializePlayer(refreshed, { viewer: req.user });
     });
 
+// Any logged-in member changes their own password; the current session stays valid.
+const changeOwnPassword = async (req, { currentPassword, newPassword }) =>
+    sequelize.transaction(async (transaction) => {
+        const user = await User.findByPk(req.user.id, { transaction });
+
+        if (!user) {
+            throw notFound('Login');
+        }
+
+        if (!user.passwordHash || !(await bcrypt.compare(currentPassword, user.passwordHash))) {
+            throw new HttpError(400, 'Current password is wrong');
+        }
+
+        await user.update({ passwordHash: await bcrypt.hash(newPassword, 10) }, { transaction });
+
+        const player = await ScoreboardPlayer.findOne({
+            where: { userId: user.id },
+            attributes: ['id', 'username'],
+            transaction,
+        });
+        await audit(req, transaction, {
+            action: 'account',
+            entityType: player ? 'player' : 'user',
+            entityId: player ? player.id : user.id,
+            summary: `${player?.username || user.username}: password changed`,
+        });
+        return { changed: true };
+    });
+
 const removePlayerAccount = async (req, id) =>
     sequelize.transaction(async (transaction) => {
         const player = await ScoreboardPlayer.findByPk(id, {
@@ -548,6 +578,7 @@ module.exports = {
     getPlayerProfile,
     getRivalry,
     setPlayerAccount,
+    changeOwnPassword,
     removePlayerAccount,
     deletePlayer,
     listAudit,

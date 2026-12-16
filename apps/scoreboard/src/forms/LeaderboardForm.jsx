@@ -1,19 +1,21 @@
 import { useMemo, useState } from 'react';
-import { Sheet } from '../components/Sheet';
+import { useNavigate } from 'react-router-dom';
 import {
     Button,
-    ErrorBox,
     Field,
     Input,
     Segmented,
     Select,
     Textarea,
+    useConfirm,
     useToast,
 } from '../components/ui';
+import { Icon } from '../components/Icon';
 import { api } from '../api/client';
 import { useI18n } from '../i18n/I18nContext';
 import { useGames } from '../games/GamesContext';
 import { useSubmit } from './useSubmit';
+import { FormSheet } from './FormSheet';
 import { whenOpen } from './whenOpen';
 
 const toForm = (points = {}) => ({
@@ -28,6 +30,9 @@ const LeaderboardFormBody = ({ open, leaderboard, onClose, onSaved }) => {
     const { t, label } = useI18n();
     const { games, getFormat } = useGames();
     const toast = useToast();
+    const confirm = useConfirm();
+    const navigate = useNavigate();
+    const [deleting, setDeleting] = useState(false);
     const [form, setForm] = useState(() => {
         if (leaderboard) {
             return {
@@ -93,10 +98,33 @@ const LeaderboardFormBody = ({ open, leaderboard, onClose, onSaved }) => {
                   ...body,
                   gameType: form.gameType,
               });
-        toast(t('common.save'));
+        toast(t('common.saved'));
         onClose();
         onSaved?.(saved);
     });
+
+    const remove = async () => {
+        if (
+            !(await confirm({
+                title: t('leaderboard.deleteTitle', { name: leaderboard.name }),
+                body: t('leaderboard.deleteBody'),
+                confirmLabel: t('common.delete'),
+                danger: true,
+            }))
+        ) {
+            return;
+        }
+        setDeleting(true);
+        try {
+            await api.delete(`/scoreboard/leaderboards/${leaderboard.id}`);
+            navigate('/', { replace: true });
+            onClose();
+            toast(t('leaderboard.deleted', { name: leaderboard.name }));
+        } catch (caught) {
+            setDeleting(false);
+            toast.error(caught);
+        }
+    };
 
     const set = (key) => (event) => setForm({ ...form, [key]: event.target.value });
     const setPoints = (key) => (event) =>
@@ -119,140 +147,126 @@ const LeaderboardFormBody = ({ open, leaderboard, onClose, onSaved }) => {
     };
 
     return (
-        <Sheet
+        <FormSheet
             open={open}
             title={leaderboard ? t('leaderboard.edit') : t('place.newLeaderboard')}
             onClose={onClose}
-            footer={
-                <>
-                    <Button onClick={onClose}>{t('common.cancel')}</Button>
-                    <Button variant="primary" type="submit" form="leaderboard-form" disabled={busy}>
-                        {busy ? t('common.saving') : t('common.save')}
-                    </Button>
-                </>
-            }
+            onSubmit={run}
+            busy={busy}
+            error={error}
         >
-            <form
-                id="leaderboard-form"
-                className="stack"
-                onSubmit={(event) => {
-                    event.preventDefault();
-                    run();
-                }}
-            >
-                <ErrorBox error={error} />
-                {!leaderboard && (
-                    <Field label={t('leaderboard.game')}>
-                        <Segmented
-                            value={form.gameType}
-                            onChange={(gameType) => {
-                                const first = games.find((entry) => entry.id === gameType)
-                                    ?.formats[0];
-                                chooseFormat(gameType, first?.id);
-                            }}
-                            options={games.map((entry) => ({
-                                value: entry.id,
-                                label: label(entry.shortName || entry.name),
-                            }))}
-                        />
-                    </Field>
-                )}
-                <Field label={t('leaderboard.format')}>
-                    <Select
-                        value={form.format}
-                        onChange={(event) => chooseFormat(form.gameType, event.target.value)}
-                    >
-                        {game?.formats.map((entry) => (
-                            <option key={entry.id} value={entry.id}>
-                                {label(entry.name)}
-                            </option>
-                        ))}
-                    </Select>
-                </Field>
-                <Field label={t('common.name')}>
-                    <Input
-                        value={form.name}
-                        onChange={set('name')}
-                        required
-                        minLength={2}
-                        maxLength={120}
+            {!leaderboard && (
+                <Field label={t('leaderboard.game')}>
+                    <Segmented
+                        value={form.gameType}
+                        onChange={(gameType) => {
+                            const first = games.find((entry) => entry.id === gameType)?.formats[0];
+                            chooseFormat(gameType, first?.id);
+                        }}
+                        options={games.map((entry) => ({
+                            value: entry.id,
+                            label: label(entry.shortName || entry.name),
+                        }))}
                     />
                 </Field>
-                {format && format.shapes.length > 1 && (
-                    <Field label={t('leaderboard.defaultShape')}>
-                        <Segmented
-                            value={form.defaultShape}
-                            onChange={(defaultShape) => setForm({ ...form, defaultShape })}
-                            options={format.shapes.map((shape) => ({
-                                value: shape,
-                                label: t(`shape.${shape}`),
-                            }))}
-                        />
-                    </Field>
-                )}
-                <Field label={t('common.tags')} hint={t('common.tagsHint')}>
-                    <Input value={form.tags} onChange={set('tags')} autoCapitalize="none" />
+            )}
+            <Field label={t('leaderboard.format')}>
+                <Select
+                    value={form.format}
+                    onChange={(event) => chooseFormat(form.gameType, event.target.value)}
+                >
+                    {game?.formats.map((entry) => (
+                        <option key={entry.id} value={entry.id}>
+                            {label(entry.name)}
+                        </option>
+                    ))}
+                </Select>
+            </Field>
+            <Field label={t('common.name')}>
+                <Input
+                    value={form.name}
+                    onChange={set('name')}
+                    required
+                    minLength={2}
+                    maxLength={120}
+                />
+            </Field>
+            {format && format.shapes.length > 1 && (
+                <Field label={t('leaderboard.defaultShape')}>
+                    <Segmented
+                        value={form.defaultShape}
+                        onChange={(defaultShape) => setForm({ ...form, defaultShape })}
+                        options={format.shapes.map((shape) => ({
+                            value: shape,
+                            label: t(`shape.${shape}`),
+                        }))}
+                    />
                 </Field>
-                <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0 }}>
-                    <legend className="small" style={{ fontWeight: 700, marginBottom: 8 }}>
-                        {t('leaderboard.pointsRules')}
-                    </legend>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
-                        {['win', 'draw', 'loss', 'participation'].map((key) => (
-                            <Field key={key} label={t(`leaderboard.${key}`)}>
-                                <Input
-                                    type="number"
-                                    inputMode="numeric"
-                                    value={form.points[key]}
-                                    onChange={setPoints(key)}
-                                    min={-100}
-                                    max={100}
-                                    required
-                                />
-                            </Field>
-                        ))}
-                    </div>
-                    {format?.shapes.includes('ffa') && (
-                        <Field
-                            label={t('leaderboard.placementPoints')}
-                            hint={t('leaderboard.placementHint')}
-                        >
+            )}
+            <Field label={t('common.tags')} hint={t('common.tagsHint')}>
+                <Input value={form.tags} onChange={set('tags')} autoCapitalize="none" />
+            </Field>
+            <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0 }}>
+                <legend className="small" style={{ fontWeight: 700, marginBottom: 8 }}>
+                    {t('leaderboard.pointsRules')}
+                </legend>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+                    {['win', 'draw', 'loss', 'participation'].map((key) => (
+                        <Field key={key} label={t(`leaderboard.${key}`)}>
                             <Input
-                                value={form.points.placement}
-                                onChange={setPoints('placement')}
+                                type="number"
                                 inputMode="numeric"
-                                pattern="\s*-?\d+(\s*,\s*-?\d+)*\s*"
+                                value={form.points[key]}
+                                onChange={setPoints(key)}
+                                min={-100}
+                                max={100}
+                                required
                             />
                         </Field>
-                    )}
-                </fieldset>
-                <Field label={t('common.description')}>
-                    <Textarea
-                        value={form.description}
-                        onChange={set('description')}
-                        maxLength={2000}
-                    />
-                </Field>
-                <Field label={t('common.shortLink')} hint={t('common.shortLinkHint')}>
-                    <Input
-                        value={form.slug}
-                        onChange={set('slug')}
-                        pattern="[a-z0-9]+(-[a-z0-9]+)*"
-                        autoCapitalize="none"
-                    />
-                </Field>
-                {leaderboard && (
-                    <Segmented
-                        value={form.active}
-                        onChange={(active) => setForm({ ...form, active })}
-                        options={[
-                            { value: true, label: t('common.active') },
-                            { value: false, label: t('common.inactive') },
-                        ]}
-                    />
+                    ))}
+                </div>
+                {format?.shapes.includes('ffa') && (
+                    <Field
+                        label={t('leaderboard.placementPoints')}
+                        hint={t('leaderboard.placementHint')}
+                    >
+                        <Input
+                            value={form.points.placement}
+                            onChange={setPoints('placement')}
+                            inputMode="numeric"
+                            pattern="\s*-?\d+(\s*,\s*-?\d+)*\s*"
+                        />
+                    </Field>
                 )}
-            </form>
-        </Sheet>
+            </fieldset>
+            <Field label={t('common.description')}>
+                <Textarea value={form.description} onChange={set('description')} maxLength={2000} />
+            </Field>
+            <Field label={t('common.shortLink')} hint={t('common.shortLinkHint')}>
+                <Input
+                    value={form.slug}
+                    onChange={set('slug')}
+                    pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                    autoCapitalize="none"
+                />
+            </Field>
+            {leaderboard && (
+                <Segmented
+                    value={form.active}
+                    onChange={(active) => setForm({ ...form, active })}
+                    options={[
+                        { value: true, label: t('common.active') },
+                        { value: false, label: t('common.inactive') },
+                    ]}
+                />
+            )}
+            {leaderboard && (
+                <Button variant="danger" block disabled={busy || deleting} onClick={remove}>
+                    <Icon name="trash" />
+                    {t('leaderboard.delete')}
+                </Button>
+            )}
+        </FormSheet>
     );
 };
 
