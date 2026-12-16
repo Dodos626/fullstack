@@ -320,3 +320,35 @@
     border-color: var(--accent);
     background: color-mix(in srgb, var(--accent) 16%, var(--surface-solid));
 }
+
+.tip {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 6px 10px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+
+.tip > svg {
+    flex: none;
+    margin-top: 1px;
+    color: var(--accent-text);
+}
+
+.tipClose {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    margin: -6px 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+}

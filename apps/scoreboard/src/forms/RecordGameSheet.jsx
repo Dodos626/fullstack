@@ -25,6 +25,32 @@ import {
 import { ResultPicker } from './record/ResultPicker';
 import { PlayerPicker } from './record/PlayerPicker';
 import { Details, MoreFields } from './record/Details';
+import { isDue, markSeen, useTips } from '../tour/storage';
+
+// One-time hint for a first game; closes for good on ✕ or after the first save.
+const RecordTip = () => {
+    const { t } = useI18n();
+    const tips = useTips();
+
+    if (!isDue(tips, 'record')) {
+        return null;
+    }
+
+    return (
+        <div className={styles.tip} role="note">
+            <Icon name="sparkles" size={18} />
+            <span className="grow">{t('tour.recordTip')}</span>
+            <button
+                type="button"
+                className={styles.tipClose}
+                onClick={() => markSeen('record')}
+                aria-label={t('common.close')}
+            >
+                <Icon name="x" size={16} />
+            </button>
+        </div>
+    );
+};
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -181,6 +207,7 @@ const RecordGameSheetBody = ({
                   leaderboardId: leaderboard.id,
                   ...(tournament ? { tournamentId: tournament.id } : {}),
               });
+        markSeen('record');
         try {
             window.localStorage.setItem(LAST_KEY, String(leaderboard.id));
         } catch {
@@ -282,6 +309,7 @@ const RecordGameSheetBody = ({
             }
         >
             <div className="stack-lg">
+                {!game && <RecordTip />}
                 {leaderboards.length > 1 && !game && (
                     <ChipRow>
                         {leaderboards.map((entry) => (

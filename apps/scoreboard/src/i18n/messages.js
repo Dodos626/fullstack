@@ -504,7 +504,57 @@ export const messages = {
             memberHint:
                 'Record games from the + button. You can change or delete what you created.',
         },
+        tour: {
+            count: '{n} of {total}',
+            next: 'Next',
+            done: 'Got it',
+            skipAll: 'Skip all tips',
+            recordTip:
+                'Tap the players, tap the winner, then Save. Decks, scores and notes are optional.',
+            visitor: {
+                club: {
+                    title: 'The club',
+                    body: 'Every leaderboard and live tournament is here. Open one to see the standings and past games.',
+                },
+                players: {
+                    title: 'Players',
+                    body: 'Find anyone, including yourself: their games, badges and head-to-head records.',
+                },
+                account: {
+                    title: 'Your settings',
+                    body: 'Change the language and colours here. Club members log in here to record games.',
+                },
+            },
+            member: {
+                record: {
+                    title: 'Record a game',
+                    body: 'Tap + after every game: pick the players, tap the winner, save. Takes a few seconds.',
+                },
+                add: {
+                    title: 'Add things',
+                    body: 'Start a tournament or add a new player from here.',
+                },
+                own: {
+                    title: 'Made a mistake?',
+                    body: 'You can edit or delete any game, tournament or player you created. Open it and use the ⋯ menu.',
+                },
+            },
+            admin: {
+                manage: {
+                    title: 'Manage',
+                    body: 'Club details, logins and roles, and the activity log of who changed what.',
+                },
+                newLeaderboard: {
+                    title: 'New leaderboard',
+                    body: 'Create a leaderboard for each game or format your club plays.',
+                },
+            },
+        },
         auth: {
+            tipsTitle: 'Tips',
+            tipsHint: 'Show the short guide to the app again.',
+            tipsReset: 'Show tips again',
+            tipsResetDone: 'Tips will show again',
             login: 'Log in',
             logout: 'Log out',
             identifier: 'Username or email',
@@ -1104,7 +1154,57 @@ export const messages = {
             memberHint:
                 'Κατέγραψε παιχνίδια από το κουμπί +. Μπορείς να αλλάξεις ή να διαγράψεις ό,τι δημιούργησες.',
         },
+        tour: {
+            count: '{n} από {total}',
+            next: 'Επόμενο',
+            done: 'Εντάξει',
+            skipAll: 'Παράλειψη όλων',
+            recordTip:
+                'Πάτησε τους παίκτες, πάτησε τον νικητή και μετά Αποθήκευση. Τράπουλες, σκορ και σημειώσεις είναι προαιρετικά.',
+            visitor: {
+                club: {
+                    title: 'Η λέσχη',
+                    body: 'Εδώ είναι όλοι οι πίνακες κατάταξης και τα ζωντανά τουρνουά. Άνοιξε έναν για βαθμολογία και παλιά παιχνίδια.',
+                },
+                players: {
+                    title: 'Παίκτες',
+                    body: 'Βρες οποιονδήποτε, και τον εαυτό σου: παιχνίδια, διακρίσεις και αναμετρήσεις.',
+                },
+                account: {
+                    title: 'Οι ρυθμίσεις σου',
+                    body: 'Άλλαξε γλώσσα και χρώματα εδώ. Τα μέλη της λέσχης συνδέονται εδώ για να καταγράφουν παιχνίδια.',
+                },
+            },
+            member: {
+                record: {
+                    title: 'Κατέγραψε ένα παιχνίδι',
+                    body: 'Πάτα + μετά από κάθε παιχνίδι: διάλεξε παίκτες, πάτησε τον νικητή, αποθήκευσε. Μερικά δευτερόλεπτα.',
+                },
+                add: {
+                    title: 'Προσθήκη',
+                    body: 'Ξεκίνα τουρνουά ή πρόσθεσε νέο παίκτη από εδώ.',
+                },
+                own: {
+                    title: 'Έκανες λάθος;',
+                    body: 'Μπορείς να αλλάξεις ή να διαγράψεις όποιο παιχνίδι, τουρνουά ή παίκτη δημιούργησες. Άνοιξέ το και χρησιμοποίησε το μενού ⋯.',
+                },
+            },
+            admin: {
+                manage: {
+                    title: 'Διαχείριση',
+                    body: 'Στοιχεία λέσχης, λογαριασμοί και ρόλοι, και το ιστορικό αλλαγών.',
+                },
+                newLeaderboard: {
+                    title: 'Νέος πίνακας κατάταξης',
+                    body: 'Φτιάξε έναν πίνακα για κάθε παιχνίδι ή format που παίζει η λέσχη.',
+                },
+            },
+        },
         auth: {
+            tipsTitle: 'Οδηγίες',
+            tipsHint: 'Δείξε ξανά τον σύντομο οδηγό της εφαρμογής.',
+            tipsReset: 'Δείξε ξανά τις οδηγίες',
+            tipsResetDone: 'Οι οδηγίες θα εμφανιστούν ξανά',
             login: 'Σύνδεση',
             logout: 'Αποσύνδεση',
             identifier: 'Username ή email',

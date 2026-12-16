@@ -20,6 +20,7 @@ import { api } from '../api/client';
 import { useSubmit } from '../forms/useSubmit';
 import { BACKGROUNDS, THEMES, useTheme } from '../theme/ThemeContext';
 import { Icon } from '../components/Icon';
+import { resetTips } from '../tour/storage';
 
 const ThemePicker = () => {
     const { t } = useI18n();
@@ -132,6 +133,27 @@ export const Welcome = ({ compact }) => {
                     ))}
                 </div>
             )}
+        </Card>
+    );
+};
+
+const Tips = () => {
+    const { t } = useI18n();
+    const toast = useToast();
+
+    return (
+        <Card className="stack">
+            <h2>{t('auth.tipsTitle')}</h2>
+            <p className="small muted">{t('auth.tipsHint')}</p>
+            <Button
+                onClick={() => {
+                    resetTips();
+                    toast(t('auth.tipsResetDone'));
+                }}
+            >
+                <Icon name="sparkles" />
+                {t('auth.tipsReset')}
+            </Button>
         </Card>
     );
 };
@@ -297,6 +319,7 @@ export const Account = () => {
             {isLoggedIn && canEdit && <PasswordForm username={me.player?.username || ''} />}
 
             <Preferences />
+            <Tips />
         </div>
     );
 };

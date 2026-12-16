@@ -121,6 +121,17 @@ Config is stored in `ScoreboardTournaments.meta` (structure, scoring, rounds, cu
 - [x] Tournament page: "Pair round N", tap a table to report 2-0 / 2-1 / 1-1 or pod places,
       re-pair an untouched round, tiebreaker table; TV view shows "Round 2 of 3", seats, byes
 
+## Phase 1.9 — First-use tips ✅ (done)
+
+- [x] Pointer tour on the main tabs, by role: visitor (Club, Players, Account), member
+      (+ Record, Add, "you can edit what you created"), admin (Manage, New leaderboard).
+      Steps whose button isn't on screen are skipped; never shown on Account or over a sheet
+- [x] ✕ / Esc / Done marks a tour seen; "Skip all tips" turns off every tip, including future
+      ones; Account → "Show tips again" resets. Saved per device (`scoreboardTips` in
+      localStorage), no backend
+- [x] One-line tip strip at the top of the record sheet, gone after ✕ or the first saved game
+- [x] Tour code loads only when a tour is due (`src/tour/`)
+
 ## Phase 1.8 — Navigation and fewer taps ✅ (done)
 
 - [x] Desktop (≥1024px) sidebar: Record game, Club, Players, Head-to-head, Combined, live

@@ -8,6 +8,7 @@ import { useActions } from '../actions/ActionsContext';
 import { getPresentation } from '../games/presentation';
 import { Icon } from './Icon';
 import { OutboxBanner } from './OutboxBanner';
+import { TourLauncher } from '../tour/TourLauncher';
 
 export const Logo = ({ size = 32 }) => (
     <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true" className={styles.logo}>
@@ -66,18 +67,23 @@ const Sidebar = () => {
             </NavLink>
 
             {canRecord && (
-                <button type="button" className={styles.recordButton} onClick={() => openRecord()}>
+                <button
+                    type="button"
+                    className={styles.recordButton}
+                    onClick={() => openRecord()}
+                    data-tour="record"
+                >
                     <Icon name="plus" size={20} strokeWidth={2.5} />
                     {t('place.recordGame')}
                 </button>
             )}
 
             <nav className={styles.navGroup}>
-                <NavLink to="/" end className={link}>
+                <NavLink to="/" end className={link} data-tour="club">
                     <Icon name="trophy" />
                     {t('nav.club')}
                 </NavLink>
-                <NavLink to="/players" className={link}>
+                <NavLink to="/players" className={link} data-tour="players">
                     <Icon name="users" />
                     {t('nav.players')}
                 </NavLink>
@@ -142,7 +148,7 @@ const Sidebar = () => {
             )}
 
             {canEdit && (
-                <div className={styles.navGroup}>
+                <div className={styles.navGroup} data-tour="add">
                     <span className={styles.navHeading}>{t('nav.add')}</span>
                     <button
                         type="button"
@@ -165,6 +171,7 @@ const Sidebar = () => {
                             type="button"
                             className={styles.navItem}
                             onClick={() => openNew('leaderboard')}
+                            data-tour="newLeaderboard"
                         >
                             <Icon name="plus" />
                             {t('place.newLeaderboard')}
@@ -175,12 +182,12 @@ const Sidebar = () => {
 
             <div className={`${styles.navGroup} ${styles.navBottom}`}>
                 {isAdmin && (
-                    <NavLink to="/manage" className={link}>
+                    <NavLink to="/manage" className={link} data-tour="manage">
                         <Icon name="sliders" />
                         {t('nav.manage')}
                     </NavLink>
                 )}
-                <NavLink to="/account" className={link}>
+                <NavLink to="/account" className={link} data-tour="account">
                     <Icon name="user" />
                     {t('nav.account')}
                 </NavLink>
@@ -193,11 +200,12 @@ const TabBar = ({ inClub }) => {
     const { t } = useI18n();
     const { canEdit, isAdmin } = useAuth();
     const { canRecord, openRecord } = useActions();
-    const tab = (to, id, icon, end, label = t(`nav.${id}`)) => (
+    const tab = (to, id, icon, end, label = t(`nav.${id}`), marker = id) => (
         <NavLink
             key={id}
             to={to}
             end={end}
+            data-tour={marker}
             className={({ isActive }) =>
                 `${styles.tabItem} ${isActive || (id === 'club' && inClub) ? styles.tabActive : ''}`
             }
@@ -219,6 +227,7 @@ const TabBar = ({ inClub }) => {
                     className={styles.tabRecord}
                     onClick={() => openRecord()}
                     aria-label={t('place.recordGame')}
+                    data-tour="record"
                 >
                     <span className={styles.tabRecordIcon}>
                         <Icon name="plus" size={26} strokeWidth={2.6} />
@@ -229,7 +238,7 @@ const TabBar = ({ inClub }) => {
             {canEdit &&
                 (isAdmin
                     ? tab('/manage', 'manage', 'sliders')
-                    : tab('/manage', 'manage', 'userPlus', false, t('nav.add')))}
+                    : tab('/manage', 'manage', 'userPlus', false, t('nav.add'), 'add'))}
             {tab('/account', 'account', 'user')}
         </nav>
     );
@@ -281,6 +290,8 @@ export const Layout = () => {
                     </main>
                 </div>
                 <TabBar inClub={inClub} />
+                {/* Not on Account, where people come to log in. */}
+                <TourLauncher enabled={isRoot && location.pathname !== '/account'} />
             </div>
         </SlotContext.Provider>
     );

@@ -1,0 +1,121 @@
+.layer {
+    position: fixed;
+    inset: 0;
+    z-index: 95;
+}
+
+/* Taps on the dimmed area do nothing, so a stray tap can't dismiss the tour. */
+.dim {
+    position: absolute;
+    inset: 0;
+    background: var(--scrim);
+    animation: fadeIn 160ms ease-out;
+}
+
+.spotlight {
+    position: absolute;
+    border: 2px solid var(--accent);
+    border-radius: var(--radius-sm);
+    box-shadow: 0 0 0 9999px var(--scrim);
+    transition:
+        top 220ms var(--ease),
+        left 220ms var(--ease),
+        width 220ms var(--ease),
+        height 220ms var(--ease);
+    animation: fadeIn 160ms ease-out;
+}
+
+.bubble {
+    position: absolute;
+    display: grid;
+    gap: 6px;
+    padding: 14px 16px 16px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--surface-solid);
+    box-shadow: var(--shadow);
+    color: var(--text);
+    outline: none;
+    transition:
+        top 220ms var(--ease),
+        left 220ms var(--ease);
+    animation: popIn 200ms var(--ease);
+}
+
+.head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: -4px -8px 0 0;
+}
+
+.count {
+    color: var(--accent-text);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.close {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.close:hover {
+    color: var(--text);
+}
+
+.title {
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+}
+
+.body {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.95rem;
+    line-height: 1.45;
+}
+
+.actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.skip {
+    margin-right: auto;
+    padding: 8px 0;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.85rem;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.skip:hover {
+    color: var(--text);
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes popIn {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+}
