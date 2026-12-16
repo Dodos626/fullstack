@@ -230,7 +230,7 @@ export const Leaderboard = () => {
                         </header>
 
                         {filterField && filterValues.length > 1 && (
-                            <ChipRow>
+                            <ChipRow tour="filters">
                                 <Chip
                                     active={!filter.filterValue}
                                     aria-pressed={!filter.filterValue}
@@ -263,6 +263,7 @@ export const Leaderboard = () => {
                         )}
 
                         <Tabs
+                            tour="leaderboardTabs"
                             value={tab}
                             onChange={setTab}
                             tabs={[

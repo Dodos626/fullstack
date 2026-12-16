@@ -49,7 +49,7 @@ const RecordRows = ({ rows, a, b, field }) => (
 );
 
 const PickerCard = ({ fixed, onPick, label }) => (
-    <Card className="stack">
+    <Card className="stack" data-tour="rivalryPicker">
         <span className="small muted">{label}</span>
         {fixed && (
             <div className="row">
@@ -204,7 +204,7 @@ export const Rivalry = () => {
                                 )}
                         </p>
 
-                        <div className="stack" style={{ gap: 8 }}>
+                        <div className="stack" style={{ gap: 8 }} data-tour="rivalryScope">
                             <ChipRow>
                                 <Chip
                                     active={
@@ -274,6 +274,7 @@ export const Rivalry = () => {
                         </div>
 
                         <Tabs
+                            tour="rivalryTabs"
                             value={tab}
                             onChange={setTab}
                             tabs={[

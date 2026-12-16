@@ -21,6 +21,7 @@ import { useSubmit } from '../forms/useSubmit';
 import { BACKGROUNDS, THEMES, useTheme } from '../theme/ThemeContext';
 import { Icon } from '../components/Icon';
 import { replayTips, resetTips } from '../tour/storage';
+import { isPhone, isStandalone } from '../tour/install';
 import { useActions } from '../actions/ActionsContext';
 
 const ThemePicker = () => {
@@ -29,7 +30,12 @@ const ThemePicker = () => {
 
     return (
         <>
-            <div className={styles.fieldGroup} role="radiogroup" aria-label={t('auth.theme')}>
+            <div
+                className={styles.fieldGroup}
+                role="radiogroup"
+                aria-label={t('auth.theme')}
+                data-tour="theme"
+            >
                 <span className={styles.fieldLabel}>{t('auth.theme')}</span>
                 <div className={styles.optionGrid}>
                     {THEMES.map((entry) => (
@@ -51,7 +57,12 @@ const ThemePicker = () => {
                     ))}
                 </div>
             </div>
-            <div className={styles.fieldGroup} role="radiogroup" aria-label={t('auth.background')}>
+            <div
+                className={styles.fieldGroup}
+                role="radiogroup"
+                aria-label={t('auth.background')}
+                data-tour="background"
+            >
                 <span className={styles.fieldLabel}>{t('auth.background')}</span>
                 <div className={styles.optionGrid} data-columns="4">
                     {BACKGROUNDS.map((entry) => (
@@ -84,16 +95,18 @@ const Preferences = () => {
         <Card className="stack">
             <h2>{t('auth.appearance')}</h2>
             <ThemePicker />
-            <Field label={t('auth.language')}>
-                <Segmented
-                    value={language}
-                    onChange={setLanguage}
-                    options={[
-                        { value: 'el', label: 'Ελληνικά' },
-                        { value: 'en', label: 'English' },
-                    ]}
-                />
-            </Field>
+            <div data-tour="language">
+                <Field label={t('auth.language')}>
+                    <Segmented
+                        value={language}
+                        onChange={setLanguage}
+                        options={[
+                            { value: 'el', label: 'Ελληνικά' },
+                            { value: 'en', label: 'English' },
+                        ]}
+                    />
+                </Field>
+            </div>
         </Card>
     );
 };
@@ -143,17 +156,22 @@ const Guides = () => {
     const { t } = useI18n();
     const toast = useToast();
     const navigate = useNavigate();
-    const { canEdit, isAdmin } = useAuth();
+    const { me, canEdit, isAdmin } = useAuth();
     const { canRecord, openRecord } = useActions();
+    // Replays the guide and goes to where it shows; page guides start the next time the
+    // page is opened.
+    const go = (ids, to) => {
+        replayTips(...ids);
+        if (to) {
+            navigate(to);
+        }
+    };
+    const later = (ids, message) => {
+        replayTips(...ids);
+        toast(t(message));
+    };
     const guides = [
-        {
-            id: 'app',
-            icon: 'compass',
-            run: () => {
-                replayTips(canEdit ? 'member' : 'visitor');
-                navigate('/');
-            },
-        },
+        { id: 'app', icon: 'compass', run: () => go([canEdit ? 'member' : 'visitor'], '/') },
         canRecord && {
             id: 'record',
             icon: 'plus',
@@ -162,26 +180,42 @@ const Guides = () => {
                 openRecord();
             },
         },
+        { id: 'account', icon: 'palette', run: () => go(['account']) },
+        {
+            id: 'leaderboard',
+            icon: 'trophy',
+            run: () => later(['leaderboard'], 'auth.guides.leaderboardNext'),
+        },
+        {
+            id: 'profile',
+            icon: 'user',
+            run: () =>
+                me?.player
+                    ? go(['profile'], `/players/${me.player.username}`)
+                    : later(['profile'], 'auth.guides.profileNext'),
+        },
+        { id: 'rivalry', icon: 'swords', run: () => go(['rivalry', 'rivalryResult'], '/vs') },
         canEdit && {
             id: 'tournament',
-            icon: 'swords',
-            run: () => {
-                replayTips('tournament');
-                toast(t('auth.guides.tournamentNext'));
-            },
+            icon: 'flame',
+            run: () => later(['tournament'], 'auth.guides.tournamentNext'),
         },
+        isPhone() &&
+            !isStandalone() && {
+                id: 'install',
+                icon: 'upload',
+                run: () => go(['install'], '/'),
+            },
         isAdmin && {
             id: 'admin',
             icon: 'sliders',
-            run: () => {
-                replayTips('admin');
-                navigate('/');
-            },
+            run: () => go(['admin'], '/'),
         },
+        isAdmin && { id: 'manage', icon: 'lock', run: () => go(['manage'], '/manage') },
     ].filter(Boolean);
 
     return (
-        <Card className="stack">
+        <Card className="stack" data-tour="guides">
             <h2>{t('auth.tipsTitle')}</h2>
             <p className="small muted">{t('auth.tipsHint')}</p>
             <div className={styles.quickAdd}>
@@ -229,7 +263,7 @@ const PasswordForm = ({ username }) => {
     });
 
     return (
-        <Card>
+        <Card data-tour="password">
             <form
                 className="stack"
                 onSubmit={(event) => {

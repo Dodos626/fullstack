@@ -6,6 +6,7 @@ import { Button } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { TOURS } from './steps';
 import { findTarget } from './target';
+import { canPrompt, isIos } from './install';
 
 const GAP = 14;
 const PAD = 6;
@@ -85,7 +86,10 @@ export const Tour = ({ ids, onClose, onAction }) => {
     const touch = useRef(null);
     const step = steps[index];
     const last = index === steps.length - 1;
-    const finalAction = last && ids.map((id) => TOURS[id].finalAction).find(Boolean);
+    // The install step explains the iPhone way, or the browser menu, when the browser
+    // can't show its own install prompt.
+    const variant = step?.action === 'install' && !canPrompt() ? (isIos() ? 'Ios' : 'Menu') : '';
+    const action = !variant && step?.action;
     const closeRef = useRef(onClose);
     useEffect(() => {
         closeRef.current = onClose;
@@ -249,7 +253,7 @@ export const Tour = ({ ids, onClose, onAction }) => {
                     {t(`tour.${step.tour}.${step.id}.title`)}
                 </strong>
                 <p id="tour-body" className={styles.body}>
-                    {t(`tour.${step.tour}.${step.id}.body`)}
+                    {t(`tour.${step.tour}.${step.id}.body${variant}`)}
                 </p>
                 <div className={styles.actions}>
                     <button
@@ -264,18 +268,14 @@ export const Tour = ({ ids, onClose, onAction }) => {
                             {t('common.back')}
                         </Button>
                     )}
-                    {finalAction ? (
+                    {action ? (
                         <>
                             <Button size="small" onClick={next}>
                                 {t('tour.done')}
                             </Button>
-                            <Button
-                                size="small"
-                                variant="primary"
-                                onClick={() => onAction(finalAction)}
-                            >
-                                <Icon name="plus" size={16} />
-                                {t(`tour.action.${finalAction}`)}
+                            <Button size="small" variant="primary" onClick={() => onAction(action)}>
+                                <Icon name={action === 'install' ? 'upload' : 'plus'} size={16} />
+                                {t(`tour.action.${action}`)}
                             </Button>
                         </>
                     ) : (

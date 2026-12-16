@@ -81,7 +81,11 @@ export const Chip = ({ active, as: Component = 'button', className, ...props }) 
     />
 );
 
-export const ChipRow = ({ children }) => <div className={styles.chipRow}>{children}</div>;
+export const ChipRow = ({ children, tour }) => (
+    <div className={styles.chipRow} data-tour={tour}>
+        {children}
+    </div>
+);
 
 export const Badge = ({ live, children }) => (
     <span className={cx(styles.badge, live && styles.badgeLive)}>{children}</span>
@@ -241,8 +245,8 @@ export const Loadable = ({ state, children }) => {
     return state.data ? children(state.data) : null;
 };
 
-export const Tabs = ({ tabs, value, onChange }) => (
-    <div className={styles.tabs} role="tablist">
+export const Tabs = ({ tabs, value, onChange, tour }) => (
+    <div className={styles.tabs} role="tablist" data-tour={tour}>
         {tabs.map((tab) => (
             <button
                 key={tab.id}
@@ -430,6 +434,7 @@ export const Menu = ({ items, label }) => {
     return (
         <div className={styles.menu} ref={root}>
             <IconButton
+                data-tour="pageMenu"
                 label={label || t('nav.more')}
                 aria-haspopup="menu"
                 aria-expanded={open}

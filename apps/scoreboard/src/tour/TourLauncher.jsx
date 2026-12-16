@@ -1,68 +1,128 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { useActions } from '../actions/ActionsContext';
-import { isDue, markSeen, skipAllTips, useTips } from './storage';
-import { NEWS, START_TOURS, TOURS } from './steps';
+import { useToast } from '../components/ui';
+import { useI18n } from '../i18n/I18nContext';
+import { isDue, markRelease, markSeen, replayTips, skipAllTips, useTips } from './storage';
+import { START_TOURS, TOURS } from './steps';
+import { LATEST_RELEASE, RELEASES } from './releases';
 import { findTarget } from './target';
+import { isPhone, isStandalone, promptInstall } from './install';
 
-// The tour itself only downloads when one is due.
+// Tips and What's new only download when one is due.
 const Tour = lazy(() => import('./Tour').then((module) => ({ default: module.Tour })));
+const WhatsNew = lazy(() => import('./WhatsNew').then((module) => ({ default: module.WhatsNew })));
 
 const TICK = 700;
 
-// Starts whichever tips are due: the first-run tour on the main tabs, otherwise a hint
-// whose element just appeared, otherwise news. Waits while a sheet or dialog is open.
+const conditions = {
+    phoneBrowser: () => isPhone() && !isStandalone(),
+};
+
+// What's new since the user's last visit, without what they can't use.
+export const releaseItems = (since, { canEdit, isAdmin }) =>
+    RELEASES.filter((release) => release.version > since)
+        .flatMap((release) => release.items)
+        .filter(
+            (item) =>
+                (!item.audience ||
+                    item.audience === 'all' ||
+                    (item.audience === 'member' && canEdit) ||
+                    (item.audience === 'admin' && isAdmin)) &&
+                (!item.phone || isPhone())
+        );
+
+// Decides what shows, in this order: a guide the user asked to replay, the first-run tour
+// (main tabs), What's new (main tabs), a hint whose element just appeared, then hints
+// without an element (main tabs). Waits while a sheet or dialog is open, and shows at
+// most one tip per page visit unless it follows from what the user just did.
 export const TourLauncher = ({ startPage, hintsOnly }) => {
-    const { loading, canEdit, isAdmin } = useAuth();
+    const { t } = useI18n();
+    const { loading, isLoggedIn, canEdit, isAdmin } = useAuth();
     const { club, canRecord, openRecord } = useActions();
+    const navigate = useNavigate();
+    const toast = useToast();
     const tips = useTips();
     const [running, setRunning] = useState(null);
-    // At most one tip per page visit, so tips never chain one after another.
     const { key: visit } = useLocation();
     const [closedOn, setClosedOn] = useState(null);
+    // Whether the user was logged in when this page opened: no Account guide right after
+    // logging in on the Account page.
+    const arrival = useRef({ visit: null, isLoggedIn: false });
+    useEffect(() => {
+        if (!loading && arrival.current.visit !== visit) {
+            arrival.current = { visit, isLoggedIn };
+        }
+    }, [visit, isLoggedIn, loading]);
+
+    // First visit with What's new: brand-new users start at the latest release; people who
+    // already had tips before releases existed start at 1 and see everything after it.
+    useEffect(() => {
+        if (tips.release === undefined) {
+            markRelease(Object.keys(tips.seen || {}).length ? 1 : LATEST_RELEASE);
+        }
+    }, [tips]);
+    const since = tips.release ?? LATEST_RELEASE;
 
     const forAudience = (id) => {
         const { audience } = TOURS[id];
         return (
             audience === 'all' ||
             (audience === 'visitor' && !canEdit) ||
+            (audience === 'loggedIn' && isLoggedIn) ||
             (audience === 'member' && canEdit) ||
             (audience === 'admin' && isAdmin)
         );
     };
-    const due = Object.keys(TOURS).filter((id) => forAudience(id) && isDue(tips, id));
+    const allowed = (id) => !TOURS[id].when || conditions[TOURS[id].when]?.();
+    const replays = Object.keys(tips.replay || {}).filter((id) => TOURS[id]);
+    const due = Object.keys(TOURS).filter(
+        (id) => !replays.includes(id) && forAudience(id) && allowed(id) && isDue(tips, id)
+    );
     // The member tour points at the record button, so it waits for a leaderboard.
     const start = due.filter((id) => START_TOURS.includes(id) && (id !== 'member' || canRecord));
-    const others = due.filter(
+    const news = tips.skipped ? [] : releaseItems(since, { canEdit, isAdmin });
+    const hints = due.filter(
         (id) => !START_TOURS.includes(id) && (!hintsOnly || TOURS[id].kind === 'hint')
     );
+
     const candidates = [
-        ...(startPage && start.length ? [start] : []),
-        ...others
-            .filter((id) => !NEWS.includes(id) || !start.length)
-            .sort((a, b) => NEWS.includes(a) - NEWS.includes(b))
-            .map((id) => [id]),
+        ...replays.map((id) => ({ ids: [id], replay: true })),
+        ...(startPage && start.length ? [{ ids: start }] : []),
+        ...(startPage && !start.length && news.length ? [{ news: true }] : []),
+        ...(start.length
+            ? []
+            : hints.filter((id) => TOURS[id].requires || startPage).map((id) => ({ ids: [id] }))),
     ];
-    const key = candidates.map((ids) => ids.join('+')).join(',');
-    const ready = !loading && Boolean(club.data) && Boolean(key) && !running;
+    const key = JSON.stringify(candidates);
+    const ready = !loading && Boolean(club.data) && candidates.length > 0 && !running;
 
     useEffect(() => {
         if (!ready) {
             return undefined;
         }
-        // After a tip on this page, only a follow-up (e.g. the first saved game) may show.
-        const groups = key
-            .split(',')
-            .map((group) => group.split('+'))
-            .filter((ids) => closedOn !== visit || TOURS[ids[0]].followUp);
+        const groups = JSON.parse(key);
         const timer = setInterval(() => {
             if (document.querySelector('[role="dialog"], [role="alertdialog"]')) {
                 return;
             }
-            const next = groups.find((ids) => {
-                const { requires } = TOURS[ids[0]];
-                return ids.length > 1 || !requires || findTarget([requires]);
+            const next = groups.find((group) => {
+                if (group.news) {
+                    return closedOn !== visit;
+                }
+                const tour = TOURS[group.ids[0]];
+                if (!group.replay && closedOn === visit && !tour.followUp) {
+                    return false;
+                }
+                if (
+                    !group.replay &&
+                    tour.audience === 'loggedIn' &&
+                    !(arrival.current.visit === visit && arrival.current.isLoggedIn)
+                ) {
+                    return false;
+                }
+                return group.ids.length > 1 || !tour.requires || findTarget([tour.requires]);
             });
             if (next) {
                 clearInterval(timer);
@@ -76,26 +136,59 @@ export const TourLauncher = ({ startPage, hintsOnly }) => {
         return null;
     }
 
+    const finish = () => {
+        setRunning(null);
+        setClosedOn(visit);
+    };
+
+    if (running.news) {
+        const items = news;
+        const close = () => {
+            markRelease(LATEST_RELEASE);
+            // Tips that aren't tied to a page were just announced; don't show them again.
+            markSeen(
+                ...items
+                    .map((item) => item.guide)
+                    .filter((guide) => guide && !TOURS[guide]?.requires)
+            );
+            finish();
+        };
+        return (
+            <Suspense fallback={null}>
+                <WhatsNew
+                    items={items}
+                    onClose={close}
+                    onShow={(item) => {
+                        close();
+                        replayTips(item.guide);
+                        if (item.to) {
+                            navigate(item.to);
+                        }
+                    }}
+                />
+            </Suspense>
+        );
+    }
+
     const close = ({ skipAll } = {}) => {
         if (skipAll) {
             skipAllTips();
         }
-        // Someone taking the first-run tour doesn't need the news from before it.
-        const tookStart = running.some((id) => START_TOURS.includes(id));
-        markSeen(...running, ...(tookStart ? NEWS : []));
-        setRunning(null);
-        setClosedOn(visit);
+        markSeen(...running.ids);
+        finish();
     };
 
     return (
         <Suspense fallback={null}>
             <Tour
-                ids={running}
+                ids={running.ids}
                 onClose={close}
-                onAction={(action) => {
+                onAction={async (action) => {
                     close();
                     if (action === 'record' && canRecord) {
                         openRecord();
+                    } else if (action === 'install' && !(await promptInstall())) {
+                        toast(t('tour.install.later'));
                     }
                 }}
             />

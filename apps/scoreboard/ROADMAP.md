@@ -140,6 +140,22 @@ Config is stored in `ScoreboardTournaments.meta` (structure, scoring, rounds, cu
 - [x] "What's new" bubbles: add a `kind: 'news'` entry in `tour/steps.js`; tips are versioned,
       so bumping `version` shows a changed tip again. New users skip older news
 - [x] Bubble arrow pointing at the target, step dots, swipe left/right on phones
+- [x] Page guides the first time a page is opened: Account (theme, background, language,
+      password, guides; not right after logging in there), leaderboard, player profile,
+      head-to-head (picker and result), Manage for admins; "Install as an app" tip on phones
+      outside the installed app (Android prompt, iPhone/menu instructions otherwise)
+- [x] "What's new" pop-up once per release for returning users, listing every change since
+      their last visit, filtered by role and device, with "Show me" starting the guide
+
+### Announcing a release (how to)
+
+1. Add a guide for the feature in `src/tour/steps.js` if it needs one (mark the elements
+   with `data-tour="…"`), with texts under `tour.<id>` in `src/i18n/messages.js` (en + el).
+2. Add `{ version: <next>, items: [...] }` at the end of `src/tour/releases.js`. Each item:
+   `{ id, icon, audience?, guide?, to?, phone? }`, texts under `whatsNew.items.<id>`.
+3. Returning users see one "What's new" pop-up on their next visit to a main tab; new
+   users don't. "Skip all tips" also hides What's new.
+4. To show a changed guide again, bump its `version` in `steps.js`.
 
 ## Phase 1.8 — Navigation and fewer taps ✅ (done)
 

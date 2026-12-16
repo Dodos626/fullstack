@@ -4,10 +4,13 @@
 //
 // kind:
 // - start: the first-run tour, shown on the main tabs.
-// - hint: shown anywhere, the first time its `requires` element is on screen.
-// - news: "what's new" for returning users; someone taking the start tour never sees the
-//   news that existed before it. Add one per feature with a new id.
-// audience: visitor (can't edit), member (can edit; admins too), admin, all.
+// - hint: shown anywhere, the first time its `requires` element is on screen (or, without
+//   `requires`, on the main tabs once the first-run tour is done).
+// Any tip can be replayed from Account → Guides or "Show me" in What's new.
+// Announcing a release (one "What's new" pop-up for returning users) is in releases.js.
+// audience: visitor (can't edit), loggedIn, member (can edit; admins too), admin, all.
+// when: extra condition from the launcher ('phoneBrowser': a phone not running the installed app).
+// steps[].action: a button on the step ('record', 'install').
 // version: bump it to show a changed tip again to everyone who has seen it.
 export const TOURS = {
     visitor: {
@@ -22,11 +25,10 @@ export const TOURS = {
     member: {
         kind: 'start',
         audience: 'member',
-        finalAction: 'record',
         steps: [
             { id: 'record', target: ['record'] },
             { id: 'add', target: ['add', 'manage'] },
-            { id: 'own' },
+            { id: 'own', action: 'record' },
         ],
     },
     admin: {
@@ -66,15 +68,67 @@ export const TOURS = {
             { id: 'menu', target: ['pageMenu'] },
         ],
     },
-    guides: {
-        kind: 'news',
+    account: {
+        kind: 'hint',
+        // Visitors come to Account to log in; they can still open it from Guides.
+        audience: 'loggedIn',
+        requires: 'theme',
+        steps: [
+            { id: 'theme', target: ['theme'] },
+            { id: 'background', target: ['background'] },
+            { id: 'language', target: ['language'] },
+            { id: 'password', target: ['password'] },
+            { id: 'guides', target: ['guides'] },
+        ],
+    },
+    leaderboard: {
+        kind: 'hint',
         audience: 'all',
-        requires: 'account',
-        steps: [{ id: 'guides', target: ['account'] }],
+        requires: 'leaderboardTabs',
+        steps: [
+            { id: 'tabs', target: ['leaderboardTabs'] },
+            { id: 'filters', target: ['filters'] },
+            { id: 'menu', target: ['pageMenu'] },
+        ],
+    },
+    profile: {
+        kind: 'hint',
+        audience: 'all',
+        requires: 'profileTabs',
+        steps: [
+            { id: 'tabs', target: ['profileTabs'] },
+            { id: 'actions', target: ['profileActions'] },
+        ],
+    },
+    rivalry: {
+        kind: 'hint',
+        audience: 'all',
+        requires: 'rivalryPicker',
+        steps: [{ id: 'picker', target: ['rivalryPicker'] }],
+    },
+    rivalryResult: {
+        kind: 'hint',
+        audience: 'all',
+        requires: 'rivalryTabs',
+        steps: [
+            { id: 'scope', target: ['rivalryScope'] },
+            { id: 'tabs', target: ['rivalryTabs'] },
+        ],
+    },
+    manage: {
+        kind: 'hint',
+        audience: 'admin',
+        requires: 'manageTabs',
+        steps: [{ id: 'tabs', target: ['manageTabs'] }, { id: 'logins' }, { id: 'audit' }],
+    },
+    install: {
+        kind: 'hint',
+        audience: 'all',
+        when: 'phoneBrowser',
+        steps: [{ id: 'install', action: 'install' }],
     },
 };
 
 export const START_TOURS = Object.keys(TOURS).filter((id) => TOURS[id].kind === 'start');
-export const NEWS = Object.keys(TOURS).filter((id) => TOURS[id].kind === 'news');
 
 export const versionOf = (id) => TOURS[id]?.version ?? 1;

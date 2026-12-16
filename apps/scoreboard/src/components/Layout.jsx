@@ -280,7 +280,7 @@ export const Layout = () => {
                                 <Logo size={30} />
                                 <span>{t('appName')}</span>
                             </NavLink>
-                            <div className={styles.slot} ref={setSlot} data-tour="pageMenu" />
+                            <div className={styles.slot} ref={setSlot} />
                         </div>
                     </header>
                     <OutboxBanner />

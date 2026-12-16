@@ -224,6 +224,7 @@ export const Manage = () => {
             {isAdmin && (
                 <>
                     <Tabs
+                        tour="manageTabs"
                         value={tab}
                         onChange={setTab}
                         tabs={[

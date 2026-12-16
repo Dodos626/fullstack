@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import { versionOf } from './steps';
 
-// Which tips this device has seen: { seen: { visitor: 1, ... }, skipped: true, replay: { member: true } }.
+// Which tips this device has seen:
+// { seen: { visitor: 1, ... }, skipped: true, replay: { member: true }, release: 2 }.
+// `release` is the last "What's new" the user saw (see releases.js).
 // Closing a tip stores the version seen; "Skip all tips" turns every tip off, including
 // future ones; a replay (from Account → Guides) shows one guide again even after skipping.
 const KEY = 'scoreboardTips';
@@ -53,6 +55,8 @@ export const replayTips = (...ids) => {
         replay: { ...current.replay, ...Object.fromEntries(ids.map((id) => [id, true])) },
     });
 };
+
+export const markRelease = (release) => write({ ...readTips(), release });
 
 export const skipAllTips = () => write({ ...readTips(), skipped: true, replay: {} });
 

@@ -510,7 +510,7 @@ export const messages = {
             done: 'Got it',
             skipAll: 'Skip all tips',
             tip: 'Tip',
-            action: { record: 'Record a game' },
+            action: { record: 'Record a game', install: 'Install' },
             recordTip:
                 'Tap the players, tap the winner, then Save. Decks, scores and notes are optional.',
             visitor: {
@@ -575,11 +575,92 @@ export const messages = {
                     body: 'Players, the TV view, sharing the results and editing are in the ⋯ menu.',
                 },
             },
-            guides: {
-                guides: {
-                    title: 'New: guides',
-                    body: 'Short guides to recording games and running tournaments are now in Account.',
+            account: {
+                theme: {
+                    title: 'Colour theme',
+                    body: 'Pick the colours you like. It only changes this device.',
                 },
+                background: {
+                    title: 'Background',
+                    body: 'Choose the picture behind the pages, or none for a calmer look.',
+                },
+                language: {
+                    title: 'Language',
+                    body: 'Switch between Greek and English at any time.',
+                },
+                password: {
+                    title: 'Your password',
+                    body: 'Change your password here. You need the current one.',
+                },
+                guides: {
+                    title: 'Guides',
+                    body: 'Replay any guide from here, or bring back every tip.',
+                },
+            },
+            leaderboard: {
+                tabs: {
+                    title: 'Standings and more',
+                    body: 'Standings, every game played, tournaments and stats for this leaderboard.',
+                },
+                filters: {
+                    title: 'Filter',
+                    body: 'Show only one game or format. Tap All to see everything again.',
+                },
+                menu: {
+                    title: 'More actions',
+                    body: 'Start a tournament and other actions for this leaderboard are in the ⋯ menu.',
+                },
+            },
+            profile: {
+                tabs: {
+                    title: 'A player at a glance',
+                    body: 'Overall record, each leaderboard, rivals, badges, stats and recent games.',
+                },
+                actions: {
+                    title: 'Compare and look back',
+                    body: 'See the head-to-head against anyone, or a year in review of their games.',
+                },
+            },
+            rivalry: {
+                picker: {
+                    title: 'Head-to-head',
+                    body: 'Pick two players to see who wins more often when they play each other.',
+                },
+            },
+            rivalryResult: {
+                scope: {
+                    title: 'Which games count',
+                    body: 'All games, one game type or one leaderboard.',
+                },
+                tabs: {
+                    title: 'The details',
+                    body: 'Overview, a breakdown by game, and every game they played together.',
+                },
+            },
+            manage: {
+                tabs: {
+                    title: 'Admin tools',
+                    body: 'Club details, logins and the activity log are on these tabs.',
+                },
+                logins: {
+                    title: 'Give someone a login',
+                    body: 'Open a player and use “Login” in the ⋯ menu to add a login or make them an admin.',
+                },
+                audit: {
+                    title: 'Activity log',
+                    body: 'Every change is logged: who did it and when. Useful if something goes missing.',
+                },
+            },
+            install: {
+                install: {
+                    title: 'Put it on your home screen',
+                    body: 'Install the scoreboard to open it like an app. It also works without internet and syncs later.',
+                    bodyIos:
+                        'Open it like an app: tap Share in Safari, then “Add to Home Screen”. It also works without internet.',
+                    bodyMenu:
+                        'Open it like an app: in your browser menu choose “Install app” or “Add to Home screen”.',
+                },
+                later: 'Use your browser menu to install it any time',
             },
             admin: {
                 manage: {
@@ -592,6 +673,33 @@ export const messages = {
                 },
             },
         },
+        whatsNew: {
+            title: 'What’s new',
+            intro: 'Since your last visit:',
+            show: 'Show me',
+            items: {
+                whatsNew: {
+                    title: 'Updates at a glance',
+                    body: 'After each update, this list shows what changed.',
+                },
+                accountGuide: {
+                    title: 'Settings guide',
+                    body: 'A quick look at colour themes, backgrounds and language.',
+                },
+                pageGuides: {
+                    title: 'Guides on every page',
+                    body: 'Leaderboards, player profiles and head-to-head explain themselves the first time. Replay any guide from Account.',
+                },
+                install: {
+                    title: 'Install as an app',
+                    body: 'Put the scoreboard on your home screen.',
+                },
+                manageGuide: {
+                    title: 'Admin guide',
+                    body: 'Logins, roles and the activity log explained.',
+                },
+            },
+        },
         auth: {
             tipsTitle: 'Guides',
             tipsHint: 'Replay a short guide, or bring back every tip.',
@@ -601,7 +709,15 @@ export const messages = {
                 record: 'Recording a game',
                 tournament: 'Running a tournament',
                 tournamentNext: 'Open one of your tournaments to start the guide',
-                admin: 'Admin tools',
+                account: 'Settings',
+                leaderboard: 'Leaderboards',
+                leaderboardNext: 'Open a leaderboard to start the guide',
+                profile: 'Player profiles',
+                profileNext: 'Open a player to start the guide',
+                rivalry: 'Head-to-head',
+                install: 'Install as an app',
+                admin: 'Admin tour',
+                manage: 'Logins and activity',
             },
             tipsResetDone: 'Tips will show again',
             login: 'Log in',
@@ -1209,7 +1325,7 @@ export const messages = {
             done: 'Εντάξει',
             skipAll: 'Παράλειψη όλων',
             tip: 'Συμβουλή',
-            action: { record: 'Κατέγραψε παιχνίδι' },
+            action: { record: 'Κατέγραψε παιχνίδι', install: 'Εγκατάσταση' },
             recordTip:
                 'Διάλεξε τους παίκτες, πάτησε τον νικητή και μετά Αποθήκευση. Τράπουλες, σκορ και σημειώσεις είναι προαιρετικά.',
             visitor: {
@@ -1274,11 +1390,92 @@ export const messages = {
                     body: 'Παίκτες, προβολή TV, κοινοποίηση αποτελεσμάτων και επεξεργασία βρίσκονται στο μενού ⋯.',
                 },
             },
-            guides: {
-                guides: {
-                    title: 'Νέο: οδηγοί',
-                    body: 'Σύντομοι οδηγοί για την καταγραφή παιχνιδιών και τα τουρνουά υπάρχουν πλέον στον Λογαριασμό.',
+            account: {
+                theme: {
+                    title: 'Χρώματα',
+                    body: 'Διάλεξε τα χρώματα που σου αρέσουν. Αλλάζουν μόνο σε αυτή τη συσκευή.',
                 },
+                background: {
+                    title: 'Φόντο',
+                    body: 'Διάλεξε την εικόνα πίσω από τις σελίδες ή καμία για πιο ήρεμη εμφάνιση.',
+                },
+                language: {
+                    title: 'Γλώσσα',
+                    body: 'Άλλαξε ανάμεσα σε Ελληνικά και Αγγλικά όποτε θέλεις.',
+                },
+                password: {
+                    title: 'Ο κωδικός σου',
+                    body: 'Άλλαξε τον κωδικό σου εδώ. Χρειάζεσαι τον τωρινό.',
+                },
+                guides: {
+                    title: 'Οδηγοί',
+                    body: 'Δες ξανά όποιον οδηγό θέλεις από εδώ ή επανάφερε όλες τις συμβουλές.',
+                },
+            },
+            leaderboard: {
+                tabs: {
+                    title: 'Κατάταξη και άλλα',
+                    body: 'Κατάταξη, όλα τα παιχνίδια, τουρνουά και στατιστικά αυτής της βαθμολογίας.',
+                },
+                filters: {
+                    title: 'Φίλτρο',
+                    body: 'Δείξε μόνο ένα παιχνίδι ή format. Πάτα Όλα για να τα δεις ξανά όλα.',
+                },
+                menu: {
+                    title: 'Περισσότερα',
+                    body: 'Νέο τουρνουά και άλλες ενέργειες για αυτή τη βαθμολογία βρίσκονται στο μενού ⋯.',
+                },
+            },
+            profile: {
+                tabs: {
+                    title: 'Ο παίκτης με μια ματιά',
+                    body: 'Συνολικό ρεκόρ, κάθε βαθμολογία, αντίπαλοι, διακρίσεις, στατιστικά και πρόσφατα παιχνίδια.',
+                },
+                actions: {
+                    title: 'Σύγκρινε και θυμήσου',
+                    body: 'Δες τις αναμετρήσεις με οποιονδήποτε ή μια ανασκόπηση της χρονιάς.',
+                },
+            },
+            rivalry: {
+                picker: {
+                    title: 'Μεταξύ τους',
+                    body: 'Διάλεξε δύο παίκτες για να δεις ποιος κερδίζει συχνότερα όταν παίζουν μαζί.',
+                },
+            },
+            rivalryResult: {
+                scope: {
+                    title: 'Ποια παιχνίδια μετράνε',
+                    body: 'Όλα τα παιχνίδια, ένας τύπος παιχνιδιού ή μία βαθμολογία.',
+                },
+                tabs: {
+                    title: 'Οι λεπτομέρειες',
+                    body: 'Σύνοψη, ανάλυση ανά παιχνίδι και όλα τα παιχνίδια που έπαιξαν μαζί.',
+                },
+            },
+            manage: {
+                tabs: {
+                    title: 'Εργαλεία διαχειριστή',
+                    body: 'Στοιχεία λέσχης, λογαριασμοί και ιστορικό αλλαγών βρίσκονται σε αυτές τις καρτέλες.',
+                },
+                logins: {
+                    title: 'Δώσε λογαριασμό σε κάποιον',
+                    body: 'Άνοιξε έναν παίκτη και χρησιμοποίησε το «Λογαριασμός» στο μενού ⋯ για να του δώσεις πρόσβαση ή να τον κάνεις διαχειριστή.',
+                },
+                audit: {
+                    title: 'Ιστορικό αλλαγών',
+                    body: 'Κάθε αλλαγή καταγράφεται: ποιος την έκανε και πότε. Χρήσιμο αν κάτι χαθεί.',
+                },
+            },
+            install: {
+                install: {
+                    title: 'Βάλ’ το στην αρχική οθόνη',
+                    body: 'Εγκατέστησε το scoreboard για να ανοίγει σαν εφαρμογή. Δουλεύει και χωρίς ίντερνετ και συγχρονίζει αργότερα.',
+                    bodyIos:
+                        'Άνοιξέ το σαν εφαρμογή: πάτα Κοινοποίηση στο Safari και μετά «Προσθήκη στην οθόνη Αφετηρίας». Δουλεύει και χωρίς ίντερνετ.',
+                    bodyMenu:
+                        'Άνοιξέ το σαν εφαρμογή: στο μενού του browser διάλεξε «Εγκατάσταση εφαρμογής» ή «Προσθήκη στην αρχική οθόνη».',
+                },
+                later: 'Μπορείς να το εγκαταστήσεις όποτε θέλεις από το μενού του browser',
             },
             admin: {
                 manage: {
@@ -1291,6 +1488,33 @@ export const messages = {
                 },
             },
         },
+        whatsNew: {
+            title: 'Τι νέο υπάρχει',
+            intro: 'Από την τελευταία σου επίσκεψη:',
+            show: 'Δείξε μου',
+            items: {
+                whatsNew: {
+                    title: 'Οι αλλαγές με μια ματιά',
+                    body: 'Μετά από κάθε ενημέρωση, αυτή η λίστα δείχνει τι άλλαξε.',
+                },
+                accountGuide: {
+                    title: 'Οδηγός ρυθμίσεων',
+                    body: 'Μια γρήγορη ματιά σε χρώματα, φόντο και γλώσσα.',
+                },
+                pageGuides: {
+                    title: 'Οδηγοί σε κάθε σελίδα',
+                    body: 'Οι βαθμολογίες, τα προφίλ και οι αναμετρήσεις εξηγούνται την πρώτη φορά. Δες ξανά όποιον οδηγό θέλεις από τον Λογαριασμό.',
+                },
+                install: {
+                    title: 'Εγκατάσταση ως εφαρμογή',
+                    body: 'Βάλε το scoreboard στην αρχική σου οθόνη.',
+                },
+                manageGuide: {
+                    title: 'Οδηγός διαχειριστή',
+                    body: 'Λογαριασμοί, ρόλοι και ιστορικό αλλαγών.',
+                },
+            },
+        },
         auth: {
             tipsTitle: 'Οδηγοί',
             tipsHint: 'Δες ξανά έναν σύντομο οδηγό ή επανάφερε όλες τις συμβουλές.',
@@ -1300,7 +1524,15 @@ export const messages = {
                 record: 'Καταγραφή παιχνιδιού',
                 tournament: 'Διεξαγωγή τουρνουά',
                 tournamentNext: 'Άνοιξε ένα από τα τουρνουά σου για να ξεκινήσει ο οδηγός',
-                admin: 'Εργαλεία διαχειριστή',
+                account: 'Ρυθμίσεις',
+                leaderboard: 'Βαθμολογίες',
+                leaderboardNext: 'Άνοιξε μια βαθμολογία για να ξεκινήσει ο οδηγός',
+                profile: 'Προφίλ παικτών',
+                profileNext: 'Άνοιξε έναν παίκτη για να ξεκινήσει ο οδηγός',
+                rivalry: 'Μεταξύ τους',
+                install: 'Εγκατάσταση ως εφαρμογή',
+                admin: 'Περιήγηση διαχειριστή',
+                manage: 'Λογαριασμοί και ιστορικό',
             },
             tipsResetDone: 'Οι οδηγίες θα εμφανιστούν ξανά',
             login: 'Σύνδεση',

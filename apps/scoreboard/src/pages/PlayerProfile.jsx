@@ -307,7 +307,7 @@ export const PlayerProfile = () => {
                             </div>
                         </header>
 
-                        <div className={styles.controls}>
+                        <div className={styles.controls} data-tour="profileActions">
                             <ButtonLink to={`/vs/${player.username}`} variant="primary">
                                 <Icon name="swords" size={20} />
                                 {t('rivalry.compare')}
@@ -325,6 +325,7 @@ export const PlayerProfile = () => {
                         ) : (
                             <>
                                 <Tabs
+                                    tour="profileTabs"
                                     value={tab}
                                     onChange={setTab}
                                     tabs={[
