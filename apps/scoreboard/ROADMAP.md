@@ -131,6 +131,15 @@ Config is stored in `ScoreboardTournaments.meta` (structure, scoring, rounds, cu
       localStorage), no backend
 - [x] One-line tip strip at the top of the record sheet, gone after ✕ or the first saved game
 - [x] Tour code loads only when a tour is due (`src/tour/`)
+- [x] Hints the first time something appears: Undo / Rematch on the first "Game saved" toast,
+      the Tonight cards, and a 4-step guide on the organiser's first running tournament.
+      At most one tip per page visit (a hint for what you just did may follow)
+- [x] Member tour ends with "Record a game"; visitor tour points at a real leaderboard card
+- [x] Account → Guides replays one guide (app, recording, tournament, admin), even after
+      "Skip all tips"; "Show all tips again" resets everything
+- [x] "What's new" bubbles: add a `kind: 'news'` entry in `tour/steps.js`; tips are versioned,
+      so bumping `version` shows a changed tip again. New users skip older news
+- [x] Bubble arrow pointing at the target, step dots, swipe left/right on phones
 
 ## Phase 1.8 — Navigation and fewer taps ✅ (done)
 

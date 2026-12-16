@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import styles from './pages.module.css';
 import {
     Avatar,
@@ -20,7 +20,8 @@ import { api } from '../api/client';
 import { useSubmit } from '../forms/useSubmit';
 import { BACKGROUNDS, THEMES, useTheme } from '../theme/ThemeContext';
 import { Icon } from '../components/Icon';
-import { resetTips } from '../tour/storage';
+import { replayTips, resetTips } from '../tour/storage';
+import { useActions } from '../actions/ActionsContext';
 
 const ThemePicker = () => {
     const { t } = useI18n();
@@ -137,14 +138,65 @@ export const Welcome = ({ compact }) => {
     );
 };
 
-const Tips = () => {
+// Replays one guide even after "Skip all tips".
+const Guides = () => {
     const { t } = useI18n();
     const toast = useToast();
+    const navigate = useNavigate();
+    const { canEdit, isAdmin } = useAuth();
+    const { canRecord, openRecord } = useActions();
+    const guides = [
+        {
+            id: 'app',
+            icon: 'compass',
+            run: () => {
+                replayTips(canEdit ? 'member' : 'visitor');
+                navigate('/');
+            },
+        },
+        canRecord && {
+            id: 'record',
+            icon: 'plus',
+            run: () => {
+                replayTips('record', 'afterSave');
+                openRecord();
+            },
+        },
+        canEdit && {
+            id: 'tournament',
+            icon: 'swords',
+            run: () => {
+                replayTips('tournament');
+                toast(t('auth.guides.tournamentNext'));
+            },
+        },
+        isAdmin && {
+            id: 'admin',
+            icon: 'sliders',
+            run: () => {
+                replayTips('admin');
+                navigate('/');
+            },
+        },
+    ].filter(Boolean);
 
     return (
         <Card className="stack">
             <h2>{t('auth.tipsTitle')}</h2>
             <p className="small muted">{t('auth.tipsHint')}</p>
+            <div className={styles.quickAdd}>
+                {guides.map((guide) => (
+                    <button
+                        key={guide.id}
+                        type="button"
+                        className={styles.quickAddItem}
+                        onClick={guide.run}
+                    >
+                        <Icon name={guide.icon} />
+                        {t(`auth.guides.${guide.id}`)}
+                    </button>
+                ))}
+            </div>
             <Button
                 onClick={() => {
                     resetTips();
@@ -319,7 +371,7 @@ export const Account = () => {
             {isLoggedIn && canEdit && <PasswordForm username={me.player?.username || ''} />}
 
             <Preferences />
-            <Tips />
+            <Guides />
         </div>
     );
 };

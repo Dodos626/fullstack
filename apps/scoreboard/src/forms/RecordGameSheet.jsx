@@ -25,7 +25,7 @@ import {
 import { ResultPicker } from './record/ResultPicker';
 import { PlayerPicker } from './record/PlayerPicker';
 import { Details, MoreFields } from './record/Details';
-import { isDue, markSeen, useTips } from '../tour/storage';
+import { isDue, markSeen, readTips, useTips } from '../tour/storage';
 
 // One-time hint for a first game; closes for good on ✕ or after the first save.
 const RecordTip = () => {
@@ -220,8 +220,15 @@ const RecordGameSheetBody = ({
             toast(t('game.recorded'));
         } else {
             toast(t('game.recorded'), {
+                // Longer while the Undo / Rematch hint points at it.
+                duration: isDue(readTips(), 'afterSave') ? 20000 : undefined,
                 actions: [
-                    { label: t('quick.undo'), icon: 'undo', onClick: () => undo(saved) },
+                    {
+                        label: t('quick.undo'),
+                        icon: 'undo',
+                        tour: 'undo',
+                        onClick: () => undo(saved),
+                    },
                     ...(onRematch && !tournament
                         ? [
                               {

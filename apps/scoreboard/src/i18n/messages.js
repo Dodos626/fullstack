@@ -509,12 +509,14 @@ export const messages = {
             next: 'Next',
             done: 'Got it',
             skipAll: 'Skip all tips',
+            tip: 'Tip',
+            action: { record: 'Record a game' },
             recordTip:
                 'Tap the players, tap the winner, then Save. Decks, scores and notes are optional.',
             visitor: {
                 club: {
-                    title: 'The club',
-                    body: 'Every leaderboard and live tournament is here. Open one to see the standings and past games.',
+                    title: 'Leaderboards',
+                    body: 'Each game the club plays has its own leaderboard. Open one to see the standings and past games.',
                 },
                 players: {
                     title: 'Players',
@@ -539,6 +541,46 @@ export const messages = {
                     body: 'You can edit or delete any game, tournament or player you created. Open it and use the ⋯ menu.',
                 },
             },
+            afterSave: {
+                undo: {
+                    title: 'Saved. Mistake?',
+                    body: 'Undo removes the game you just saved. Rematch opens a new game with the same players and decks.',
+                },
+            },
+            tonight: {
+                tonight: {
+                    title: 'Play again',
+                    body: 'Tables played tonight show here. Tap one to record the next game with the same players.',
+                },
+            },
+            tournament: {
+                action: {
+                    title: 'Your tournament',
+                    body: 'This button always shows the next step: start, pair the round, add a table or finish.',
+                },
+                tables: {
+                    title: 'Enter results',
+                    body: 'Tap a table when it finishes to enter the result. Standings update straight away.',
+                },
+                rounds: {
+                    title: 'Next round',
+                    body: 'When every table of this round is in, move on to the next round.',
+                },
+                timer: {
+                    title: 'Round timer',
+                    body: 'Start a countdown for the round. Everyone sees it here and on the TV view.',
+                },
+                menu: {
+                    title: 'More',
+                    body: 'Players, the TV view, sharing the results and editing are in the ⋯ menu.',
+                },
+            },
+            guides: {
+                guides: {
+                    title: 'New: guides',
+                    body: 'Short guides to recording games and running tournaments are now in Account.',
+                },
+            },
             admin: {
                 manage: {
                     title: 'Manage',
@@ -551,9 +593,16 @@ export const messages = {
             },
         },
         auth: {
-            tipsTitle: 'Tips',
-            tipsHint: 'Show the short guide to the app again.',
-            tipsReset: 'Show tips again',
+            tipsTitle: 'Guides',
+            tipsHint: 'Replay a short guide, or bring back every tip.',
+            tipsReset: 'Show all tips again',
+            guides: {
+                app: 'Using the app',
+                record: 'Recording a game',
+                tournament: 'Running a tournament',
+                tournamentNext: 'Open one of your tournaments to start the guide',
+                admin: 'Admin tools',
+            },
             tipsResetDone: 'Tips will show again',
             login: 'Log in',
             logout: 'Log out',
@@ -1159,12 +1208,14 @@ export const messages = {
             next: 'Επόμενο',
             done: 'Εντάξει',
             skipAll: 'Παράλειψη όλων',
+            tip: 'Συμβουλή',
+            action: { record: 'Κατέγραψε παιχνίδι' },
             recordTip:
-                'Πάτησε τους παίκτες, πάτησε τον νικητή και μετά Αποθήκευση. Τράπουλες, σκορ και σημειώσεις είναι προαιρετικά.',
+                'Διάλεξε τους παίκτες, πάτησε τον νικητή και μετά Αποθήκευση. Τράπουλες, σκορ και σημειώσεις είναι προαιρετικά.',
             visitor: {
                 club: {
-                    title: 'Η λέσχη',
-                    body: 'Εδώ είναι όλοι οι πίνακες κατάταξης και τα ζωντανά τουρνουά. Άνοιξε έναν για βαθμολογία και παλιά παιχνίδια.',
+                    title: 'Βαθμολογίες',
+                    body: 'Κάθε παιχνίδι της λέσχης έχει τη δική του βαθμολογία. Άνοιξε μία για να δεις την κατάταξη και τα προηγούμενα παιχνίδια.',
                 },
                 players: {
                     title: 'Παίκτες',
@@ -1178,7 +1229,7 @@ export const messages = {
             member: {
                 record: {
                     title: 'Κατέγραψε ένα παιχνίδι',
-                    body: 'Πάτα + μετά από κάθε παιχνίδι: διάλεξε παίκτες, πάτησε τον νικητή, αποθήκευσε. Μερικά δευτερόλεπτα.',
+                    body: 'Πάτα + μετά από κάθε παιχνίδι: διάλεξε παίκτες, πάτησε τον νικητή, αποθήκευσε. Παίρνει λίγα δευτερόλεπτα.',
                 },
                 add: {
                     title: 'Προσθήκη',
@@ -1189,21 +1240,68 @@ export const messages = {
                     body: 'Μπορείς να αλλάξεις ή να διαγράψεις όποιο παιχνίδι, τουρνουά ή παίκτη δημιούργησες. Άνοιξέ το και χρησιμοποίησε το μενού ⋯.',
                 },
             },
+            afterSave: {
+                undo: {
+                    title: 'Αποθηκεύτηκε. Λάθος;',
+                    body: 'Η Αναίρεση σβήνει το παιχνίδι που μόλις αποθήκευσες. Η Ρεβάνς ανοίγει νέο παιχνίδι με τους ίδιους παίκτες και τράπουλες.',
+                },
+            },
+            tonight: {
+                tonight: {
+                    title: 'Παίξτε ξανά',
+                    body: 'Εδώ εμφανίζονται τα τραπέζια που έπαιξαν απόψε. Πάτησε ένα για να καταγράψεις το επόμενο παιχνίδι με τους ίδιους παίκτες.',
+                },
+            },
+            tournament: {
+                action: {
+                    title: 'Το τουρνουά σου',
+                    body: 'Αυτό το κουμπί δείχνει πάντα το επόμενο βήμα: έναρξη, ζευγάρια γύρου, νέο τραπέζι ή λήξη.',
+                },
+                tables: {
+                    title: 'Καταχώριση αποτελεσμάτων',
+                    body: 'Πάτησε ένα τραπέζι όταν τελειώσει για να βάλεις το αποτέλεσμα. Η κατάταξη ενημερώνεται αμέσως.',
+                },
+                rounds: {
+                    title: 'Επόμενος γύρος',
+                    body: 'Όταν μπουν όλα τα τραπέζια του γύρου, προχώρα στον επόμενο.',
+                },
+                timer: {
+                    title: 'Χρονόμετρο γύρου',
+                    body: 'Ξεκίνα αντίστροφη μέτρηση για τον γύρο. Φαίνεται σε όλους εδώ και στην προβολή TV.',
+                },
+                menu: {
+                    title: 'Περισσότερα',
+                    body: 'Παίκτες, προβολή TV, κοινοποίηση αποτελεσμάτων και επεξεργασία βρίσκονται στο μενού ⋯.',
+                },
+            },
+            guides: {
+                guides: {
+                    title: 'Νέο: οδηγοί',
+                    body: 'Σύντομοι οδηγοί για την καταγραφή παιχνιδιών και τα τουρνουά υπάρχουν πλέον στον Λογαριασμό.',
+                },
+            },
             admin: {
                 manage: {
                     title: 'Διαχείριση',
                     body: 'Στοιχεία λέσχης, λογαριασμοί και ρόλοι, και το ιστορικό αλλαγών.',
                 },
                 newLeaderboard: {
-                    title: 'Νέος πίνακας κατάταξης',
-                    body: 'Φτιάξε έναν πίνακα για κάθε παιχνίδι ή format που παίζει η λέσχη.',
+                    title: 'Νέα βαθμολογία',
+                    body: 'Φτιάξε μια βαθμολογία για κάθε παιχνίδι ή format που παίζει η λέσχη.',
                 },
             },
         },
         auth: {
-            tipsTitle: 'Οδηγίες',
-            tipsHint: 'Δείξε ξανά τον σύντομο οδηγό της εφαρμογής.',
-            tipsReset: 'Δείξε ξανά τις οδηγίες',
+            tipsTitle: 'Οδηγοί',
+            tipsHint: 'Δες ξανά έναν σύντομο οδηγό ή επανάφερε όλες τις συμβουλές.',
+            tipsReset: 'Όλες οι συμβουλές ξανά',
+            guides: {
+                app: 'Χρήση της εφαρμογής',
+                record: 'Καταγραφή παιχνιδιού',
+                tournament: 'Διεξαγωγή τουρνουά',
+                tournamentNext: 'Άνοιξε ένα από τα τουρνουά σου για να ξεκινήσει ο οδηγός',
+                admin: 'Εργαλεία διαχειριστή',
+            },
             tipsResetDone: 'Οι οδηγίες θα εμφανιστούν ξανά',
             login: 'Σύνδεση',
             logout: 'Αποσύνδεση',

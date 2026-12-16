@@ -1,12 +1,14 @@
 import { useSyncExternalStore } from 'react';
+import { versionOf } from './steps';
 
-// Which tips this device has already seen: { seen: { visitor: true, ... }, skipped: true }.
-// Closing a tip marks it seen; "Skip all tips" turns every tip off, including future ones.
+// Which tips this device has seen: { seen: { visitor: 1, ... }, skipped: true, replay: { member: true } }.
+// Closing a tip stores the version seen; "Skip all tips" turns every tip off, including
+// future ones; a replay (from Account → Guides) shows one guide again even after skipping.
 const KEY = 'scoreboardTips';
 const listeners = new Set();
 let cache;
 
-const read = () => {
+export const readTips = () => {
     if (cache === undefined) {
         try {
             cache = JSON.parse(window.localStorage.getItem(KEY) || '{}') || {};
@@ -32,18 +34,32 @@ const subscribe = (listener) => {
     return () => listeners.delete(listener);
 };
 
+const without = (object = {}, ids) =>
+    Object.fromEntries(Object.entries(object).filter(([key]) => !ids.includes(key)));
+
 export const markSeen = (...ids) => {
-    const current = read();
+    const current = readTips();
     write({
         ...current,
-        seen: { ...current.seen, ...Object.fromEntries(ids.map((id) => [id, true])) },
+        seen: { ...current.seen, ...Object.fromEntries(ids.map((id) => [id, versionOf(id)])) },
+        replay: without(current.replay, ids),
     });
 };
 
-export const skipAllTips = () => write({ ...read(), skipped: true });
+export const replayTips = (...ids) => {
+    const current = readTips();
+    write({
+        ...current,
+        replay: { ...current.replay, ...Object.fromEntries(ids.map((id) => [id, true])) },
+    });
+};
+
+export const skipAllTips = () => write({ ...readTips(), skipped: true, replay: {} });
 
 export const resetTips = () => write({});
 
-export const isDue = (tips, id) => !tips.skipped && !tips.seen?.[id];
+// Older saves stored `true`, which counts as version 1.
+export const isDue = (tips, id) =>
+    Boolean(tips.replay?.[id]) || (!tips.skipped && (Number(tips.seen?.[id]) || 0) < versionOf(id));
 
-export const useTips = () => useSyncExternalStore(subscribe, read);
+export const useTips = () => useSyncExternalStore(subscribe, readTips);

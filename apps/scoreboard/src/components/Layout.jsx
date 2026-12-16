@@ -280,7 +280,7 @@ export const Layout = () => {
                                 <Logo size={30} />
                                 <span>{t('appName')}</span>
                             </NavLink>
-                            <div className={styles.slot} ref={setSlot} />
+                            <div className={styles.slot} ref={setSlot} data-tour="pageMenu" />
                         </div>
                     </header>
                     <OutboxBanner />
@@ -290,8 +290,11 @@ export const Layout = () => {
                     </main>
                 </div>
                 <TabBar inClub={inClub} />
-                {/* Not on Account, where people come to log in. */}
-                <TourLauncher enabled={isRoot && location.pathname !== '/account'} />
+                {/* On Account (where people log in) only hints for what they just did. */}
+                <TourLauncher
+                    startPage={isRoot && location.pathname !== '/account'}
+                    hintsOnly={location.pathname === '/account'}
+                />
             </div>
         </SlotContext.Provider>
     );

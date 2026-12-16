@@ -5,31 +5,27 @@ import { useI18n } from '../i18n/I18nContext';
 import { Button } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { TOURS } from './steps';
+import { findTarget } from './target';
 
-const GAP = 12;
+const GAP = 14;
 const PAD = 6;
 const MARGIN = 12;
 const BUBBLE_WIDTH = 320;
+const ARROW_INSET = 18;
+const SWIPE = 50;
 
-const findTarget = (names = []) => {
-    for (const name of names) {
-        for (const element of document.querySelectorAll(`[data-tour~="${name}"]`)) {
-            const rect = element.getBoundingClientRect();
-            if (rect.width > 0 && rect.height > 0) {
-                return element;
-            }
-        }
-    }
-    return null;
+const visible = (element) => {
+    const box = element?.isConnected ? element.getBoundingClientRect() : null;
+    return box && box.width > 0 ? box : null;
 };
 
 // The steps that can be shown right now. When two steps point at the same element
 // (on phones the admin's Manage tab is also where things are added), the later one wins.
 const resolveSteps = (ids) => {
-    const steps = ids.flatMap((id) =>
-        TOURS[id].map((step) => ({
+    const steps = ids.flatMap((tour) =>
+        TOURS[tour].steps.map((step) => ({
             ...step,
-            key: `${id}.${step.id}`,
+            tour,
             element: step.target ? findTarget(step.target) : null,
         }))
     );
@@ -40,7 +36,10 @@ const resolveSteps = (ids) => {
     );
 };
 
+const clamp = (value, min, max) => Math.min(Math.max(min, value), max);
+
 // Bubble beside a sidebar entry, otherwise above or below the target; centred without one.
+// The arrow offset points at the middle of the target.
 const place = (rect, bubble) => {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
@@ -49,37 +48,44 @@ const place = (rect, bubble) => {
     if (!rect) {
         return { width, left: (vw - width) / 2, top: Math.max(MARGIN, (vh - height) / 2) };
     }
-    const clampTop = (top) => Math.min(Math.max(MARGIN, top), vh - height - MARGIN);
-    if (rect.right + GAP + width + MARGIN <= vw && rect.left < vw / 3 && vw >= 1024) {
+    const middleX = rect.left + rect.width / 2;
+    const middleY = rect.top + rect.height / 2;
+    if (vw >= 1024 && rect.left < vw / 3 && rect.right + GAP + width + MARGIN <= vw) {
+        const top = clamp(middleY - height / 2, MARGIN, vh - height - MARGIN);
         return {
             width,
+            top,
             left: rect.right + PAD + GAP,
-            top: clampTop(rect.top + rect.height / 2 - height / 2),
             side: 'right',
+            arrow: clamp(middleY - top, ARROW_INSET, height - ARROW_INSET),
         };
     }
-    const left = Math.min(
-        Math.max(MARGIN, rect.left + rect.width / 2 - width / 2),
-        vw - width - MARGIN
-    );
-    const below = rect.top + rect.height / 2 < vh / 2;
+    const left = clamp(middleX - width / 2, MARGIN, vw - width - MARGIN);
+    const below = middleY < vh / 2;
     return {
         width,
         left,
-        top: clampTop(below ? rect.bottom + PAD + GAP : rect.top - PAD - GAP - height),
+        top: clamp(
+            below ? rect.bottom + PAD + GAP : rect.top - PAD - GAP - height,
+            MARGIN,
+            vh - height - MARGIN
+        ),
         side: below ? 'below' : 'above',
+        arrow: clamp(middleX - left, ARROW_INSET, width - ARROW_INSET),
     };
 };
 
-export const Tour = ({ ids, onClose }) => {
+export const Tour = ({ ids, onClose, onAction }) => {
     const { t } = useI18n();
     const [steps] = useState(() => resolveSteps(ids));
     const [index, setIndex] = useState(0);
     const [rect, setRect] = useState(null);
     const [position, setPosition] = useState(null);
     const bubble = useRef(null);
+    const touch = useRef(null);
     const step = steps[index];
     const last = index === steps.length - 1;
+    const finalAction = last && ids.map((id) => TOURS[id].finalAction).find(Boolean);
     const closeRef = useRef(onClose);
     useEffect(() => {
         closeRef.current = onClose;
@@ -91,7 +97,8 @@ export const Tour = ({ ids, onClose }) => {
         }
     }, [steps.length]);
 
-    // Track the target while the page scrolls or resizes.
+    // Track the target while the page scrolls or resizes; a hint on something that goes
+    // away by itself (the "Game saved" toast) closes with it.
     useLayoutEffect(() => {
         if (!step) {
             return undefined;
@@ -99,13 +106,19 @@ export const Tour = ({ ids, onClose }) => {
         const element = step.element?.isConnected ? step.element : findTarget(step.target);
         element?.scrollIntoView({ block: 'nearest' });
         const measure = () => {
-            const box = element?.getBoundingClientRect();
-            setRect(box && box.width > 0 ? box : null);
+            const box = visible(element);
+            if (!box && step.target && TOURS[step.tour].closeWhenGone) {
+                closeRef.current();
+                return;
+            }
+            setRect(box);
         };
         measure();
+        const timer = setInterval(measure, 500);
         window.addEventListener('resize', measure);
         window.addEventListener('scroll', measure, true);
         return () => {
+            clearInterval(timer);
             window.removeEventListener('resize', measure);
             window.removeEventListener('scroll', measure, true);
         };
@@ -154,7 +167,8 @@ export const Tour = ({ ids, onClose }) => {
         return null;
     }
 
-    const [tour, id] = step.key.split('.');
+    const next = () => (last ? onClose() : setIndex(index + 1));
+    const back = () => index > 0 && setIndex(index - 1);
 
     return createPortal(
         <div className={styles.layer}>
@@ -183,14 +197,45 @@ export const Tour = ({ ids, onClose }) => {
                 tabIndex={-1}
                 style={
                     position
-                        ? { top: position.top, left: position.left, width: position.width }
+                        ? {
+                              top: position.top,
+                              left: position.left,
+                              width: position.width,
+                              '--arrow': `${position.arrow ?? 0}px`,
+                          }
                         : { visibility: 'hidden' }
                 }
+                onTouchStart={(event) => {
+                    touch.current = event.touches[0].clientX;
+                }}
+                onTouchEnd={(event) => {
+                    const dx = event.changedTouches[0].clientX - (touch.current ?? 0);
+                    touch.current = null;
+                    if (dx <= -SWIPE) {
+                        next();
+                    } else if (dx >= SWIPE) {
+                        back();
+                    }
+                }}
             >
                 <div className={styles.head}>
-                    <span className={styles.count}>
-                        {t('tour.count', { n: index + 1, total: steps.length })}
-                    </span>
+                    {steps.length > 1 ? (
+                        <span className={styles.dots}>
+                            <span className="visually-hidden">
+                                {t('tour.count', { n: index + 1, total: steps.length })}
+                            </span>
+                            {steps.map((entry, dot) => (
+                                <span
+                                    key={`${entry.tour}.${entry.id}`}
+                                    className={styles.dot}
+                                    data-active={dot === index || undefined}
+                                    aria-hidden="true"
+                                />
+                            ))}
+                        </span>
+                    ) : (
+                        <span className={styles.label}>{t('tour.tip')}</span>
+                    )}
                     <button
                         type="button"
                         className={styles.close}
@@ -201,10 +246,10 @@ export const Tour = ({ ids, onClose }) => {
                     </button>
                 </div>
                 <strong id="tour-title" className={styles.title}>
-                    {t(`tour.${tour}.${id}.title`)}
+                    {t(`tour.${step.tour}.${step.id}.title`)}
                 </strong>
                 <p id="tour-body" className={styles.body}>
-                    {t(`tour.${tour}.${id}.body`)}
+                    {t(`tour.${step.tour}.${step.id}.body`)}
                 </p>
                 <div className={styles.actions}>
                     <button
@@ -215,17 +260,29 @@ export const Tour = ({ ids, onClose }) => {
                         {t('tour.skipAll')}
                     </button>
                     {index > 0 && (
-                        <Button size="small" onClick={() => setIndex(index - 1)}>
+                        <Button size="small" onClick={back}>
                             {t('common.back')}
                         </Button>
                     )}
-                    <Button
-                        size="small"
-                        variant="primary"
-                        onClick={() => (last ? onClose() : setIndex(index + 1))}
-                    >
-                        {last ? t('tour.done') : t('tour.next')}
-                    </Button>
+                    {finalAction ? (
+                        <>
+                            <Button size="small" onClick={next}>
+                                {t('tour.done')}
+                            </Button>
+                            <Button
+                                size="small"
+                                variant="primary"
+                                onClick={() => onAction(finalAction)}
+                            >
+                                <Icon name="plus" size={16} />
+                                {t(`tour.action.${finalAction}`)}
+                            </Button>
+                        </>
+                    ) : (
+                        <Button size="small" variant="primary" onClick={next}>
+                            {last ? t('tour.done') : t('tour.next')}
+                        </Button>
+                    )}
                 </div>
             </div>
         </div>,

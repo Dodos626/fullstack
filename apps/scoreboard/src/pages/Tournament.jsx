@@ -48,6 +48,7 @@ const Controls = ({ data, busy, update, pair, finish }) => {
                 block
                 disabled={busy}
                 onClick={() => update({ status: 'live' })}
+                data-tour="tournamentAction"
             >
                 <Icon name="next" />
                 {t('tournament.start')}
@@ -60,7 +61,7 @@ const Controls = ({ data, busy, update, pair, finish }) => {
     }
 
     const timer = (
-        <div className={styles.controls}>
+        <div className={styles.controls} data-tour="tournamentTimer">
             {(auto ? [structure.roundMinutes || 50] : [50, 30]).map((minutes) => (
                 <Button
                     key={minutes}
@@ -85,19 +86,37 @@ const Controls = ({ data, busy, update, pair, finish }) => {
         return (
             <div className="stack">
                 {step.kind === 'pair' && (
-                    <Button variant="primary" block disabled={busy} onClick={pair}>
+                    <Button
+                        variant="primary"
+                        block
+                        disabled={busy}
+                        onClick={pair}
+                        data-tour="tournamentAction"
+                    >
                         <Icon name="swords" />
                         {t('structure.pairRound', { n: step.round })}
                     </Button>
                 )}
                 {step.kind === 'cut' && (
-                    <Button variant="primary" block disabled={busy} onClick={pair}>
+                    <Button
+                        variant="primary"
+                        block
+                        disabled={busy}
+                        onClick={pair}
+                        data-tour="tournamentAction"
+                    >
                         <Icon name="trophy" />
                         {t('structure.startCut', { n: step.size })}
                     </Button>
                 )}
                 {step.kind === 'cut-next' && (
-                    <Button variant="primary" block disabled={busy} onClick={pair}>
+                    <Button
+                        variant="primary"
+                        block
+                        disabled={busy}
+                        onClick={pair}
+                        data-tour="tournamentAction"
+                    >
                         <Icon name="trophy" />
                         {t('structure.nextCutRound')}
                     </Button>
@@ -108,6 +127,7 @@ const Controls = ({ data, busy, update, pair, finish }) => {
                         block
                         disabled={busy}
                         onClick={() => update({ status: 'finished' })}
+                        data-tour="tournamentAction"
                     >
                         <Icon name="check" />
                         {t('tournament.finish')}
@@ -137,6 +157,7 @@ const Controls = ({ data, busy, update, pair, finish }) => {
                     variant="primary"
                     disabled={busy}
                     onClick={() => update({ currentRound: tournament.currentRound + 1 })}
+                    data-tour="tournamentNext"
                 >
                     {t('tournament.nextRound')}
                     <Icon name="next" />
@@ -217,6 +238,7 @@ const PairingCard = ({ game, round, canEdit, onOpen }) => {
             type="button"
             className={`${tstyles.table} ${done ? tstyles.tableDone : ''}`}
             onClick={() => onOpen(game, round)}
+            data-tour="tournamentTable"
         >
             {content}
         </button>
@@ -562,6 +584,7 @@ export const Tournament = () => {
                                         variant="primary"
                                         block
                                         onClick={() => setSheet('table')}
+                                        data-tour="tournamentAction"
                                     >
                                         <Icon name="plus" />
                                         {t('tournament.addTable')} ·{' '}

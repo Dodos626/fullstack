@@ -553,6 +553,7 @@ export const ToastProvider = ({ children }) => {
                             key={action.label}
                             type="button"
                             className={styles.toastAction}
+                            data-tour={action.tour}
                             onClick={() => {
                                 setToast(null);
                                 action.onClick();

@@ -49,11 +49,63 @@
     margin: -4px -8px 0 0;
 }
 
-.count {
+.label {
     color: var(--accent-text);
     font-size: 0.8rem;
     font-weight: 700;
     letter-spacing: 0.04em;
+}
+
+.dots {
+    display: flex;
+    gap: 6px;
+}
+
+.dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--border-strong);
+    transition:
+        width 200ms var(--ease),
+        background 200ms var(--ease);
+}
+
+.dot[data-active] {
+    width: 18px;
+    background: var(--accent);
+}
+
+/* Arrow from the bubble to the highlighted button; --arrow is its offset along the edge. */
+.bubble[data-side]::before {
+    content: '';
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-solid);
+    transform: rotate(45deg);
+}
+
+.bubble[data-side='below']::before {
+    top: -8px;
+    left: calc(var(--arrow) - 7px);
+    border-right: 0;
+    border-bottom: 0;
+}
+
+.bubble[data-side='above']::before {
+    bottom: -8px;
+    left: calc(var(--arrow) - 7px);
+    border-top: 0;
+    border-left: 0;
+}
+
+.bubble[data-side='right']::before {
+    top: calc(var(--arrow) - 7px);
+    left: -8px;
+    border-top: 0;
+    border-right: 0;
 }
 
 .close {
@@ -86,7 +138,9 @@
 
 .actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
     gap: 8px;
     margin-top: 8px;
 }

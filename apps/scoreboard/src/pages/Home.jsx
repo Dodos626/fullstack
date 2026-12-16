@@ -100,7 +100,7 @@ const LeaderboardCard = ({ leaderboard }) => {
     const format = getFormat(leaderboard.gameType, leaderboard.format);
 
     return (
-        <Card to={`/${leaderboard.slug}`} className={styles.lbCard}>
+        <Card to={`/${leaderboard.slug}`} className={styles.lbCard} data-tour="leaderboardCard">
             <span
                 className={styles.lbIcon}
                 style={{ color: presentation.accent }}
@@ -158,7 +158,7 @@ const Tonight = ({ games, leaderboards }) => {
 
     return (
         <Section title={t('home.tonight')}>
-            <div className={styles.tonight}>
+            <div className={styles.tonight} data-tour="tonight">
                 {tables.map((game) => {
                     const presentation = getPresentation(game.leaderboard?.gameType);
                     return (
