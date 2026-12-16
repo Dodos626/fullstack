@@ -460,6 +460,8 @@ export const messages = {
             bye: 'Bye',
         },
         player: {
+            deleteTitle: 'Delete this player?',
+            deleted: 'Player deleted',
             noMatch: 'No player called “{q}”.',
             addNamed: 'Add “{name}” as a new player',
             added: '{name} added',
@@ -492,6 +494,7 @@ export const messages = {
             createNew: 'Create new player',
         },
         manage: {
+            memberTitle: 'Add',
             title: 'Manage',
             club: 'Club',
             players: 'Players',
@@ -499,6 +502,28 @@ export const messages = {
             auditEmpty: 'No changes yet.',
             accounts: 'Logins',
             game: 'Game',
+        },
+        roles: {
+            label: 'Role',
+            scoreboard: 'Member',
+            scoreboard_admin: 'Admin',
+            admin: 'Site admin',
+            user: 'User',
+            guest: 'Guest',
+            hint: {
+                scoreboard:
+                    'Records games, runs tournaments and adds players. Can change or delete only what they created.',
+                scoreboard_admin:
+                    'Everything a member can do, plus leaderboards, logins, the club details, and changing or deleting anything.',
+            },
+            siteAdminHint: 'The site admin always has full access.',
+            selfHint: 'You cannot change your own role.',
+            passwordKeep: 'Leave empty to keep the current password.',
+            manageHint:
+                'Open a player and use “Login” in the ⋯ menu to add a login or change the role.',
+            none: 'No logins yet.',
+            memberHint:
+                'Record games from the + button. You can change or delete what you created.',
         },
         auth: {
             login: 'Log in',
@@ -1044,6 +1069,8 @@ export const messages = {
             bye: 'Bye',
         },
         player: {
+            deleteTitle: 'Διαγραφή παίκτη;',
+            deleted: 'Ο παίκτης διαγράφηκε',
             noMatch: 'Κανένας παίκτης με όνομα «{q}».',
             addNamed: 'Προσθήκη «{name}» ως νέου παίκτη',
             added: 'Προστέθηκε: {name}',
@@ -1076,6 +1103,7 @@ export const messages = {
             createNew: 'Νέος παίκτης',
         },
         manage: {
+            memberTitle: 'Προσθήκη',
             title: 'Διαχείριση',
             club: 'Λέσχη',
             players: 'Παίκτες',
@@ -1083,6 +1111,28 @@ export const messages = {
             auditEmpty: 'Καμία αλλαγή ακόμα.',
             accounts: 'Λογαριασμοί',
             game: 'Παιχνίδι',
+        },
+        roles: {
+            label: 'Ρόλος',
+            scoreboard: 'Μέλος',
+            scoreboard_admin: 'Διαχειριστής',
+            admin: 'Διαχειριστής site',
+            user: 'Χρήστης',
+            guest: 'Επισκέπτης',
+            hint: {
+                scoreboard:
+                    'Καταγράφει παιχνίδια, τρέχει τουρνουά και προσθέτει παίκτες. Αλλάζει ή διαγράφει μόνο ό,τι δημιούργησε.',
+                scoreboard_admin:
+                    'Ό,τι και ένα μέλος, και επιπλέον βαθμολογίες, λογαριασμούς, στοιχεία λέσχης, και αλλαγή ή διαγραφή οτιδήποτε.',
+            },
+            siteAdminHint: 'Ο διαχειριστής του site έχει πάντα πλήρη πρόσβαση.',
+            selfHint: 'Δεν μπορείς να αλλάξεις τον δικό σου ρόλο.',
+            passwordKeep: 'Άφησέ το κενό για να μείνει ο ίδιος κωδικός.',
+            manageHint:
+                'Άνοιξε έναν παίκτη και πάτα «Σύνδεση» στο μενού ⋯ για λογαριασμό ή αλλαγή ρόλου.',
+            none: 'Κανένας λογαριασμός ακόμα.',
+            memberHint:
+                'Κατέγραψε παιχνίδια από το κουμπί +. Μπορείς να αλλάξεις ή να διαγράψεις ό,τι δημιούργησες.',
         },
         auth: {
             login: 'Σύνδεση',

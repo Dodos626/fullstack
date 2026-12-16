@@ -145,6 +145,7 @@ const tournamentEntriesSchema = z.object({
 
 const accountSchema = z.object({
     password: z.string().min(8).max(128).optional(),
+    role: z.enum(['scoreboard', 'scoreboard_admin']).optional(),
     email: z
         .string()
         .trim()

@@ -12,7 +12,10 @@ import {
     Menu,
     Section,
     Tabs,
+    useConfirm,
+    useToast,
 } from '../components/ui';
+import { api } from '../api/client';
 import { PageActions } from '../components/Layout';
 import { useSearchParam } from '../hooks/useSearchParam';
 import { Columns, Donut, Meter, Sparkline, SplitBar } from '../components/Charts';
@@ -213,7 +216,9 @@ const Overview = ({ data, onBadges }) => {
 export const PlayerProfile = () => {
     const { username } = useParams();
     const { t } = useI18n();
-    const { canEdit, isAdmin } = useAuth();
+    const { canEdit, isAdmin, canManage } = useAuth();
+    const confirm = useConfirm();
+    const toast = useToast();
     const { games } = useGames();
     const navigate = useNavigate();
     const state = useApi(`/scoreboard/players/${username}`);
@@ -243,7 +248,7 @@ export const PlayerProfile = () => {
                                     {
                                         label: t('common.edit'),
                                         icon: 'edit',
-                                        hidden: !canEdit,
+                                        hidden: !canManage(player),
                                         onClick: () => setSheet('edit'),
                                     },
                                     {
@@ -251,6 +256,35 @@ export const PlayerProfile = () => {
                                         icon: 'lock',
                                         hidden: !isAdmin,
                                         onClick: () => setSheet('account'),
+                                    },
+                                    {
+                                        label: t('common.delete'),
+                                        icon: 'trash',
+                                        danger: true,
+                                        hidden:
+                                            !canManage(player) ||
+                                            Boolean(overall) ||
+                                            player.hasAccount,
+                                        onClick: async () => {
+                                            if (
+                                                await confirm({
+                                                    title: t('player.deleteTitle'),
+                                                    body: t('common.confirmDelete'),
+                                                    confirmLabel: t('common.delete'),
+                                                    danger: true,
+                                                })
+                                            ) {
+                                                try {
+                                                    await api.delete(
+                                                        `/scoreboard/players/${player.id}`
+                                                    );
+                                                    toast(t('player.deleted'));
+                                                    navigate('/players', { replace: true });
+                                                } catch (error) {
+                                                    toast(error.message);
+                                                }
+                                            }
+                                        },
                                     },
                                 ]}
                             />

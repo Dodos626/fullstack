@@ -300,7 +300,7 @@ const Tiebreakers = ({ data }) => {
 export const Tournament = () => {
     const { id } = useParams();
     const { t, label, formatDate, language } = useI18n();
-    const { canEdit } = useAuth();
+    const { canManage: canManageEntity } = useAuth();
     const { getGame, getFormat } = useGames();
     const navigate = useNavigate();
     const toast = useToast();
@@ -396,6 +396,7 @@ export const Tournament = () => {
         <Loadable state={state}>
             {(data) => {
                 const { tournament, leaderboard } = data;
+                const canEdit = canManageEntity(tournament);
                 const kind = getGame(leaderboard.gameType)?.tournamentKinds.find(
                     (entry) => entry.id === tournament.kind
                 );

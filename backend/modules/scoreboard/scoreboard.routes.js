@@ -12,11 +12,19 @@ const leaderboards = require('./services/leaderboards.service');
 const games = require('./services/games.service');
 const tournaments = require('./services/tournaments.service');
 const players = require('./services/players.service');
-const { serializePlayer } = require('./services/shared');
+const {
+    serializePlayer,
+    MEMBER_ROLES,
+    ADMIN_ROLES,
+    isEditor,
+    isScoreboardAdmin,
+} = require('./services/shared');
 
 const router = express.Router();
-const editor = requireRoles('scoreboard', 'admin');
-const admin = requireRoles('admin');
+// Members record games and run tournaments (only their own can be changed);
+// scoreboard admins manage everything, including leaderboards and logins.
+const editor = requireRoles(...MEMBER_ROLES);
+const admin = requireRoles(...ADMIN_ROLES);
 const idParam = z.coerce.number().int().positive();
 
 const handle =
@@ -64,8 +72,8 @@ router.get(
         return {
             user: { id: req.user.id, role: req.user.role },
             player: serializePlayer(player),
-            canEdit: ['scoreboard', 'admin'].includes(req.user.role),
-            isAdmin: req.user.role === 'admin',
+            canEdit: isEditor(req.user),
+            isAdmin: isScoreboardAdmin(req.user),
         };
     })
 );
@@ -77,7 +85,7 @@ router.get(
 );
 router.patch(
     '/club',
-    editor,
+    admin,
     handle((req) => club.updateClub(req, schemas.clubUpdateSchema.parse(req.body)))
 );
 router.get(
@@ -141,7 +149,7 @@ router.get(
 );
 router.post(
     '/leaderboards',
-    editor,
+    admin,
     handle(
         (req) =>
             leaderboards.createLeaderboard(req, schemas.leaderboardCreateSchema.parse(req.body)),
@@ -153,7 +161,7 @@ router.post(
 );
 router.patch(
     '/leaderboards/:id',
-    editor,
+    admin,
     handle((req) =>
         leaderboards.updateLeaderboard(
             req,
@@ -161,6 +169,14 @@ router.patch(
             schemas.leaderboardUpdateSchema.parse(req.body)
         )
     )
+);
+
+router.delete(
+    '/leaderboards/:id',
+    admin,
+    handle((req) => leaderboards.deleteLeaderboard(req, id(req)), {
+        message: 'Leaderboard deleted',
+    })
 );
 
 // Games
@@ -275,6 +291,11 @@ router.patch(
     editor,
     handle((req) => players.updatePlayer(req, id(req), schemas.playerUpdateSchema.parse(req.body)))
 );
+router.delete(
+    '/players/:id',
+    editor,
+    handle((req) => players.deletePlayer(req, id(req)), { message: 'Player deleted' })
+);
 router.put(
     '/players/:id/account',
     admin,
@@ -289,7 +310,7 @@ router.delete(
 // Audit log
 router.get(
     '/audit',
-    editor,
+    admin,
     handle((req) => players.listAudit(schemas.pageQuerySchema.parse(req.query)))
 );
 

@@ -29,7 +29,7 @@ module.exports = (sequelize, DataTypes) => {
                 allowNull: false,
                 defaultValue: 'user',
                 validate: {
-                    isIn: [['admin', 'user', 'guest', 'scoreboard']],
+                    isIn: [['admin', 'user', 'guest', 'scoreboard', 'scoreboard_admin']],
                 },
             },
 

@@ -106,7 +106,7 @@ const Tournaments = ({ tournaments }) => {
 export const Leaderboard = () => {
     const { leaderboardSlug } = useParams();
     const { t, label } = useI18n();
-    const { canEdit } = useAuth();
+    const { canEdit, isAdmin } = useAuth();
     const { getGame, getFormat, gameFields, allFields } = useGames();
     const { openNew } = useActions();
     const navigate = useNavigate();
@@ -166,6 +166,7 @@ export const Leaderboard = () => {
                                         {
                                             label: t('leaderboard.edit'),
                                             icon: 'edit',
+                                            hidden: !isAdmin,
                                             onClick: () => setEditing(true),
                                         },
                                     ]}
@@ -392,7 +393,7 @@ export const Leaderboard = () => {
                             </div>
                         )}
 
-                        {canEdit && (
+                        {isAdmin && (
                             <LeaderboardForm
                                 open={editing}
                                 leaderboard={leaderboard}

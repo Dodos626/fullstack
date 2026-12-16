@@ -134,7 +134,7 @@ const Tonight = ({ games, leaderboards }) => {
 
 export const Home = () => {
     const { t, label } = useI18n();
-    const { canEdit } = useAuth();
+    const { canEdit, isAdmin } = useAuth();
     const { games } = useGames();
     const { club: state, openNew } = useActions();
     const [editing, setEditing] = useState(false);
@@ -171,11 +171,13 @@ export const Home = () => {
                                         {
                                             label: t('place.newLeaderboard'),
                                             icon: 'plus',
+                                            hidden: !isAdmin,
                                             onClick: () => openNew('leaderboard'),
                                         },
                                         {
                                             label: t('place.editPlace'),
                                             icon: 'edit',
+                                            hidden: !isAdmin,
                                             onClick: () => setEditing(true),
                                         },
                                     ]}
@@ -274,7 +276,7 @@ export const Home = () => {
                                     <Empty
                                         icon="trophy"
                                         action={
-                                            canEdit && (
+                                            isAdmin && (
                                                 <Button
                                                     variant="primary"
                                                     onClick={() => openNew('leaderboard')}
@@ -320,7 +322,7 @@ export const Home = () => {
                             <p className="small muted">{data.club.description}</p>
                         )}
 
-                        {canEdit && (
+                        {isAdmin && (
                             <ClubForm
                                 open={editing}
                                 club={data.club}

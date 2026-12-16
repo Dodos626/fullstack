@@ -10,9 +10,26 @@ const { pointsFor } = require('../scoreboard.results');
 const { slugify } = require('../scoreboard.slug');
 const { HttpError } = require('../scoreboard.errors');
 
-const playerAttributes = ['id', 'username', 'firstName', 'lastName', 'userId'];
+const playerAttributes = ['id', 'username', 'firstName', 'lastName', 'userId', 'createdById'];
 
-const isEditor = (user) => user?.role === 'scoreboard' || user?.role === 'admin';
+// Scoreboard roles: `scoreboard` members record games and run their own tournaments;
+// `scoreboard_admin` (and the site-wide `admin`) can change everything.
+const MEMBER_ROLES = ['scoreboard', 'scoreboard_admin', 'admin'];
+const ADMIN_ROLES = ['scoreboard_admin', 'admin'];
+
+const isEditor = (user) => MEMBER_ROLES.includes(user?.role);
+const isScoreboardAdmin = (user) => ADMIN_ROLES.includes(user?.role);
+
+// Admins can change anything; members only what they created.
+const canManage = (user, entity) =>
+    isScoreboardAdmin(user) ||
+    (isEditor(user) && Boolean(entity) && entity.createdById === user.id);
+
+const assertCanManage = (user, entity, what = 'this') => {
+    if (!canManage(user, entity)) {
+        throw new HttpError(403, `Only an admin or the person who created ${what} can change it`);
+    }
+};
 
 const serializePlayer = (player, { viewer } = {}) => {
     if (!player) {
@@ -30,6 +47,7 @@ const serializePlayer = (player, { viewer } = {}) => {
 
     if (isEditor(viewer)) {
         serialized.hasAccount = Boolean(values.userId);
+        serialized.createdById = values.createdById ?? null;
 
         if (values.user) {
             serialized.account = {
@@ -81,6 +99,7 @@ const serializeGame = (game, pointsConfig) => {
         playedAt: values.playedAt,
         notes: values.notes,
         meta: values.meta || {},
+        createdById: values.createdById ?? null,
         leaderboard: values.leaderboard
             ? {
                   id: values.leaderboard.id,
@@ -238,7 +257,12 @@ const isUniqueError = (error) => error?.name === 'SequelizeUniqueConstraintError
 
 module.exports = {
     playerAttributes,
+    MEMBER_ROLES,
+    ADMIN_ROLES,
     isEditor,
+    isScoreboardAdmin,
+    canManage,
+    assertCanManage,
     serializePlayer,
     serializeLeaderboard,
     serializeGame,

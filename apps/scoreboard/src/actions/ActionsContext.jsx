@@ -16,7 +16,7 @@ const ActionsContext = createContext(null);
 
 export const ActionsProvider = ({ children }) => {
     const { t } = useI18n();
-    const { canEdit } = useAuth();
+    const { canEdit, isAdmin } = useAuth();
     const navigate = useNavigate();
     const toast = useToast();
     const club = useApi('/scoreboard/club');
@@ -97,7 +97,7 @@ export const ActionsProvider = ({ children }) => {
                     />
                     <LeaderboardForm
                         key={sheet?.type === 'leaderboard' ? sheet.key : 'leaderboard'}
-                        open={sheet?.type === 'leaderboard'}
+                        open={isAdmin && sheet?.type === 'leaderboard'}
                         onClose={close}
                         onSaved={(leaderboard) => navigate(`/${leaderboard.slug}`)}
                     />

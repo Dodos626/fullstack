@@ -32,7 +32,7 @@ const OTHER_TABS = ['/players', '/manage', '/account', '/vs', '/combined'];
 
 const Sidebar = () => {
     const { t } = useI18n();
-    const { canEdit } = useAuth();
+    const { canEdit, isAdmin } = useAuth();
     const { club, leaderboards, canRecord, openRecord, openNew } = useActions();
     const live = (club.data?.tournaments || []).slice(0, SIDEBAR_LIVE);
     const moreLive = (club.data?.tournaments?.length || 0) - live.length;
@@ -140,14 +140,16 @@ const Sidebar = () => {
                         <Icon name="userPlus" />
                         {t('player.new')}
                     </button>
-                    <button
-                        type="button"
-                        className={styles.navItem}
-                        onClick={() => openNew('leaderboard')}
-                    >
-                        <Icon name="plus" />
-                        {t('place.newLeaderboard')}
-                    </button>
+                    {isAdmin && (
+                        <button
+                            type="button"
+                            className={styles.navItem}
+                            onClick={() => openNew('leaderboard')}
+                        >
+                            <Icon name="plus" />
+                            {t('place.newLeaderboard')}
+                        </button>
+                    )}
                 </div>
             )}
 

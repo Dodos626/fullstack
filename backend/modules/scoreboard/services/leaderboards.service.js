@@ -186,6 +186,33 @@ const updateLeaderboard = async (req, id, input) =>
         return serializeLeaderboard(leaderboard);
     });
 
+// Admin-only. Removes the leaderboard with all of its games and tournaments
+// (they cascade in the database); the audit log keeps the counts.
+const deleteLeaderboard = async (req, id) =>
+    sequelize.transaction(async (transaction) => {
+        const leaderboard = await ScoreboardLeaderboard.findByPk(id, { transaction, lock: true });
+
+        if (!leaderboard) {
+            throw notFound('Leaderboard');
+        }
+
+        const [games, tournaments] = await Promise.all([
+            ScoreboardGame.count({ where: { leaderboardId: id }, transaction }),
+            ScoreboardTournament.count({ where: { leaderboardId: id }, transaction }),
+        ]);
+
+        await audit(req, transaction, {
+            action: 'delete',
+            entityType: 'leaderboard',
+            entityId: leaderboard.id,
+            placeId: leaderboard.placeId,
+            summary: `${leaderboard.name} (${games} games, ${tournaments} tournaments)`,
+            before: plain(leaderboard),
+        });
+        await leaderboard.destroy({ transaction });
+        return { games, tournaments };
+    });
+
 const findLeaderboard = async (leaderboardSlug, viewer) => {
     const place = await getClub();
     const leaderboard = await ScoreboardLeaderboard.findOne({
@@ -443,6 +470,7 @@ const getSuggestions = async (leaderboardId) => {
 module.exports = {
     createLeaderboard,
     updateLeaderboard,
+    deleteLeaderboard,
     findLeaderboard,
     getLeaderboard,
     listLeaderboardGames,

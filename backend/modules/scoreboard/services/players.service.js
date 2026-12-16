@@ -6,6 +6,8 @@ const {
     ScoreboardPlayer,
     ScoreboardLeaderboard,
     ScoreboardGame,
+    ScoreboardGameParticipant,
+    ScoreboardTournamentPlayer,
     ScoreboardAuditLog,
 } = require('../../../models');
 const {
@@ -21,6 +23,7 @@ const { computeSummary, yearsPlayed } = require('../scoreboard.summary');
 const { HttpError, notFound } = require('../scoreboard.errors');
 const {
     isEditor,
+    assertCanManage,
     serializePlayer,
     serializeGame,
     gameIncludes,
@@ -98,6 +101,7 @@ const updatePlayer = async (req, id, input) =>
             throw notFound('Player');
         }
 
+        assertCanManage(req.user, player, 'this player');
         const before = plain(player);
         delete before.user;
 
@@ -303,6 +307,15 @@ const setPlayerAccount = async (req, id, input) =>
             throw notFound('Player');
         }
 
+        if (
+            player.user &&
+            player.user.id === req.user.id &&
+            input.role &&
+            input.role !== req.user.role
+        ) {
+            throw new HttpError(409, 'You cannot change your own role');
+        }
+
         try {
             if (!player.user) {
                 if (!input.password) {
@@ -326,7 +339,8 @@ const setPlayerAccount = async (req, id, input) =>
                         {
                             passwordHash: await bcrypt.hash(input.password, 10),
                             ...(input.email !== undefined ? { email: input.email } : {}),
-                            role: existing.role === 'admin' ? 'admin' : 'scoreboard',
+                            role:
+                                existing.role === 'admin' ? 'admin' : (input.role ?? 'scoreboard'),
                             refreshTokenHash: null,
                         },
                         { transaction }
@@ -338,7 +352,7 @@ const setPlayerAccount = async (req, id, input) =>
                             username: player.username,
                             email: input.email ?? null,
                             passwordHash: await bcrypt.hash(input.password, 10),
-                            role: 'scoreboard',
+                            role: input.role ?? 'scoreboard',
                         },
                         { transaction }
                     );
@@ -354,6 +368,8 @@ const setPlayerAccount = async (req, id, input) =>
                               }
                             : {}),
                         ...(input.email !== undefined ? { email: input.email } : {}),
+                        // The site admin keeps its role; others switch between member and admin.
+                        ...(input.role && player.user.role !== 'admin' ? { role: input.role } : {}),
                     },
                     { transaction }
                 );
@@ -369,7 +385,7 @@ const setPlayerAccount = async (req, id, input) =>
             action: 'account',
             entityType: 'player',
             entityId: player.id,
-            summary: `${player.username}: login ${input.password ? 'password set' : 'updated'}`,
+            summary: `${player.username}: login ${input.password ? 'password set' : 'updated'}${input.role ? ` (${input.role})` : ''}`,
         });
 
         const refreshed = await ScoreboardPlayer.findByPk(id, {
@@ -408,6 +424,42 @@ const removePlayerAccount = async (req, id) =>
             summary: `${player.username}: login removed`,
         });
         return serializePlayer(player, { viewer: req.user });
+    });
+
+// Removes a player who has no recorded games (games keep their history, so players
+// with games are kept). Members can delete the players they created.
+const deletePlayer = async (req, id) =>
+    sequelize.transaction(async (transaction) => {
+        const player = await ScoreboardPlayer.findByPk(id, { transaction });
+
+        if (!player) {
+            throw notFound('Player');
+        }
+
+        assertCanManage(req.user, player, 'this player');
+
+        if (player.userId) {
+            throw new HttpError(409, 'Remove the login before deleting this player');
+        }
+
+        const games = await ScoreboardGameParticipant.count({
+            where: { playerId: id },
+            transaction,
+        });
+
+        if (games > 0) {
+            throw new HttpError(409, 'This player has recorded games and cannot be deleted');
+        }
+
+        await ScoreboardTournamentPlayer.destroy({ where: { playerId: id }, transaction });
+        await audit(req, transaction, {
+            action: 'delete',
+            entityType: 'player',
+            entityId: player.id,
+            summary: player.username,
+            before: plain(player),
+        });
+        await player.destroy({ transaction });
     });
 
 const listAudit = async ({ page, pageSize }) => {
@@ -497,5 +549,6 @@ module.exports = {
     getRivalry,
     setPlayerAccount,
     removePlayerAccount,
+    deletePlayer,
     listAudit,
 };

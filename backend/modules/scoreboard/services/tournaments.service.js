@@ -28,6 +28,8 @@ const { HttpError, notFound } = require('../scoreboard.errors');
 const {
     playerAttributes,
     isEditor,
+    isScoreboardAdmin,
+    assertCanManage,
     serializePlayer,
     serializeLeaderboard,
     serializeGame,
@@ -88,6 +90,7 @@ const serializeTournament = (tournament) => ({
     startsAt: tournament.startsAt,
     finishedAt: tournament.finishedAt,
     notes: tournament.notes,
+    createdById: tournament.createdById ?? null,
 });
 
 const assertKind = (gameType, kind) => {
@@ -240,6 +243,10 @@ const createTournament = async (req, input) => {
             throw notFound('Leaderboard');
         }
 
+        if (!leaderboard.active && !isScoreboardAdmin(req.user)) {
+            throw new HttpError(403, 'This leaderboard is hidden');
+        }
+
         assertKind(leaderboard.gameType, input.kind);
         const playerIds = [...new Set(input.playerIds)];
 
@@ -306,6 +313,8 @@ const updateTournament = async (req, id, input) => {
         if (!tournament) {
             throw notFound('Tournament');
         }
+
+        assertCanManage(req.user, tournament, 'this tournament');
 
         if (input.kind) {
             assertKind(tournament.leaderboard.gameType, input.kind);
@@ -394,6 +403,8 @@ const updateEntries = async (req, id, input) => {
             throw notFound('Tournament');
         }
 
+        assertCanManage(req.user, tournament, 'this tournament');
+
         if (input.add.length) {
             const found = await ScoreboardPlayer.count({
                 where: { id: { [Op.in]: input.add } },
@@ -473,6 +484,8 @@ const deleteTournament = async (req, id) =>
             throw notFound('Tournament');
         }
 
+        assertCanManage(req.user, tournament, 'this tournament');
+
         const games = await ScoreboardGame.count({ where: { tournamentId: id }, transaction });
 
         if (games > 0) {
@@ -548,6 +561,7 @@ const createTables = async (req, tournament, round, tables, shape, transaction) 
 const pairNextRound = async (req, id) => {
     await sequelize.transaction(async (transaction) => {
         const { tournament, games } = await loadForPairing(id, transaction);
+        assertCanManage(req.user, tournament, 'this tournament');
         const config = configOf(tournament, tournament.leaderboard);
 
         if (config.structure === 'manual') {
@@ -691,6 +705,7 @@ const pairNextRound = async (req, id) => {
 const unpairRound = async (req, id) => {
     await sequelize.transaction(async (transaction) => {
         const { tournament, games } = await loadForPairing(id, transaction);
+        assertCanManage(req.user, tournament, 'this tournament');
         const config = configOf(tournament, tournament.leaderboard);
         const round = tournament.currentRound;
 

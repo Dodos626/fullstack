@@ -10,7 +10,7 @@ const {
 const { getGame, getFormat, parseMeta } = require('../games');
 const { normalizeResults, validateLineup } = require('../scoreboard.results');
 const { HttpError, notFound } = require('../scoreboard.errors');
-const { serializeGame, gameIncludes, audit } = require('./shared');
+const { serializeGame, gameIncludes, audit, canManage, isScoreboardAdmin } = require('./shared');
 
 const loadGame = (id, options = {}) =>
     ScoreboardGame.findByPk(id, { include: gameIncludes(), ...options });
@@ -106,6 +106,23 @@ const assertTournament = async (tournamentId, leaderboardId, transaction) => {
     return tournament;
 };
 
+// Members can change games they recorded, and the tables of tournaments they run.
+const assertGameAccess = async (user, game, transaction) => {
+    if (canManage(user, game)) {
+        return;
+    }
+    if (game.tournamentId) {
+        const tournament = await ScoreboardTournament.findByPk(game.tournamentId, {
+            attributes: ['id', 'createdById'],
+            transaction,
+        });
+        if (canManage(user, tournament)) {
+            return;
+        }
+    }
+    throw new HttpError(403, 'Only an admin or the person who recorded this game can change it');
+};
+
 const auditSnapshot = (game, participants) => ({
     shape: game.shape,
     status: game.status,
@@ -133,7 +150,14 @@ const createGame = async (req, input) => {
             throw notFound('Leaderboard');
         }
 
+        if (!leaderboard.active && !isScoreboardAdmin(req.user)) {
+            throw new HttpError(403, 'This leaderboard is hidden');
+        }
+
         const tournament = await assertTournament(input.tournamentId, leaderboard.id, transaction);
+        if (tournament && !canManage(req.user, tournament)) {
+            throw new HttpError(403, 'Only an admin or the tournament organiser can add tables');
+        }
         const prepared = await prepareGame(leaderboard, input, transaction);
         const game = await ScoreboardGame.create(
             {
@@ -182,6 +206,7 @@ const updateGame = async (req, id, input) => {
             throw notFound('Game');
         }
 
+        await assertGameAccess(req.user, game, transaction);
         const before = auditSnapshot(game, game.participants);
         const prepared = await prepareGame(game.leaderboard, input, transaction);
 
@@ -230,6 +255,7 @@ const deleteGame = async (req, id) =>
             throw notFound('Game');
         }
 
+        await assertGameAccess(req.user, game, transaction);
         await audit(req, transaction, {
             action: 'delete',
             entityType: 'game',

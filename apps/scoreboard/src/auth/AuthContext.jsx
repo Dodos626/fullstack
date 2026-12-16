@@ -47,18 +47,23 @@ export const AuthProvider = ({ children }) => {
         }
     }, [applyToken]);
 
-    const value = useMemo(
-        () => ({
+    const value = useMemo(() => {
+        const isAdmin = Boolean(session.me?.isAdmin);
+        const userId = session.me?.user?.id;
+        return {
             loading: session.loading,
             me: session.me,
             isLoggedIn: Boolean(session.me),
+            // Members record games and run tournaments; admins manage everything.
             canEdit: Boolean(session.me?.canEdit),
-            isAdmin: Boolean(session.me?.isAdmin),
+            isAdmin,
+            // Whether the user may change or delete a game, tournament or player:
+            // admins always, members only what they created.
+            canManage: (entity) => isAdmin || Boolean(userId && entity?.createdById === userId),
             login,
             logout,
-        }),
-        [session, login, logout]
-    );
+        };
+    }, [session, login, logout]);
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

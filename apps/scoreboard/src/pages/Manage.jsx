@@ -7,6 +7,7 @@ import { useApi } from '../hooks/useApi';
 import { useSearchParam } from '../hooks/useSearchParam';
 import { useI18n } from '../i18n/I18nContext';
 import { useActions } from '../actions/ActionsContext';
+import { useAuth } from '../auth/AuthContext';
 import { ClubForm } from '../forms/ClubForm';
 import { LeaderboardForm } from '../forms/LeaderboardForm';
 import { useGames } from '../games/GamesContext';
@@ -89,6 +90,7 @@ const Audit = () => {
 // Quick "add" actions for members, at the top of Manage (the sidebar has them on desktop).
 const QuickAdd = () => {
     const { t } = useI18n();
+    const { isAdmin } = useAuth();
     const { openNew, leaderboards } = useActions();
     const hasActive = leaderboards.some((entry) => entry.active);
 
@@ -108,14 +110,16 @@ const QuickAdd = () => {
                 <Icon name="userPlus" size={22} />
                 {t('player.new')}
             </button>
-            <button
-                type="button"
-                className={styles.quickAddItem}
-                onClick={() => openNew('leaderboard')}
-            >
-                <Icon name="trophy" size={22} />
-                {t('place.newLeaderboard')}
-            </button>
+            {isAdmin && (
+                <button
+                    type="button"
+                    className={styles.quickAddItem}
+                    onClick={() => openNew('leaderboard')}
+                >
+                    <Icon name="trophy" size={22} />
+                    {t('place.newLeaderboard')}
+                </button>
+            )}
         </div>
     );
 };
@@ -186,25 +190,84 @@ const Club = () => {
     );
 };
 
+// Logins at a glance: who can log in and whether they are a member or an admin.
+const Logins = () => {
+    const { t } = useI18n();
+    const state = useApi('/scoreboard/players');
+
+    return (
+        <Loadable state={state}>
+            {(players) => {
+                const withLogin = players.filter((player) => player.hasAccount);
+                return (
+                    <div className="stack">
+                        <p className="small muted">{t('roles.manageHint')}</p>
+                        {withLogin.length === 0 ? (
+                            <Empty icon="lock">{t('roles.none')}</Empty>
+                        ) : (
+                            <div className={dstyles.list}>
+                                {withLogin.map((player) => (
+                                    <Link
+                                        key={player.id}
+                                        to={`/players/${player.username}`}
+                                        className={dstyles.listItem}
+                                    >
+                                        <span className="grow">
+                                            <strong
+                                                className="ellipsis"
+                                                style={{ display: 'block' }}
+                                            >
+                                                {player.displayName}
+                                            </strong>
+                                            <span className="small muted">
+                                                @{player.username}
+                                                {player.account?.email
+                                                    ? ` · ${player.account.email}`
+                                                    : ''}
+                                            </span>
+                                        </span>
+                                        <Badge>
+                                            {t(`roles.${player.account?.role || 'scoreboard'}`)}
+                                        </Badge>
+                                    </Link>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                );
+            }}
+        </Loadable>
+    );
+};
+
 export const Manage = () => {
     const { t } = useI18n();
+    const { isAdmin } = useAuth();
     const [tab, setTab] = useSearchParam('tab', 'club');
 
     return (
         <div className="stack-lg">
             <header className={styles.hero}>
-                <h1>{t('manage.title')}</h1>
+                <h1>{isAdmin ? t('manage.title') : t('manage.memberTitle')}</h1>
+                {!isAdmin && <p className="small muted">{t('roles.memberHint')}</p>}
             </header>
             <QuickAdd />
-            <Tabs
-                value={tab}
-                onChange={setTab}
-                tabs={[
-                    { id: 'club', label: t('manage.club') },
-                    { id: 'audit', label: t('manage.audit') },
-                ]}
-            />
-            <Section>{tab === 'club' ? <Club /> : <Audit />}</Section>
+            {isAdmin && (
+                <>
+                    <Tabs
+                        value={tab}
+                        onChange={setTab}
+                        tabs={[
+                            { id: 'club', label: t('manage.club') },
+                            { id: 'logins', label: t('manage.accounts') },
+                            { id: 'audit', label: t('manage.audit') },
+                        ]}
+                    />
+                    <Section>
+                        {tab === 'logins' ? <Logins /> : tab === 'audit' ? <Audit /> : <Club />}
+                    </Section>
+                </>
+            )}
         </div>
     );
 };

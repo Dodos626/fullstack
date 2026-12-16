@@ -29,7 +29,7 @@ import { gameResultImage } from '../share/images';
 export const GameDetail = () => {
     const { id } = useParams();
     const { t, label, formatDate, language } = useI18n();
-    const { canEdit } = useAuth();
+    const { canEdit, canManage } = useAuth();
     const { gameFields, participantFields } = useGames();
     const navigate = useNavigate();
     const toast = useToast();
@@ -69,6 +69,8 @@ export const GameDetail = () => {
                 const leaderboard = game.leaderboard;
                 const gFields = gameFields(leaderboard);
                 const pFields = participantFields(leaderboard);
+                // Tournament tables can also be changed by the organiser; the API decides.
+                const mine = canManage(game) || (canEdit && Boolean(game.tournamentId));
 
                 return (
                     <div className="stack-lg">
@@ -90,12 +92,14 @@ export const GameDetail = () => {
                                         {
                                             label: t('common.edit'),
                                             icon: 'edit',
+                                            hidden: !mine,
                                             onClick: () => setEditing(true),
                                         },
                                         {
                                             label: t('common.delete'),
                                             icon: 'trash',
                                             danger: true,
+                                            hidden: !mine,
                                             onClick: remove,
                                         },
                                     ]}
@@ -245,13 +249,13 @@ export const GameDetail = () => {
                             />
                         )}
 
-                        {canEdit && game.status !== 'completed' && (
+                        {mine && game.status !== 'completed' && (
                             <Button variant="primary" block onClick={() => setEditing(true)}>
                                 {t('structure.enterResult')}
                             </Button>
                         )}
 
-                        {canEdit && (
+                        {mine && (
                             <RecordGameSheet
                                 open={editing}
                                 leaderboards={[leaderboard]}
