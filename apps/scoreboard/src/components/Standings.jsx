@@ -4,6 +4,7 @@ import { Avatar, Empty, Form } from './ui';
 import { useI18n } from '../i18n/I18nContext';
 import { useAuth } from '../auth/AuthContext';
 import { Icon, Medal } from './Icon';
+import { HotStreak } from './HotStreak';
 
 const record = (row) => `${row.wins}-${row.losses}-${row.draws}`;
 
@@ -31,7 +32,10 @@ export const Podium = ({ rows, minGames = 0 }) => {
                             <Medal rank={row.rank} size={24} />
                         </span>
                     </span>
-                    <span className={styles.podiumName}>{row.player?.firstName}</span>
+                    <span className={styles.podiumName}>
+                        {row.player?.firstName}
+                        <HotStreak streak={row.streak} />
+                    </span>
                     <span className={styles.podiumPts}>
                         {row.points} <span className="small muted">{t('leaderboard.points')}</span>
                     </span>
@@ -77,7 +81,8 @@ const rankRows = (rows, { minGames = 0 } = {}) => {
     };
 };
 
-const Row = ({ row, mine, unranked, recordLabel }) => {
+// `scoreLabel` (e.g. "VP") adds total and average victory points to each row.
+const Row = ({ row, mine, unranked, recordLabel, scoreLabel }) => {
     const { t } = useI18n();
     return (
         <Link
@@ -89,6 +94,9 @@ const Row = ({ row, mine, unranked, recordLabel }) => {
             <span className={styles.rank}>
                 {unranked ? (
                     '–'
+                ) : row.place && row.place.includes('–') ? (
+                    // Elimination placings shared by everyone out in the same round.
+                    <span className="small">{row.place}</span>
                 ) : row.rank && row.rank <= 3 && !row.tied ? (
                     <Medal rank={row.rank} size={28} />
                 ) : (
@@ -104,6 +112,7 @@ const Row = ({ row, mine, unranked, recordLabel }) => {
                 <span className={styles.whoText}>
                     <span className={styles.whoName}>
                         {row.player?.displayName || '?'}
+                        {!unranked && <HotStreak streak={row.streak} />}
                         {mine && <span className={styles.youTag}>{t('quick.you')}</span>}
                         {row.dropped && (
                             <span className="small muted"> · {t('tournament.dropped')}</span>
@@ -123,6 +132,17 @@ const Row = ({ row, mine, unranked, recordLabel }) => {
                                     {recordLabel ? recordLabel(row) : record(row)}
                                 </span>
                                 <span>{row.winRate}%</span>
+                                {scoreLabel && row.scoredGames > 0 && (
+                                    <span
+                                        title={t('leaderboard.scoreTotals', {
+                                            label: scoreLabel,
+                                            total: row.totalScore,
+                                            average: row.averageScore,
+                                        })}
+                                    >
+                                        ⌀ {row.averageScore} {scoreLabel}
+                                    </span>
+                                )}
                                 {row.form?.length > 0 && <Form results={row.form} />}
                             </>
                         )}
@@ -139,7 +159,7 @@ const Row = ({ row, mine, unranked, recordLabel }) => {
 
 // `minGames` hides players with fewer games under an "Unranked" heading (leaderboards only;
 // tournaments rank everyone). The logged-in player's row is highlighted.
-export const Standings = ({ rows, empty, minGames = 0, recordLabel }) => {
+export const Standings = ({ rows, empty, minGames = 0, recordLabel, scoreLabel }) => {
     const { t } = useI18n();
     const { me } = useAuth();
     const myId = me?.player?.id;
@@ -151,17 +171,18 @@ export const Standings = ({ rows, empty, minGames = 0, recordLabel }) => {
     const { ranked, unranked } = rankRows(rows, { minGames });
     const mineIndex = ranked.findIndex((row) => row.playerId === myId);
     const mine = ranked[mineIndex];
+    const usesPlaces = ranked.some((row) => row.place);
     const ahead =
         mineIndex > 0
             ? ranked
                   .slice(0, mineIndex)
                   .reverse()
-                  .find((row) => row.points > mine.points)
+                  .find((row) => (usesPlaces ? row.rank < mine.rank : row.points > mine.points))
             : null;
 
     return (
         <div className="stack">
-            {mine && (
+            {mine && mine.rank > 0 && (
                 <div className={styles.youBar}>
                     <span>
                         <strong>
@@ -169,11 +190,18 @@ export const Standings = ({ rows, empty, minGames = 0, recordLabel }) => {
                         </strong>
                         {' · '}
                         {ahead
-                            ? t('quick.behind', {
-                                  n: ahead.points - mine.points,
-                                  name: ahead.player?.firstName || ahead.player?.displayName,
-                              })
-                            : t('quick.leading')}
+                            ? usesPlaces
+                                ? t('quick.behindPlace', {
+                                      rank: mine.rank - ahead.rank,
+                                      name: ahead.player?.firstName || ahead.player?.displayName,
+                                  })
+                                : t('quick.behind', {
+                                      n: ahead.points - mine.points,
+                                      name: ahead.player?.firstName || ahead.player?.displayName,
+                                  })
+                            : (!usesPlaces && mineIndex === 0) || (usesPlaces && mine.rank === 1)
+                              ? t('quick.leading')
+                              : null}
                     </span>
                 </div>
             )}
@@ -185,6 +213,7 @@ export const Standings = ({ rows, empty, minGames = 0, recordLabel }) => {
                             row={row}
                             mine={row.playerId === myId}
                             recordLabel={recordLabel}
+                            scoreLabel={scoreLabel}
                         />
                     ))}
                 </div>

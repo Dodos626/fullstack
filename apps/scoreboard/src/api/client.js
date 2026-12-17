@@ -105,6 +105,10 @@ const mutate = async (promise) => {
     if (!result?.queued) {
         dataChanged();
     }
+    // A saved result announces the badges it earned (see BadgeCelebration).
+    if (result?.newBadges?.length) {
+        window.dispatchEvent(new CustomEvent('scoreboard:badges', { detail: result.newBadges }));
+    }
     return result;
 };
 

@@ -22,6 +22,7 @@ import { useSearchParam } from '../hooks/useSearchParam';
 import { MIN_RANKED_GAMES, Podium, Standings } from '../components/Standings';
 import { GameCard } from '../components/GameCard';
 import { FieldStats, StatTiles } from '../components/Stats';
+import { LeaderboardStats } from '../components/LeaderboardStats';
 import { useApi } from '../hooks/useApi';
 import { useTitle } from '../hooks/useTitle';
 import { useI18n } from '../i18n/I18nContext';
@@ -29,6 +30,8 @@ import { useAuth } from '../auth/AuthContext';
 import { useGames } from '../games/GamesContext';
 import { LeaderboardForm } from '../forms/LeaderboardForm';
 import { Icon } from '../components/Icon';
+import { GameMark } from '../components/GameMark';
+import { logoFor } from '../games/presentation';
 import { Pager } from '../components/Pager';
 
 const History = ({ base, filter }) => {
@@ -131,7 +134,7 @@ export const Leaderboard = () => {
     const { t, label } = useI18n();
     const { canEdit, isAdmin } = useAuth();
     const { getGame, getFormat, gameFields, allFields } = useGames();
-    const { openNew } = useActions();
+    const { openNew, openRecord } = useActions();
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
     const tab = searchParams.get('tab') || 'standings';
@@ -141,6 +144,7 @@ export const Leaderboard = () => {
             (current) => {
                 const copy = new URLSearchParams(current);
                 copy.delete('page');
+                copy.delete('stat');
                 if (next === 'standings') {
                     copy.delete('tab');
                 } else {
@@ -190,23 +194,13 @@ export const Leaderboard = () => {
 
                 return (
                     <div className="stack-lg">
-                        {canEdit && (
+                        {isAdmin && (
                             <PageActions>
                                 <Menu
                                     items={[
                                         {
-                                            label: t('leaderboard.newTournament'),
-                                            icon: 'swords',
-                                            hidden: !leaderboard.active,
-                                            onClick: () =>
-                                                openNew('tournament', {
-                                                    leaderboardId: leaderboard.id,
-                                                }),
-                                        },
-                                        {
                                             label: t('leaderboard.edit'),
                                             icon: 'edit',
-                                            hidden: !isAdmin,
                                             onClick: () => setEditing(true),
                                         },
                                     ]}
@@ -214,6 +208,15 @@ export const Leaderboard = () => {
                             </PageActions>
                         )}
                         <header className={styles.hero}>
+                            {logoFor(leaderboard.gameType, leaderboard.format) && (
+                                <GameMark
+                                    gameType={leaderboard.gameType}
+                                    format={leaderboard.format}
+                                    variant="logo"
+                                    size={56}
+                                    className={styles.heroLogo}
+                                />
+                            )}
                             <h1>{leaderboard.name}</h1>
                             <div className={styles.heroMeta}>
                                 <span>
@@ -226,6 +229,29 @@ export const Leaderboard = () => {
                             </div>
                             {leaderboard.description && (
                                 <p className="muted">{leaderboard.description}</p>
+                            )}
+                            {canEdit && leaderboard.active && (
+                                <div className={styles.heroActions}>
+                                    <Button
+                                        variant="primary"
+                                        onClick={() =>
+                                            openRecord({ leaderboardId: leaderboard.id })
+                                        }
+                                    >
+                                        <Icon name="plus" />
+                                        {t('leaderboard.recordHere')}
+                                    </Button>
+                                    <Button
+                                        onClick={() =>
+                                            openNew('tournament', {
+                                                leaderboardId: leaderboard.id,
+                                            })
+                                        }
+                                    >
+                                        <Icon name="swords" />
+                                        {t('leaderboard.newTournament')}
+                                    </Button>
+                                </div>
                             )}
                         </header>
 
@@ -278,7 +304,15 @@ export const Leaderboard = () => {
                             <div className={styles.standingsSplit}>
                                 <div className="stack">
                                     <Podium rows={data.standings} minGames={MIN_RANKED_GAMES} />
-                                    <Standings rows={data.standings} minGames={MIN_RANKED_GAMES} />
+                                    <Standings
+                                        rows={data.standings}
+                                        minGames={MIN_RANKED_GAMES}
+                                        scoreLabel={
+                                            format?.scored
+                                                ? label(game?.score?.short || game?.score?.label)
+                                                : undefined
+                                        }
+                                    />
                                     <p className="small muted">
                                         {t('leaderboard.pointsRules')}: {t('leaderboard.win')}{' '}
                                         {leaderboard.pointsConfig.win} · {t('leaderboard.draw')}{' '}
@@ -288,7 +322,7 @@ export const Leaderboard = () => {
                                             ? ` · ${t('leaderboard.participation')} +${leaderboard.pointsConfig.participation}`
                                             : ''}
                                         {leaderboard.pointsConfig.placement?.length
-                                            ? ` · ${t('shape.ffa')}: ${leaderboard.pointsConfig.placement.join('/')}`
+                                            ? ` · ${format?.scored ? t('leaderboard.byPlace') : t('shape.ffa')}: ${leaderboard.pointsConfig.placement.join('/')}`
                                             : ''}
                                     </p>
                                 </div>
@@ -308,127 +342,244 @@ export const Leaderboard = () => {
                         {tab === 'tournaments' && (
                             <div className="stack">
                                 <Tournaments tournaments={data.tournaments} />
-                                {canEdit && leaderboard.active && (
-                                    <Button
-                                        variant="ghost"
-                                        onClick={() =>
-                                            openNew('tournament', { leaderboardId: leaderboard.id })
-                                        }
-                                    >
-                                        <Icon name="plus" />
-                                        {t('leaderboard.newTournament')}
-                                    </Button>
-                                )}
                             </div>
                         )}
-                        {tab === 'stats' && (
-                            <div className="stack-lg">
-                                {top && (
-                                    <StatTiles
-                                        items={[
-                                            {
-                                                label: t('leaderboard.games'),
-                                                value: data.totals.games,
-                                            },
-                                            {
-                                                label: t('place.players'),
-                                                value: data.totals.players,
-                                            },
-                                            {
-                                                label: t('leaderboard.bestStreak'),
-                                                value: Math.max(
-                                                    ...data.standings.map(
-                                                        (row) => row.bestWinStreak || 0
-                                                    )
-                                                ),
-                                            },
-                                        ]}
-                                    />
-                                )}
-                                {Object.keys(data.insights.numeric).length > 0 && (
-                                    <StatTiles
-                                        items={Object.entries(data.insights.numeric).flatMap(
-                                            ([key, entry]) => {
-                                                const field = allFields(leaderboard).find(
-                                                    (item) => item.key === key
-                                                );
-                                                const name = label(field?.label) || key;
-                                                return [
-                                                    {
-                                                        label: `${t('stats.avg')} ${name}`,
-                                                        value: entry.average,
-                                                    },
-                                                    {
-                                                        label: `${t('stats.range')} ${name}`,
-                                                        value: `${entry.min}–${entry.max}`,
-                                                    },
-                                                ];
-                                            }
-                                        )}
-                                    />
-                                )}
-                                <Section title={t('stats.activity')}>
-                                    <Card>
-                                        <Columns
-                                            data={data.insights.monthly}
-                                            value={(entry) => entry.games}
-                                            label={(entry) => entry.month.slice(5)}
-                                        />
-                                    </Card>
-                                </Section>
-                                {data.insights.rivalries.length > 0 && (
-                                    <Section title={t('stats.topRivalries')}>
-                                        <div className={dstyles.list}>
-                                            {data.insights.rivalries.map((entry) => (
-                                                <Link
-                                                    key={`${entry.a.id}-${entry.b.id}`}
-                                                    to={`/vs/${entry.a.username}/${entry.b.username}?leaderboardId=${leaderboard.id}`}
-                                                    className={styles.rivalryRow}
-                                                >
-                                                    <span className="row ellipsis">
-                                                        <Avatar player={entry.a} />
-                                                        <span className="ellipsis">
-                                                            {entry.a.firstName}
-                                                        </span>
-                                                    </span>
-                                                    <span
-                                                        className="tabular"
-                                                        style={{ textAlign: 'center' }}
-                                                    >
-                                                        <strong
-                                                            style={{ color: 'var(--accent-text)' }}
-                                                        >
-                                                            {entry.aWins}
-                                                        </strong>
-                                                        {' – '}
-                                                        <strong
-                                                            style={{ color: 'var(--danger-text)' }}
-                                                        >
-                                                            {entry.bWins}
-                                                        </strong>
-                                                    </span>
-                                                    <span
-                                                        className="row ellipsis"
-                                                        style={{ justifyContent: 'flex-end' }}
-                                                    >
-                                                        <span className="ellipsis">
-                                                            {entry.b.firstName}
-                                                        </span>
-                                                        <Avatar player={entry.b} />
-                                                    </span>
-                                                </Link>
-                                            ))}
+                        {tab === 'stats' &&
+                            (data.breakdowns ? (
+                                <LeaderboardStats
+                                    breakdowns={data.breakdowns}
+                                    fields={allFields(leaderboard)}
+                                    overview={
+                                        <div className="stack-lg">
+                                            {top && (
+                                                <StatTiles
+                                                    items={[
+                                                        {
+                                                            label: t('leaderboard.games'),
+                                                            value: data.totals.games,
+                                                        },
+                                                        {
+                                                            label: t('place.players'),
+                                                            value: data.totals.players,
+                                                        },
+                                                        {
+                                                            label: t('leaderboard.bestStreak'),
+                                                            value: Math.max(
+                                                                ...data.standings.map(
+                                                                    (row) => row.bestWinStreak || 0
+                                                                )
+                                                            ),
+                                                        },
+                                                    ]}
+                                                />
+                                            )}
+                                            {Object.keys(data.insights.numeric).length > 0 && (
+                                                <StatTiles
+                                                    items={Object.entries(
+                                                        data.insights.numeric
+                                                    ).flatMap(([key, entry]) => {
+                                                        const field = allFields(leaderboard).find(
+                                                            (item) => item.key === key
+                                                        );
+                                                        const name = label(field?.label) || key;
+                                                        return [
+                                                            {
+                                                                label: `${t('stats.avg')} ${name}`,
+                                                                value: entry.average,
+                                                            },
+                                                            {
+                                                                label: `${t('stats.range')} ${name}`,
+                                                                value: `${entry.min}–${entry.max}`,
+                                                            },
+                                                        ];
+                                                    })}
+                                                />
+                                            )}
+                                            <Section title={t('stats.activity')}>
+                                                <Card>
+                                                    <Columns
+                                                        data={data.insights.monthly}
+                                                        value={(entry) => entry.games}
+                                                        label={(entry) => entry.month.slice(5)}
+                                                    />
+                                                </Card>
+                                            </Section>
+                                            {data.insights.rivalries.length > 0 && (
+                                                <Section title={t('stats.topRivalries')}>
+                                                    <div className={dstyles.list}>
+                                                        {data.insights.rivalries.map((entry) => (
+                                                            <Link
+                                                                key={`${entry.a.id}-${entry.b.id}`}
+                                                                to={`/vs/${entry.a.username}/${entry.b.username}?leaderboardId=${leaderboard.id}`}
+                                                                className={styles.rivalryRow}
+                                                            >
+                                                                <span className="row ellipsis">
+                                                                    <Avatar player={entry.a} />
+                                                                    <span className="ellipsis">
+                                                                        {entry.a.firstName}
+                                                                    </span>
+                                                                </span>
+                                                                <span
+                                                                    className="tabular"
+                                                                    style={{ textAlign: 'center' }}
+                                                                >
+                                                                    <strong
+                                                                        style={{
+                                                                            color: 'var(--accent-text)',
+                                                                        }}
+                                                                    >
+                                                                        {entry.aWins}
+                                                                    </strong>
+                                                                    {' – '}
+                                                                    <strong
+                                                                        style={{
+                                                                            color: 'var(--danger-text)',
+                                                                        }}
+                                                                    >
+                                                                        {entry.bWins}
+                                                                    </strong>
+                                                                </span>
+                                                                <span
+                                                                    className="row ellipsis"
+                                                                    style={{
+                                                                        justifyContent: 'flex-end',
+                                                                    }}
+                                                                >
+                                                                    <span className="ellipsis">
+                                                                        {entry.b.firstName}
+                                                                    </span>
+                                                                    <Avatar player={entry.b} />
+                                                                </span>
+                                                            </Link>
+                                                        ))}
+                                                    </div>
+                                                </Section>
+                                            )}
+                                            {!data.breakdowns && (
+                                                <Section>
+                                                    <FieldStats
+                                                        stats={data.stats}
+                                                        fields={allFields(leaderboard)}
+                                                    />
+                                                </Section>
+                                            )}
                                         </div>
+                                    }
+                                />
+                            ) : (
+                                <div className="stack-lg">
+                                    {top && (
+                                        <StatTiles
+                                            items={[
+                                                {
+                                                    label: t('leaderboard.games'),
+                                                    value: data.totals.games,
+                                                },
+                                                {
+                                                    label: t('place.players'),
+                                                    value: data.totals.players,
+                                                },
+                                                {
+                                                    label: t('leaderboard.bestStreak'),
+                                                    value: Math.max(
+                                                        ...data.standings.map(
+                                                            (row) => row.bestWinStreak || 0
+                                                        )
+                                                    ),
+                                                },
+                                            ]}
+                                        />
+                                    )}
+                                    {Object.keys(data.insights.numeric).length > 0 && (
+                                        <StatTiles
+                                            items={Object.entries(data.insights.numeric).flatMap(
+                                                ([key, entry]) => {
+                                                    const field = allFields(leaderboard).find(
+                                                        (item) => item.key === key
+                                                    );
+                                                    const name = label(field?.label) || key;
+                                                    return [
+                                                        {
+                                                            label: `${t('stats.avg')} ${name}`,
+                                                            value: entry.average,
+                                                        },
+                                                        {
+                                                            label: `${t('stats.range')} ${name}`,
+                                                            value: `${entry.min}–${entry.max}`,
+                                                        },
+                                                    ];
+                                                }
+                                            )}
+                                        />
+                                    )}
+                                    <Section title={t('stats.activity')}>
+                                        <Card>
+                                            <Columns
+                                                data={data.insights.monthly}
+                                                value={(entry) => entry.games}
+                                                label={(entry) => entry.month.slice(5)}
+                                            />
+                                        </Card>
                                     </Section>
-                                )}
-                                <Section>
-                                    <FieldStats
-                                        stats={data.stats}
-                                        fields={allFields(leaderboard)}
-                                    />
-                                </Section>
-                            </div>
-                        )}
+                                    {data.insights.rivalries.length > 0 && (
+                                        <Section title={t('stats.topRivalries')}>
+                                            <div className={dstyles.list}>
+                                                {data.insights.rivalries.map((entry) => (
+                                                    <Link
+                                                        key={`${entry.a.id}-${entry.b.id}`}
+                                                        to={`/vs/${entry.a.username}/${entry.b.username}?leaderboardId=${leaderboard.id}`}
+                                                        className={styles.rivalryRow}
+                                                    >
+                                                        <span className="row ellipsis">
+                                                            <Avatar player={entry.a} />
+                                                            <span className="ellipsis">
+                                                                {entry.a.firstName}
+                                                            </span>
+                                                        </span>
+                                                        <span
+                                                            className="tabular"
+                                                            style={{ textAlign: 'center' }}
+                                                        >
+                                                            <strong
+                                                                style={{
+                                                                    color: 'var(--accent-text)',
+                                                                }}
+                                                            >
+                                                                {entry.aWins}
+                                                            </strong>
+                                                            {' – '}
+                                                            <strong
+                                                                style={{
+                                                                    color: 'var(--danger-text)',
+                                                                }}
+                                                            >
+                                                                {entry.bWins}
+                                                            </strong>
+                                                        </span>
+                                                        <span
+                                                            className="row ellipsis"
+                                                            style={{ justifyContent: 'flex-end' }}
+                                                        >
+                                                            <span className="ellipsis">
+                                                                {entry.b.firstName}
+                                                            </span>
+                                                            <Avatar player={entry.b} />
+                                                        </span>
+                                                    </Link>
+                                                ))}
+                                            </div>
+                                        </Section>
+                                    )}
+                                    {!data.breakdowns && (
+                                        <Section>
+                                            <FieldStats
+                                                stats={data.stats}
+                                                fields={allFields(leaderboard)}
+                                            />
+                                        </Section>
+                                    )}
+                                </div>
+                            ))}
 
                         {isAdmin && (
                             <LeaderboardForm

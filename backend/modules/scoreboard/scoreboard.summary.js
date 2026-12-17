@@ -1,5 +1,5 @@
 const { computeHeadToHead, pickRivals } = require('./scoreboard.stats');
-const { computeBadges } = require('./scoreboard.badges');
+const { computeBadges, boardTitle } = require('./scoreboard.badges');
 
 // Year in review ("Wrapped") for one player, from plain completed stat games.
 
@@ -29,7 +29,7 @@ const tally = (map, id, label, won) => {
 const top = (map) =>
     [...map.values()].sort((a, b) => b.games - a.games || b.wins - a.wins)[0] || null;
 
-const computeSummary = (games, playerId, year, { allGames } = {}) => {
+const computeSummary = (games, playerId, year, { allGames, tournaments } = {}) => {
     const inYear = games
         .filter((game) => yearOf(game.playedAt) === year)
         .filter((game) =>
@@ -41,6 +41,7 @@ const computeSummary = (games, playerId, year, { allGames } = {}) => {
     let minutes = 0;
     const days = new Map();
     const months = new Array(12).fill(0);
+    const monthWins = new Array(12).fill(0);
     const weekdays = new Array(7).fill(0);
     const byGameType = new Map();
     const commanders = new Map();
@@ -66,6 +67,7 @@ const computeSummary = (games, playerId, year, { allGames } = {}) => {
         day.wins += won ? 1 : 0;
         days.set(day.date, day);
         months[date.getUTCMonth()] += 1;
+        monthWins[date.getUTCMonth()] += won ? 1 : 0;
         weekdays[date.getUTCDay()] += 1;
 
         streak = won ? streak + 1 : 0;
@@ -86,8 +88,8 @@ const computeSummary = (games, playerId, year, { allGames } = {}) => {
         if (gameType === 'fab' && typeof hero === 'string' && hero.trim()) {
             tally(heroes, hero.trim().toLowerCase(), hero.trim(), won);
         }
-        const title = game.meta?.title;
-        if (gameType === 'boardgame' && typeof title === 'string' && title.trim()) {
+        const title = boardTitle(game);
+        if (title) {
             tally(titles, title.trim().toLowerCase(), title.trim(), won);
         }
     }
@@ -106,13 +108,18 @@ const computeSummary = (games, playerId, year, { allGames } = {}) => {
     const rivals = pickRivals(headToHead);
     const boardGame = top(titles);
 
-    const badges = computeBadges(games, playerId, { allGames });
+    const badges = computeBadges(games, playerId, { allGames, tournaments });
     const badgesEarnedThisYear = badges.history.filter((badge) => yearOf(badge.earnedAt) === year);
 
     return {
         year,
         totals,
         busiestMonth: totals.games ? { month: months.indexOf(busiest) + 1, games: busiest } : null,
+        monthly: months.map((count, index) => ({
+            month: index + 1,
+            games: count,
+            wins: monthWins[index],
+        })),
         // 0 = Sunday … 6 = Saturday
         favouriteDay: totals.games
             ? { weekday: weekdays.indexOf(favourite), games: favourite }
@@ -142,4 +149,67 @@ const computeSummary = (games, playerId, year, { allGames } = {}) => {
     };
 };
 
-module.exports = { computeSummary, yearsPlayed };
+// Where a player finished one tournament, from its getTournament() bracket and standings:
+// { place, top } where `top` means "made the top `place`" (knocked out in a cut round of
+// that many players); otherwise `place` is the rank in the standings. Null if unplaced.
+const tournamentFinish = ({ bracket, standings }, playerId) => {
+    if (bracket && !bracket.projected) {
+        if (bracket.championId === playerId) {
+            return { place: 1, top: false };
+        }
+        // Swiss-cut brackets use numbered rounds; elimination events use sections
+        // (winners, losers, finals) with their own round lists.
+        if (bracket.sections) {
+            const lastPlayed = bracket.sections
+                .flatMap((section) => section.rounds || [])
+                .filter((round) =>
+                    round.tables?.some((table) =>
+                        table.slots?.some((slot) => slot.playerId === playerId)
+                    )
+                )
+                .at(-1);
+            if (lastPlayed) {
+                const table = lastPlayed.tables.find((entry) =>
+                    entry.slots?.some((slot) => slot.playerId === playerId)
+                );
+                const size = table?.slots?.length || 2;
+                return size === 2 ? { place: 2, top: false } : { place: size, top: true };
+            }
+        }
+        if (!Array.isArray(bracket.rounds)) {
+            const row = (standings || []).find((entry) => entry.playerId === playerId);
+            return row?.rank && row.games > 0 ? { place: row.rank, top: false } : null;
+        }
+        const reached = bracket.rounds.filter((round) =>
+            [...round.tables.flatMap((table) => table.slots), ...round.waiting].some(
+                (slot) => slot.playerId === playerId
+            )
+        );
+        const last = reached.at(-1);
+        if (last) {
+            const players =
+                last.tables.reduce((sum, table) => sum + table.slots.length, 0) +
+                last.waiting.length;
+            // Losing a two-player final is a plain second place.
+            return players === 2 ? { place: 2, top: false } : { place: players, top: true };
+        }
+    }
+    const row = (standings || []).find((entry) => entry.playerId === playerId);
+    return row?.rank && row.games > 0 ? { place: row.rank, top: false } : null;
+};
+
+// Tournament tile for the year: events entered, titles won and the best finish.
+// `events` is [{ id, name, finished, finish }] with `finish` from tournamentFinish().
+const summarizeTournaments = (events) => {
+    const placed = events.filter((event) => event.finished && event.finish);
+    const best = [...placed].sort(
+        (a, b) => a.finish.place - b.finish.place || Number(a.finish.top) - Number(b.finish.top)
+    )[0];
+    return {
+        entered: events.length,
+        titles: placed.filter((event) => event.finish.place === 1 && !event.finish.top).length,
+        bestFinish: best ? { ...best.finish, tournamentId: best.id, name: best.name } : null,
+    };
+};
+
+module.exports = { computeSummary, yearsPlayed, tournamentFinish, summarizeTournaments };

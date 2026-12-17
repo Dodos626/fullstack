@@ -16,8 +16,10 @@ test('board game catalog entries are unique and well formed', () => {
             assert.ok(game.factionLabel?.en && game.factionLabel?.el, game.id);
         }
     }
-    assert.ok(boardgames.some((game) => game.name === 'Catan'));
-    assert.ok(boardgames.some((game) => game.name.startsWith('Twilight Imperium')));
+    // These have their own game types now.
+    assert.ok(!boardgames.some((game) => game.name === 'Catan'));
+    assert.ok(!boardgames.some((game) => game.name.startsWith('Twilight Imperium')));
+    assert.ok(!boardgames.some((game) => game.name.startsWith('Dune: Imperium')));
 });
 
 test('flesh and blood formats and hero search', () => {

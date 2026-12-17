@@ -1,0 +1,62 @@
+.games {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 8px;
+}
+
+.game {
+    display: grid;
+    gap: 8px;
+    justify-items: center;
+    align-content: center;
+    min-height: 96px;
+    padding: 12px 8px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface-solid);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+    transition:
+        border-color 0.15s var(--ease),
+        background 0.15s var(--ease);
+}
+
+.game:hover {
+    border-color: var(--accent);
+}
+
+.gameActive {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 14%, var(--surface-solid));
+    box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.gameLogo {
+    display: grid;
+    place-items: center;
+    height: 40px;
+    max-width: 100%;
+}
+
+.gameName {
+    font-size: 0.85rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+}
+
+.locked {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--muted);
+}
+
+.locked strong {
+    color: var(--text);
+}

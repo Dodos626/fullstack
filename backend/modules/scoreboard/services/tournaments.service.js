@@ -8,7 +8,7 @@ const {
     ScoreboardGame,
     ScoreboardGameParticipant,
 } = require('../../../models');
-const { getGame } = require('../games');
+const { getFormat, tournamentKindsFor, tournamentRulesFor } = require('../games');
 const {
     SCORING,
     computeTournamentStandings,
@@ -18,12 +18,28 @@ const {
     pairPods,
     cutPairings,
     podCutTables,
+    podCutWaiting,
     cutWinners,
+    finalTables,
+    bracketTemplate,
+    draftPods,
+    draftFirstRound,
+    draftPlayoff,
+    CUT_SIZES,
     recommendedRounds,
     recommendedCut,
     recommendedPodRounds,
     recommendedPodCut,
 } = require('../scoreboard.tournament');
+const { roundRobinStandings } = require('../scoreboard.brackets');
+const { computeStandings } = require('../scoreboard.stats');
+const {
+    isElimination,
+    elimOptions,
+    pairBracketRound,
+    roundRobinRound,
+    eliminationBracket,
+} = require('./brackets.service');
 const { HttpError, notFound } = require('../scoreboard.errors');
 const {
     playerAttributes,
@@ -37,21 +53,30 @@ const {
     attachPlayers,
     audit,
     plain,
+    loadStatGames,
 } = require('./shared');
 
 // Tournament configuration lives in `meta`:
-//   structure: 'swiss' | 'pods' | 'manual'
-//   scoring:   'mtr' | 'fab' | 'cedh' | 'placement'
+//   structure: 'swiss' | 'draft' | 'pods' | 'tables' | 'manual'
+//   plan:      { rounds, cut } fixed when round 1 is paired, so drops don't change it
+//   pods:      draft pods, [[playerId in draft seat order]], set when round 1 is paired
+//   scoring:   'mtr' | 'fab' | 'cedh' | 'placement' | 'vp'
 //   rounds:    planned Swiss rounds; cut: top-cut size (0 = none)
 //   roundMinutes: default round timer
 //   pairings:  { [round]: { tables: [[playerId…]], byes: [playerId], phase: 'swiss'|'cut' } }
 //   phase:     'swiss' | 'cut' | 'done'
+//   table:     for 'tables', seats per table by game shape (from the game's rules)
+//   placement: points by finishing place for 'vp' scoring (from the game's rules)
 const configOf = (tournament, leaderboard) => {
     const meta = tournament.meta || {};
-    const kind = getGame(leaderboard.gameType)?.tournamentKinds.find(
+    const kind = tournamentKindsFor(leaderboard.gameType, leaderboard.format).find(
         (entry) => entry.id === tournament.kind
     );
+    const definition = getFormat(leaderboard.gameType, leaderboard.format);
+    const rules = definition?.tournament || {};
     const structure = meta.structure || kind?.structure || 'manual';
+    // Board game tables play the shape chosen for the event (Uprising: free-for-all or 3v3).
+    const shape = meta.shape || leaderboard.defaultShape;
     return {
         structure,
         scoring:
@@ -60,12 +85,47 @@ const configOf = (tournament, leaderboard) => {
             (structure === 'pods' ? 'cedh' : leaderboard.gameType === 'fab' ? 'fab' : 'mtr'),
         rounds: meta.rounds ?? null,
         cut: meta.cut ?? null,
+        plan: meta.plan || null,
+        pods: meta.pods || null,
         roundMinutes: meta.roundMinutes ?? kind?.roundMinutes ?? null,
         seed: meta.seed ?? tournament.id,
         pairings: meta.pairings || {},
         phase: meta.phase || 'swiss',
+        shape: rules.table?.[shape] ? shape : 'ffa',
+        // Magic matches: the event's best-of, else the leaderboard's, else the format's.
+        bestOf: definition?.bestOf
+            ? (meta.bestOf ?? leaderboard.pointsConfig?.bestOf ?? definition.bestOf)
+            : null,
+        table: rules.table?.[shape] || rules.table?.ffa || null,
+        defaultRounds: rules.rounds ?? null,
+        placement: rules.placement || null,
+        // Round robin: the schedule fixed at round 1. Elimination: options and seeds.
+        schedule: meta.schedule || null,
+        elim: elimOptions(meta),
+        bracketSeeds: meta.bracketSeeds || null,
     };
 };
+
+// Points for each finishing place and result, from the game's rules where it has them.
+// A bye in a VP event scores like the first place in the bottom half of a table
+// (Dune 2, TI4 1, Catan 0, Uprising teams the losing team's points), never like a win.
+const pointsOf = (config) => {
+    if (config.scoring !== 'vp' || !config.placement) {
+        return undefined;
+    }
+    const seats = config.table?.fixed ? 2 : config.table?.size || config.placement.length;
+    return {
+        placement: config.placement,
+        win: config.placement[0],
+        bye: Number(config.placement[Math.floor(seats / 2)]) || 0,
+    };
+};
+
+const scoringOptions = (config) => ({
+    scoring: config.scoring,
+    points: pointsOf(config),
+    byes: byesOf(config),
+});
 
 const byesOf = (config) =>
     Object.fromEntries(
@@ -74,10 +134,70 @@ const byesOf = (config) =>
             .map(([round, entry]) => [round, entry.byes])
     );
 
-const recommend = (structure, players) =>
-    structure === 'pods'
-        ? { rounds: recommendedPodRounds(players), cut: recommendedPodCut(players) }
-        : { rounds: recommendedRounds(players), cut: recommendedCut(players) };
+// Board game tables: the game's preliminary rounds (or one round per 4 players, up to 3),
+// then a final table once there are enough players for two full tables.
+const recommendTables = (config, players) => {
+    const size = config.table?.size || 4;
+    return {
+        rounds: config.defaultRounds || Math.min(3, Math.max(1, Math.ceil(players / 4))),
+        cut: players >= size * 2 && !config.table?.fixed ? size : 0,
+    };
+};
+
+// Draft: three rounds (a pod of 8 plays three), no cut unless the organiser adds the
+// top 8 draft playoff.
+// Round robin: one round per opponent (plus a sit-out round when odd), no cut by default.
+// Elimination: one round per bracket round; double elimination about twice that.
+const bracketRounds = (players) => Math.ceil(Math.log2(Math.max(2, players)));
+const recommend = (config, players) =>
+    config.structure === 'roundrobin'
+        ? {
+              rounds: config.schedule?.length || Math.max(1, players % 2 ? players : players - 1),
+              cut: 0,
+          }
+        : config.structure === 'elimination'
+          ? { rounds: bracketRounds(players), cut: 0 }
+          : config.structure === 'double'
+            ? { rounds: bracketRounds(players) * 2 + 1, cut: 0 }
+            : config.structure === 'tables'
+              ? recommendTables(config, players)
+              : config.structure === 'pods'
+                ? { rounds: recommendedPodRounds(players), cut: recommendedPodCut(players) }
+                : config.structure === 'draft'
+                  ? { rounds: 3, cut: 0 }
+                  : { rounds: recommendedRounds(players), cut: recommendedCut(players) };
+
+// The rounds and cut being played: fixed at round 1 (MTR 10.2: once announced, it
+// doesn't change), recommended until then.
+const planOf = (config, players) => {
+    const recommended = recommend(config, players);
+    return {
+        rounds: config.rounds || config.plan?.rounds || recommended.rounds,
+        cut: config.cut ?? config.plan?.cut ?? recommended.cut,
+    };
+};
+
+// Cut sizes this structure can play (board game finals: one table of the game's size).
+const assertCut = (structure, cut) => {
+    const allowed = CUT_SIZES[structure];
+    if (cut === null || cut === undefined || !allowed) {
+        return;
+    }
+    if (!allowed.includes(Number(cut))) {
+        throw new HttpError(
+            400,
+            structure === 'pods'
+                ? 'Commander pods cut to 4, 10 or 16 players'
+                : structure === 'draft'
+                  ? 'A draft cuts to the top 8 or plays no cut'
+                  : structure === 'roundrobin'
+                    ? 'A round robin cuts to the top 2 or 4, or plays no cut'
+                    : isElimination(structure)
+                      ? 'An elimination bracket has no top cut'
+                      : 'The top cut is 2, 4 or 8 players'
+        );
+    }
+};
 
 const serializeTournament = (tournament) => ({
     id: tournament.id,
@@ -93,11 +213,28 @@ const serializeTournament = (tournament) => ({
     createdById: tournament.createdById ?? null,
 });
 
-const assertKind = (gameType, kind) => {
-    const game = getGame(gameType);
-
-    if (!game?.tournamentKinds.some((entry) => entry.id === kind)) {
+const assertKind = (leaderboard, kind) => {
+    if (
+        !tournamentKindsFor(leaderboard.gameType, leaderboard.format).some(
+            (entry) => entry.id === kind
+        )
+    ) {
         throw new HttpError(400, 'Unknown tournament type for this game');
+    }
+};
+
+// Structure and scoring must suit the game (no Swiss for Catan, no MTR for TI4).
+const assertRules = (leaderboard, { structure, scoring, shape, cut }) => {
+    const rules = tournamentRulesFor(leaderboard.gameType, leaderboard.format);
+    assertCut(structure, cut);
+    if (shape && !rules.shapes.includes(shape)) {
+        throw new HttpError(400, 'This game cannot be played that way in a tournament');
+    }
+    if (structure && !rules.structures.includes(structure)) {
+        throw new HttpError(400, 'That tournament structure does not fit this game');
+    }
+    if (scoring && structure !== 'manual' && !rules.scoring.includes(scoring)) {
+        throw new HttpError(400, 'That scoring does not fit this game');
     }
 };
 
@@ -136,7 +273,7 @@ const getTournament = async (id, viewer) => {
     const pointsConfig =
         config.structure === 'manual'
             ? tournament.leaderboard.pointsConfig
-            : { ...SCORING[config.scoring], participation: 0 };
+            : { ...SCORING[config.scoring], ...pointsOf(config), participation: 0 };
     const swissGames = games
         .filter((game) => game.status === 'completed')
         .map((game) => game.get({ plain: true }))
@@ -145,7 +282,9 @@ const getTournament = async (id, viewer) => {
         playerId: entry.playerId,
         dropped: entry.dropped,
     }));
-    const standings = computeTournamentStandings(
+    const rankRows =
+        config.structure === 'roundrobin' ? roundRobinStandings : computeTournamentStandings;
+    const standings = rankRows(
         entrantList,
         swissGames.map((game) => ({
             ...game,
@@ -154,7 +293,7 @@ const getTournament = async (id, viewer) => {
                 seat: participant.meta?.seat,
             })),
         })),
-        { scoring: config.scoring, byes: byesOf(config) }
+        scoringOptions(config)
     ).map((row) => ({
         playerId: row.playerId,
         rank: row.rank,
@@ -166,6 +305,7 @@ const getTournament = async (id, viewer) => {
         byes: row.byes,
         winRate: row.matches ? Math.round((row.wins / row.matches) * 1000) / 10 : 0,
         tiebreakers: {
+            ...(config.structure === 'roundrobin' ? { h2h: row.h2h } : {}),
             omwp: row.omwp,
             gwp: row.gwp,
             ogwp: row.ogwp,
@@ -173,11 +313,17 @@ const getTournament = async (id, viewer) => {
             cmp: row.cmp,
             mlp: row.mlp,
             omlp: row.omlp,
+            ...(config.scoring === 'vp'
+                ? { totalVp: row.totalVp, vpShare: row.vpShare, seconds: row.seconds }
+                : {}),
         },
         form: Object.keys(row.roundResults)
             .sort((a, b) => a - b)
             .map(
-                (round) => ({ win: 'W', loss: 'L', draw: 'D', bye: 'W' })[row.roundResults[round]]
+                (round) =>
+                    ({ win: 'W', loss: 'L', draw: 'D', bye: config.scoring === 'vp' ? 'D' : 'W' })[
+                        row.roundResults[round]
+                    ]
             ),
     }));
     const activeCount = entrantList.filter((entry) => !entry.dropped).length;
@@ -199,10 +345,40 @@ const getTournament = async (id, viewer) => {
         );
         rounds.set(round, list);
     }
+    // Round-robin rounds can consist entirely of forfeits after drops, leaving no
+    // game rows. Still expose the scheduled round so controls and sit-outs stay usable.
+    for (const round of Object.keys(config.pairings)) {
+        if (!rounds.has(Number(round))) rounds.set(Number(round), []);
+    }
+
+    const plan = config.plan || planOf({ ...config, rounds: null, cut: null }, activeCount);
+    const bracket = isElimination(config.structure)
+        ? eliminationBracket(
+              config,
+              games.map((game) => game.get({ plain: true })),
+              entrantList.filter((entry) => !entry.dropped),
+              dropped
+          )
+        : buildBracket(
+              config,
+              plan,
+              games,
+              standings.filter((row) => !dropped.has(row.playerId))
+          );
+    // Elimination standings follow the bracket: final placings (1, 2, 3-4, 5-8…), not points.
+    if (bracket?.placements) {
+        const placeOf = (row) => bracket.placements[row.playerId]?.rank ?? Infinity;
+        standings.sort((a, b) => placeOf(a) - placeOf(b) || a.rank - b.rank);
+        for (const row of standings) {
+            row.rank = bracket.placements[row.playerId]?.rank ?? row.rank;
+            row.place = bracket.placements[row.playerId]?.label ?? null;
+        }
+    }
 
     return {
         tournament: serializeTournament(tournament),
         leaderboard: serializeLeaderboard(tournament.leaderboard),
+        bracket,
         entrants: tournament.entries
             .map((entry) => ({
                 ...serializePlayer(entry.player, { viewer }),
@@ -216,7 +392,12 @@ const getTournament = async (id, viewer) => {
         structure: {
             ...config,
             seed: undefined,
-            recommended: recommend(config.structure, activeCount),
+            defaultRounds: undefined,
+            // The plan being played: fixed at round 1, recommended before that.
+            recommended: config.plan || planOf({ ...config, rounds: null, cut: null }, activeCount),
+            planFixed: Boolean(config.plan),
+            draftPods: config.pods || null,
+            bracketSeeds: undefined,
             byes: config.pairings[tournament.currentRound]?.byes || [],
             currentPhase: config.pairings[tournament.currentRound]?.phase || null,
             paired: Boolean(config.pairings[tournament.currentRound]),
@@ -227,9 +408,87 @@ const getTournament = async (id, viewer) => {
                 round,
                 phase: config.pairings[round]?.phase || 'swiss',
                 byes: config.pairings[round]?.byes || [],
+                // Round robin: who sits out; elimination: the bracket match of each table.
+                ...(config.pairings[round]?.rest ? { rest: config.pairings[round].rest } : {}),
+                ...(config.pairings[round]?.matches
+                    ? { matches: config.pairings[round].matches }
+                    : {}),
                 games: roundGames,
             })),
         serverTime: new Date().toISOString(),
+    };
+};
+
+// The Swiss → top cut flow for the bracket chart. Each cut round lists its tables with the
+// players (or the seed / earlier table they come from while still unknown) and the winner
+// once the table is finished. Null for events without a cut.
+const buildBracket = (config, plan, games, standings) => {
+    if (config.structure === 'manual') return null;
+    const pairedSeeds = Object.values(config.pairings).find((entry) => entry.seeds)?.seeds;
+    const cut = pairedSeeds?.length ?? config.cut ?? plan.cut;
+    const template = bracketTemplate({ structure: config.structure, cut, table: config.table });
+    if (!template.length) return null;
+    const cutRounds = Object.keys(config.pairings)
+        .map(Number)
+        .filter((round) => config.pairings[round].phase === 'cut')
+        .sort((a, b) => a - b);
+    // Before the cut: the current Swiss standings show who would make it.
+    const seeds = pairedSeeds || null;
+    const projected = seeds ? null : standings.filter((row) => row.games > 0);
+    const seedPlayer = (seed) => seeds?.[seed - 1] ?? projected?.[seed - 1]?.playerId ?? null;
+    const seedOf = (playerId) => (seeds ? seeds.indexOf(playerId) + 1 || null : null);
+    const plainGames = games.map((game) => game.get({ plain: true }));
+
+    const rounds = [];
+    template.forEach((step, index) => {
+        const round = cutRounds[index] ?? null;
+        const actual = round ? config.pairings[round] : null;
+        const roundGames = plainGames.filter((game) => game.round === round);
+        const tables = step.tables.map((slots, tableIndex) => {
+            const ids = actual?.tables?.[tableIndex];
+            const game =
+                ids &&
+                roundGames.find((entry) =>
+                    ids.every((id) => entry.participants.some((p) => p.playerId === id))
+                );
+            const winner =
+                game?.status === 'completed' ? cutWinners([ids], [game], seeds || [])?.[0] : null;
+            return {
+                gameId: game?.id ?? null,
+                winnerId: winner ?? null,
+                slots: ids
+                    ? ids.map((playerId) => ({ playerId, seed: seedOf(playerId) }))
+                    : slots.map((slot) => {
+                          if (slot.seed) {
+                              return { seed: slot.seed, playerId: seedPlayer(slot.seed) };
+                          }
+                          const from = rounds[index - 1]?.tables[slot.from];
+                          return {
+                              from: slot.from + 1,
+                              playerId: from?.winnerId ?? null,
+                              seed: from?.winnerId ? seedOf(from.winnerId) : null,
+                          };
+                      }),
+            };
+        });
+        rounds.push({
+            round,
+            tables,
+            waiting: step.waiting.map((slot) => ({
+                seed: slot.seed,
+                playerId: seedPlayer(slot.seed),
+            })),
+        });
+    });
+
+    const champion = rounds.at(-1).tables.length === 1 ? rounds.at(-1).tables[0].winnerId : null;
+    return {
+        swissRounds: config.rounds || plan.rounds,
+        swissPlayed: Object.values(config.pairings).filter((entry) => entry.phase !== 'cut').length,
+        cut,
+        projected: !seeds,
+        rounds,
+        championId: champion,
     };
 };
 
@@ -247,7 +506,7 @@ const createTournament = async (req, input) => {
             throw new HttpError(403, 'This leaderboard is hidden');
         }
 
-        assertKind(leaderboard.gameType, input.kind);
+        assertKind(leaderboard, input.kind);
         const playerIds = [...new Set(input.playerIds)];
 
         if (playerIds.length) {
@@ -260,10 +519,13 @@ const createTournament = async (req, input) => {
             }
         }
 
-        const kind = getGame(leaderboard.gameType).tournamentKinds.find(
+        const kind = tournamentKindsFor(leaderboard.gameType, leaderboard.format).find(
             (entry) => entry.id === input.kind
         );
+        // The tournament type sets the game's rules; the organiser can still adjust them.
         const structure = input.structure || kind?.structure || 'manual';
+        const scoring = input.scoring || kind?.scoring;
+        assertRules(leaderboard, { structure, scoring, shape: input.shape, cut: input.cut });
         const tournament = await ScoreboardTournament.create(
             {
                 leaderboardId: leaderboard.id,
@@ -273,9 +535,12 @@ const createTournament = async (req, input) => {
                 startsAt: input.startsAt || new Date(),
                 meta: {
                     structure,
-                    scoring: input.scoring || kind?.scoring,
-                    rounds: input.rounds ?? null,
-                    cut: input.cut ?? null,
+                    scoring,
+                    ...(input.shape ? { shape: input.shape } : {}),
+                    ...(input.bestOf ? { bestOf: input.bestOf } : {}),
+                    ...(isElimination(structure) && input.elim ? { elim: input.elim } : {}),
+                    rounds: input.rounds ?? kind?.rounds ?? null,
+                    cut: input.cut ?? kind?.cut ?? null,
                     roundMinutes: input.roundMinutes ?? kind?.roundMinutes ?? null,
                     pairings: {},
                     phase: 'swiss',
@@ -317,21 +582,31 @@ const updateTournament = async (req, id, input) => {
         assertCanManage(req.user, tournament, 'this tournament');
 
         if (input.kind) {
-            assertKind(tournament.leaderboard.gameType, input.kind);
+            assertKind(tournament.leaderboard, input.kind);
         }
+        assertRules(tournament.leaderboard, {
+            structure: input.structure ?? tournament.meta?.structure,
+            scoring: input.scoring,
+            cut: input.cut,
+        });
 
         const before = plain(tournament);
         delete before.leaderboard;
         const changes = { ...input };
         delete changes.roundMinutes;
-        for (const key of ['structure', 'scoring', 'rounds', 'cut', 'defaultRoundMinutes']) {
+        const metaKeys = [
+            'structure',
+            'scoring',
+            'rounds',
+            'cut',
+            'defaultRoundMinutes',
+            'bestOf',
+            'elim',
+        ];
+        for (const key of metaKeys) {
             delete changes[key];
         }
-        if (
-            ['structure', 'scoring', 'rounds', 'cut', 'defaultRoundMinutes'].some(
-                (key) => input[key] !== undefined
-            )
-        ) {
+        if (metaKeys.some((key) => input[key] !== undefined)) {
             const meta = { ...(tournament.meta || {}) };
             if (input.structure !== undefined) {
                 if (Object.keys(meta.pairings || {}).length && input.structure !== meta.structure) {
@@ -342,16 +617,32 @@ const updateTournament = async (req, id, input) => {
             if (input.scoring !== undefined) meta.scoring = input.scoring;
             if (input.rounds !== undefined) meta.rounds = input.rounds;
             if (input.cut !== undefined) meta.cut = input.cut;
+            if (input.bestOf !== undefined) meta.bestOf = input.bestOf;
+            if (input.elim !== undefined) {
+                // Seeding is fixed with the bracket; the 3rd place match and reset are
+                // fixed with it too, as they change which matches exist.
+                if (
+                    meta.bracketSeeds &&
+                    JSON.stringify(elimOptions({ elim: input.elim })) !==
+                        JSON.stringify(elimOptions(meta))
+                ) {
+                    throw new HttpError(409, 'Bracket options cannot change after round 1');
+                }
+                meta.elim = input.elim;
+            }
             if (input.defaultRoundMinutes !== undefined) {
                 meta.roundMinutes = input.defaultRoundMinutes;
             }
             changes.meta = meta;
         }
 
+        // Manual events open round 1 on start; paired events stay at 0 until round 1 is
+        // paired (pairing would otherwise call it round 2).
         if (
             input.status === 'live' &&
             tournament.status !== 'live' &&
-            tournament.currentRound === 0
+            tournament.currentRound === 0 &&
+            (tournament.meta?.structure || 'manual') === 'manual'
         ) {
             changes.currentRound = input.currentRound || 1;
         }
@@ -528,7 +819,8 @@ const loadForPairing = async (id, transaction) => {
     return { tournament, games: games.map((game) => game.get({ plain: true })) };
 };
 
-const createTables = async (req, tournament, round, tables, shape, transaction) => {
+// `teams` splits each table into teams of equal size (Uprising 3v3), seated alternately.
+const createTables = async (req, tournament, round, tables, shape, transaction, { teams } = {}) => {
     for (const [index, players] of tables.entries()) {
         const game = await ScoreboardGame.create(
             {
@@ -548,6 +840,7 @@ const createTables = async (req, tournament, round, tables, shape, transaction) 
             players.map((playerId, seat) => ({
                 gameId: game.id,
                 playerId,
+                team: teams ? (seat % teams) + 1 : null,
                 meta: shape === '1v1' ? {} : { seat: seat + 1 },
             })),
             { transaction }
@@ -580,16 +873,32 @@ const pairNextRound = async (req, id) => {
         }
 
         const active = tournament.entries.filter((entry) => !entry.dropped);
-        const shape = config.structure === 'pods' ? 'ffa' : '1v1';
-        const minimum = config.structure === 'pods' ? 3 : 2;
+        const multiplayer = config.structure === 'pods' || config.structure === 'tables';
+        const shape =
+            config.structure === 'tables'
+                ? config.shape
+                : config.structure === 'pods'
+                  ? 'ffa'
+                  : '1v1';
+        const minimum =
+            config.structure === 'tables'
+                ? config.table?.fixed
+                    ? config.table.size
+                    : config.table?.min || 3
+                : config.structure === 'pods'
+                  ? 3
+                  : 2;
 
         if (active.length < minimum) {
             throw new HttpError(400, `At least ${minimum} active players are needed`);
         }
 
-        const plan = { ...recommend(config.structure, active.length) };
-        const plannedRounds = config.rounds || plan.rounds;
-        const plannedCut = config.cut ?? plan.cut;
+        // Rounds and cut are fixed when round 1 is paired (MTR 10.2), so later drops or
+        // entries don't change the plan.
+        const fixedPlan = config.plan || planOf(config, active.length);
+        const plannedRounds = config.rounds || fixedPlan.rounds;
+        const plannedCut = config.cut ?? fixedPlan.cut;
+        assertCut(config.structure, plannedCut);
         const swissRoundsPlayed = Object.values(config.pairings).filter(
             (entry) => entry.phase !== 'cut'
         ).length;
@@ -598,17 +907,20 @@ const pairNextRound = async (req, id) => {
         let phase = config.phase;
         let tables;
         let byes = [];
+        let draftSeats = config.pods;
+        const extraMeta = {};
 
         const swissGames = games.filter(
             (game) => game.status === 'completed' && config.pairings[game.round]?.phase !== 'cut'
         );
-        const scored = () =>
+        const entrants = tournament.entries.map((entry) => ({
+            playerId: entry.playerId,
+            dropped: entry.dropped,
+        }));
+        const scored = (pool = entrants) =>
             withTiebreakers(
                 buildRecords(
-                    tournament.entries.map((entry) => ({
-                        playerId: entry.playerId,
-                        dropped: entry.dropped,
-                    })),
+                    pool,
                     swissGames.map((game) => ({
                         ...game,
                         participants: game.participants.map((participant) => ({
@@ -616,62 +928,157 @@ const pairNextRound = async (req, id) => {
                             seat: participant.meta?.seat,
                         })),
                     })),
-                    { scoring: config.scoring, byes: byesOf(config) }
+                    scoringOptions(config)
                 ),
                 { scoring: config.scoring }
             );
+        const swissSeeds = () =>
+            (config.structure === 'roundrobin' ? roundRobinStandings : computeTournamentStandings)(
+                entrants,
+                swissGames,
+                scoringOptions(config)
+            )
+                .filter((row) => !row.dropped)
+                .map((row) => row.playerId);
 
-        if (phase === 'swiss' && swissRoundsPlayed < plannedRounds) {
-            const records = scored();
-            const paired =
-                config.structure === 'pods'
-                    ? pairPods(records, { round, seed: config.seed })
-                    : pairSwiss(records, { round, seed: config.seed });
+        const dropped = new Set(
+            tournament.entries.filter((entry) => entry.dropped).map((entry) => entry.playerId)
+        );
+        if (isElimination(config.structure)) {
+            // The bracket is seeded at round 1; each round pairs every match whose players
+            // are known, so a double-elimination round mixes both brackets.
+            const ranking = config.bracketSeeds
+                ? []
+                : config.elim.seeding === 'leaderboard'
+                  ? await leaderboardRanking(tournament.leaderboardId)
+                  : [];
+            const paired = pairBracketRound(config, {
+                round,
+                games,
+                dropped,
+                playerIds: active.map((entry) => entry.playerId),
+                ranking,
+            });
+            tables = paired.tables;
+            pairings[round] = { phase: 'elim', tables, byes: [], matches: paired.matches };
+            phase = 'elim';
+            extraMeta.bracketSeeds = paired.seeds;
+        } else if (
+            config.structure === 'roundrobin' &&
+            phase === 'swiss' &&
+            swissRoundsPlayed < plannedRounds
+        ) {
+            const paired = roundRobinRound(config, { round, active, dropped });
             tables = paired.tables;
             byes = paired.byes;
-            pairings[round] = { phase: 'swiss', tables, byes, rematches: paired.rematches };
+            pairings[round] = { phase: 'swiss', tables, byes, rest: paired.rest };
+            extraMeta.schedule = paired.schedule;
+        } else if (phase === 'swiss' && swissRoundsPlayed < plannedRounds) {
+            if (config.structure === 'draft') {
+                // Draft pods with draft seats; round 1 across the table, then Swiss inside
+                // each pod (MTR 7.6). Table numbers continue from pod to pod.
+                if (!draftSeats) {
+                    draftSeats = draftPods(
+                        active.map((entry) => entry.playerId),
+                        { seed: config.seed }
+                    );
+                }
+                tables = [];
+                for (const pod of draftSeats) {
+                    const inPod = pod.filter((id) => active.some((entry) => entry.playerId === id));
+                    const paired =
+                        swissRoundsPlayed === 0
+                            ? draftFirstRound(inPod)
+                            : pairSwiss(
+                                  scored(entrants.filter((entry) => pod.includes(entry.playerId))),
+                                  { round, seed: config.seed }
+                              );
+                    tables.push(...paired.tables);
+                    byes.push(...paired.byes);
+                }
+            } else {
+                const records = scored();
+                const paired = multiplayer
+                    ? pairPods(records, {
+                          round,
+                          seed: config.seed,
+                          table: config.structure === 'tables' ? config.table : undefined,
+                          // Competitive pods give byes (TopDeck); casual nights seat
+                          // everyone in pods of 3 or 4.
+                          byes: config.structure === 'pods' && config.scoring === 'cedh',
+                          win: SCORING[config.scoring]?.win || 5,
+                      })
+                    : pairSwiss(records, { round, seed: config.seed });
+                tables = paired.tables;
+                byes = paired.byes;
+            }
+            pairings[round] = { phase: 'swiss', tables, byes };
         } else if (phase === 'swiss' && plannedCut > 0) {
-            const standings = computeTournamentStandings(
-                tournament.entries.map((entry) => ({
-                    playerId: entry.playerId,
-                    dropped: entry.dropped,
-                })),
-                swissGames,
-                { scoring: config.scoring, byes: byesOf(config) }
-            ).filter((row) => !row.dropped);
-            const seeds = standings.slice(0, plannedCut).map((row) => row.playerId);
-            if (seeds.length < 2) {
-                throw new HttpError(400, 'Not enough players for a top cut');
-            }
-            tables = config.structure === 'pods' ? podCutTables(seeds) : cutPairings(seeds);
-            if (!tables.length) {
-                throw new HttpError(400, 'Top cut must be 2, 4 or 8 players (4 or 16 for pods)');
-            }
-            phase = 'cut';
-            pairings[round] = { phase: 'cut', tables, byes: [], seeds };
-        } else if (phase === 'cut') {
-            const previous = pairings[current];
-            const winners = cutWinners(previous.tables, currentGames);
-            if (!winners) {
-                throw new HttpError(409, 'Finish every table of this round first');
-            }
-            if (winners.length < 2) {
-                throw new HttpError(409, 'The top cut is complete. Finish the tournament.');
+            const ranked = swissSeeds();
+            const effectiveCut = Math.min(plannedCut, ranked.length);
+            const seeds = ranked.slice(0, effectiveCut);
+            // Drops can leave fewer players than the announced cut. Play the smaller
+            // viable cut, or finish the event when fewer than two players remain.
+            if (effectiveCut < 2) {
+                throw new HttpError(
+                    409,
+                    'Fewer than two active players remain; finish the tournament without a cut'
+                );
             }
             tables =
-                config.structure === 'pods'
-                    ? [winners]
-                    : winners.reduce(
-                          (list, playerId, index) =>
-                              index % 2 ? list : [...list, [playerId, winners[index + 1]]],
-                          []
-                      );
+                config.structure === 'tables'
+                    ? finalTables(seeds, config.table)
+                    : config.structure === 'pods'
+                      ? podCutTables(seeds)
+                      : config.structure === 'draft' && seeds.length === 8
+                        ? draftPlayoff(seeds)
+                        : cutPairings(seeds);
+            if (!tables.length) {
+                throw new HttpError(400, 'This top cut size is not supported');
+            }
+            phase = 'cut';
+            // Top 10 pods: seeds 1 and 2 wait for the final.
+            pairings[round] = {
+                phase: 'cut',
+                tables,
+                byes: config.structure === 'pods' ? podCutWaiting(seeds) : [],
+                seeds,
+                plannedCut,
+            };
+        } else if (phase === 'cut') {
+            const previous = pairings[current];
+            // Every cut round keeps the Swiss seeding: a drawn pod goes to the higher seed,
+            // and later tables seat players in seed order (the highest seed starts).
+            const seeds = Object.values(pairings).find((entry) => entry.seeds)?.seeds || [];
+            const winners = cutWinners(previous.tables, currentGames, seeds);
+            if (!winners) {
+                throw new HttpError(
+                    409,
+                    currentGames.every((game) => game.status === 'completed')
+                        ? 'Every playoff table needs a single winner'
+                        : 'Finish every table of this round first'
+                );
+            }
+            const advancing = [...(previous.byes || []), ...winners];
+            if (advancing.length < 2) {
+                throw new HttpError(409, 'The top cut is complete. Finish the tournament.');
+            }
+            const bySeed = (a, b) => seeds.indexOf(a) - seeds.indexOf(b);
+            tables = multiplayer
+                ? [[...advancing].sort(bySeed)]
+                : winners.reduce(
+                      (list, playerId, index) =>
+                          index % 2 ? list : [...list, [playerId, winners[index + 1]].sort(bySeed)],
+                      []
+                  );
             pairings[round] = { phase: 'cut', tables, byes: [] };
         } else {
             throw new HttpError(409, 'All rounds are played. Finish the tournament.');
         }
 
-        await createTables(req, tournament, round, tables, shape, transaction);
+        await createTables(req, tournament, round, tables, shape, transaction, {
+            teams: shape === 'teams' ? 2 : undefined,
+        });
         const roundMinutes = config.roundMinutes;
         await tournament.update(
             {
@@ -684,6 +1091,9 @@ const pairNextRound = async (req, id) => {
                     phase,
                     rounds: config.rounds,
                     cut: config.cut,
+                    plan: fixedPlan,
+                    ...(draftSeats ? { pods: draftSeats } : {}),
+                    ...extraMeta,
                 },
             },
             { transaction }
@@ -700,6 +1110,13 @@ const pairNextRound = async (req, id) => {
 
     return getTournament(id, req.user);
 };
+
+// Leaderboard standings order for seeding a bracket: players with at least 3 games (the
+// leaderboard's ranked players), best first.
+const leaderboardRanking = async (leaderboardId) =>
+    computeStandings(await loadStatGames({ leaderboardId }))
+        .filter((row) => row.games >= 3)
+        .map((row) => row.playerId);
 
 // Removes the current round's pairing and its untouched tables, so it can be paired again.
 const unpairRound = async (req, id) => {
@@ -732,7 +1149,11 @@ const unpairRound = async (req, id) => {
                 meta: {
                     ...tournament.meta,
                     pairings,
-                    phase: wasCutStart ? 'swiss' : config.phase,
+                    phase: wasCutStart || round === 1 ? 'swiss' : config.phase,
+                    // Unpairing round 1 reopens the plan, draft seats, schedule and bracket.
+                    ...(round === 1
+                        ? { plan: null, pods: null, schedule: null, bracketSeeds: null }
+                        : {}),
                 },
             },
             { transaction }

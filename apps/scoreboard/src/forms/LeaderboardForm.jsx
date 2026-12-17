@@ -1,16 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-    Button,
-    Field,
-    Input,
-    Segmented,
-    Select,
-    Textarea,
-    useConfirm,
-    useToast,
-} from '../components/ui';
+import { Button, Field, Input, Segmented, Textarea, useConfirm, useToast } from '../components/ui';
 import { Icon } from '../components/Icon';
+import { GameMark } from '../components/GameMark';
+import styles from './LeaderboardForm.module.css';
 import { api } from '../api/client';
 import { useI18n } from '../i18n/I18nContext';
 import { useGames } from '../games/GamesContext';
@@ -18,12 +11,13 @@ import { useSubmit } from './useSubmit';
 import { FormSheet } from './FormSheet';
 import { whenOpen } from './whenOpen';
 
-const toForm = (points = {}) => ({
+const toForm = (points = {}, format) => ({
     win: points.win ?? 3,
     draw: points.draw ?? 1,
     loss: points.loss ?? 0,
     participation: points.participation ?? 0,
     placement: (points.placement || []).join(', '),
+    bestOf: points.bestOf ?? format?.bestOf ?? null,
 });
 
 const LeaderboardFormBody = ({ open, leaderboard, onClose, onSaved }) => {
@@ -43,12 +37,15 @@ const LeaderboardFormBody = ({ open, leaderboard, onClose, onSaved }) => {
                 format: leaderboard.format,
                 defaultShape: leaderboard.defaultShape,
                 tags: leaderboard.tags.join(', '),
-                points: toForm(leaderboard.pointsConfig),
+                points: toForm(
+                    leaderboard.pointsConfig,
+                    getFormat(leaderboard.gameType, leaderboard.format)
+                ),
                 active: leaderboard.active,
             };
         }
         const game = games[0];
-        const format = game?.formats[0];
+        const format = game?.formats.find((entry) => !entry.legacy);
         return {
             name: '',
             slug: '',
@@ -57,13 +54,15 @@ const LeaderboardFormBody = ({ open, leaderboard, onClose, onSaved }) => {
             format: format?.id || '',
             defaultShape: format?.defaultShape || '1v1',
             tags: game ? game.id : '',
-            points: toForm(format?.points),
+            points: toForm(format?.points, format),
             active: true,
         };
     });
 
     const game = useMemo(() => games.find((entry) => entry.id === form?.gameType), [games, form]);
     const format = form ? getFormat(form.gameType, form.format) : null;
+    // Retired formats stay on existing leaderboards but are not offered for new ones.
+    const offered = (entry) => entry.formats.filter((option) => !option.legacy);
 
     const { busy, error, run } = useSubmit(async () => {
         const placement = form.points.placement
@@ -74,7 +73,6 @@ const LeaderboardFormBody = ({ open, leaderboard, onClose, onSaved }) => {
         const body = {
             name: form.name,
             description: form.description,
-            format: form.format,
             defaultShape: form.defaultShape,
             tags: form.tags
                 .split(',')
@@ -86,6 +84,9 @@ const LeaderboardFormBody = ({ open, leaderboard, onClose, onSaved }) => {
                 loss: Number(form.points.loss),
                 participation: Number(form.points.participation),
                 ...(placement.length ? { placement } : {}),
+                ...(format?.bestOf && form.points.bestOf
+                    ? { bestOf: Number(form.points.bestOf) }
+                    : {}),
             },
             ...(form.slug ? { slug: form.slug } : {}),
         };
@@ -97,6 +98,7 @@ const LeaderboardFormBody = ({ open, leaderboard, onClose, onSaved }) => {
             : await api.post('/scoreboard/leaderboards', {
                   ...body,
                   gameType: form.gameType,
+                  format: form.format,
               });
         toast(t('common.saved'));
         onClose();
@@ -130,19 +132,30 @@ const LeaderboardFormBody = ({ open, leaderboard, onClose, onSaved }) => {
     const setPoints = (key) => (event) =>
         setForm({ ...form, points: { ...form.points, [key]: event.target.value } });
 
+    // Suggested name, e.g. "MTG Commander" or "Catan"; kept in sync until edited by hand.
+    const suggestedName = (gameType, formatId) => {
+        const entry = games.find((option) => option.id === gameType);
+        const next = getFormat(gameType, formatId);
+        if (!entry || !next) {
+            return '';
+        }
+        // "MTG Commander", "Dune Uprising"; games with one format use the game's name.
+        return offered(entry).length > 1
+            ? `${label(entry.shortName || entry.name)} ${label(next.name)}`
+            : label(entry.name);
+    };
+
     const chooseFormat = (gameType, formatId) => {
         const next = getFormat(gameType, formatId);
+        const autoName = !form.name || form.name === suggestedName(form.gameType, form.format);
         setForm({
             ...form,
             gameType,
             format: formatId,
             defaultShape: next?.defaultShape || form.defaultShape,
-            points: leaderboard ? form.points : toForm(next?.points),
-            name:
-                form.name ||
-                (next
-                    ? `${label(games.find((entry) => entry.id === gameType)?.shortName)} ${label(next.name)}`
-                    : ''),
+            points: leaderboard ? form.points : toForm(next?.points, next),
+            tags: leaderboard || form.tags !== form.gameType ? form.tags : gameType,
+            name: autoName ? suggestedName(gameType, formatId) : form.name,
         });
     };
 
@@ -155,33 +168,67 @@ const LeaderboardFormBody = ({ open, leaderboard, onClose, onSaved }) => {
             busy={busy}
             error={error}
         >
-            {!leaderboard && (
-                <Field label={t('leaderboard.game')}>
-                    <Segmented
-                        value={form.gameType}
-                        onChange={(gameType) => {
-                            const first = games.find((entry) => entry.id === gameType)?.formats[0];
-                            chooseFormat(gameType, first?.id);
-                        }}
-                        options={games.map((entry) => ({
-                            value: entry.id,
-                            label: label(entry.shortName || entry.name),
-                        }))}
+            {leaderboard ? (
+                // The game and format are fixed once the leaderboard exists.
+                <div className={styles.locked}>
+                    <GameMark
+                        gameType={leaderboard.gameType}
+                        format={leaderboard.format}
+                        variant="logo"
+                        size={32}
                     />
-                </Field>
+                    <span className="grow">
+                        <strong style={{ display: 'block' }}>{label(game?.name)}</strong>
+                        <span className="small muted">{label(format?.name)}</span>
+                    </span>
+                    <Icon name="lock" size={18} label={t('leaderboard.lockedHint')} />
+                </div>
+            ) : (
+                <>
+                    <div
+                        className={styles.games}
+                        role="radiogroup"
+                        aria-label={t('leaderboard.game')}
+                    >
+                        {games.map((entry) => (
+                            <button
+                                key={entry.id}
+                                type="button"
+                                role="radio"
+                                aria-checked={entry.id === form.gameType}
+                                className={`${styles.game} ${entry.id === form.gameType ? styles.gameActive : ''}`}
+                                onClick={() =>
+                                    entry.id !== form.gameType &&
+                                    chooseFormat(entry.id, offered(entry)[0]?.id)
+                                }
+                            >
+                                <span className={styles.gameLogo}>
+                                    <GameMark
+                                        gameType={entry.id}
+                                        format={offered(entry)[0]?.id}
+                                        variant="logo"
+                                        size={34}
+                                    />
+                                </span>
+                                <span className={styles.gameName}>{label(entry.name)}</span>
+                            </button>
+                        ))}
+                    </div>
+                    {game && offered(game).length > 1 && (
+                        <Field label={t('leaderboard.format')}>
+                            <Segmented
+                                value={form.format}
+                                onChange={(formatId) => chooseFormat(form.gameType, formatId)}
+                                options={offered(game).map((entry) => ({
+                                    value: entry.id,
+                                    label: label(entry.name),
+                                }))}
+                            />
+                        </Field>
+                    )}
+                    <p className="small muted">{t('leaderboard.lockedHint')}</p>
+                </>
             )}
-            <Field label={t('leaderboard.format')}>
-                <Select
-                    value={form.format}
-                    onChange={(event) => chooseFormat(form.gameType, event.target.value)}
-                >
-                    {game?.formats.map((entry) => (
-                        <option key={entry.id} value={entry.id}>
-                            {label(entry.name)}
-                        </option>
-                    ))}
-                </Select>
-            </Field>
             <Field label={t('common.name')}>
                 <Input
                     value={form.name}
@@ -206,6 +253,17 @@ const LeaderboardFormBody = ({ open, leaderboard, onClose, onSaved }) => {
             <Field label={t('common.tags')} hint={t('common.tagsHint')}>
                 <Input value={form.tags} onChange={set('tags')} autoCapitalize="none" />
             </Field>
+            {format?.bestOf && (
+                <Field label={t('match.matchLength')} hint={t('match.matchLengthHint')}>
+                    <Segmented
+                        value={Number(form.points.bestOf || format.bestOf)}
+                        onChange={(bestOf) =>
+                            setForm({ ...form, points: { ...form.points, bestOf } })
+                        }
+                        options={[1, 3, 5].map((n) => ({ value: n, label: `Bo${n}` }))}
+                    />
+                </Field>
+            )}
             <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0 }}>
                 <legend className="small" style={{ fontWeight: 700, marginBottom: 8 }}>
                     {t('leaderboard.pointsRules')}
@@ -225,10 +283,14 @@ const LeaderboardFormBody = ({ open, leaderboard, onClose, onSaved }) => {
                         </Field>
                     ))}
                 </div>
-                {format?.shapes.includes('ffa') && (
+                {(format?.shapes.includes('ffa') || format?.scored) && (
                     <Field
                         label={t('leaderboard.placementPoints')}
-                        hint={t('leaderboard.placementHint')}
+                        hint={t(
+                            format?.scored
+                                ? 'leaderboard.placementScoredHint'
+                                : 'leaderboard.placementHint'
+                        )}
                     >
                         <Input
                             value={form.points.placement}

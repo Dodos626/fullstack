@@ -7,8 +7,7 @@ import { useApi } from '../../hooks/useApi';
 import { useSubmit } from '../useSubmit';
 import { Icon } from '../../components/Icon';
 import { normalize, usernameFor } from '../names';
-
-const nameOf = (player) => player.displayName || player.username;
+import { nameOf } from './helpers';
 
 // A wrap of player chips: "+ name" to add, or the selected lineup with "name ×" to remove.
 const PlayerChips = ({ players, selected, onPick, className = 'row-wrap', style, children }) => {
@@ -102,8 +101,9 @@ const GuestForm = ({ initialName = '', onCreated, onCancel }) => {
     );
 };
 
-// Step 1: the chosen lineup, last pod, search, quick groups, everyone and new guests.
-export const PlayerPicker = ({ players, placePlayers, recent, onToggle, onLineup }) => {
+// Players step: the chosen lineup, last pod, search, quick groups, everyone and new guests.
+// `limit` ({ min, max }) shows how many the game needs.
+export const PlayerPicker = ({ players, placePlayers, recent, onToggle, onLineup, limit }) => {
     const { t } = useI18n();
     const [guest, setGuest] = useState(null);
     const [query, setQuery] = useState('');
@@ -155,11 +155,16 @@ export const PlayerPicker = ({ players, placePlayers, recent, onToggle, onLineup
 
     return (
         <div className="stack">
-            <span className={styles.step}>
-                1 · {t('game.players')}
-                {players.length > 0 && (
-                    <span className={styles.stepCount}> · {players.length}</span>
-                )}
+            <span className="small muted">
+                {limit?.max === limit?.min
+                    ? t('quick.needExactly', { n: limit.min, count: players.length })
+                    : limit?.max
+                      ? t('quick.needBetween', {
+                            min: limit.min,
+                            max: limit.max,
+                            count: players.length,
+                        })
+                      : t('quick.needAtLeast', { n: limit?.min ?? 2, count: players.length })}
             </span>
             {players.length > 0 && (
                 <PlayerChips

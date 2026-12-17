@@ -7,6 +7,7 @@ const {
     ScoreboardPlayer,
 } = require('../../../models');
 const { pointsFor } = require('../scoreboard.results');
+const { shapesFor } = require('../games');
 const { slugify } = require('../scoreboard.slug');
 const { HttpError } = require('../scoreboard.errors');
 
@@ -80,6 +81,8 @@ const serializeLeaderboard = (leaderboard) => {
         gameType: values.gameType,
         format: values.format,
         defaultShape: values.defaultShape,
+        // The game shapes this leaderboard records (only generic board games pick per game).
+        shapes: shapesFor(values),
         tags: values.tags || [],
         pointsConfig: values.pointsConfig,
         active: values.active,
@@ -115,6 +118,14 @@ const serializeGame = (game, pointsConfig) => {
                   name: values.leaderboard.name,
                   gameType: values.leaderboard.gameType,
                   format: values.leaderboard.format,
+                  // Enough to edit the game under its leaderboard's rules.
+                  ...(values.leaderboard.defaultShape
+                      ? {
+                            defaultShape: values.leaderboard.defaultShape,
+                            shapes: shapesFor(values.leaderboard),
+                            pointsConfig: values.leaderboard.pointsConfig,
+                        }
+                      : {}),
               }
             : undefined,
         tournament: values.tournament
@@ -145,7 +156,15 @@ const gameIncludes = ({ withLeaderboard = true } = {}) => [
               {
                   model: ScoreboardLeaderboard,
                   as: 'leaderboard',
-                  attributes: ['id', 'slug', 'name', 'gameType', 'format', 'pointsConfig'],
+                  attributes: [
+                      'id',
+                      'slug',
+                      'name',
+                      'gameType',
+                      'format',
+                      'defaultShape',
+                      'pointsConfig',
+                  ],
               },
               { association: 'tournament', attributes: ['id', 'name'] },
           ]

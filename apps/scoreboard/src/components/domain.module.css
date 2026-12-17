@@ -55,11 +55,16 @@
 
 .whoSub {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 2px 8px;
     color: var(--muted);
     font-size: 0.78rem;
     font-variant-numeric: lining-nums tabular-nums;
+}
+
+.whoSub > span {
+    white-space: nowrap;
 }
 
 .points {
@@ -399,4 +404,11 @@ button.listItem {
 
 .moveDown {
     color: var(--danger-text);
+}
+
+.matchLine {
+    grid-column: 1 / -1;
+    color: var(--muted);
+    font-size: 0.78rem;
+    text-align: center;
 }

@@ -15,7 +15,7 @@ import {
 import { Link } from 'react-router-dom';
 import styles from './ui.module.css';
 import { useI18n } from '../i18n/I18nContext';
-import { AVATAR_COLORS, manaColor } from '../games/presentation';
+import { AVATAR_COLORS, manaSymbol } from '../games/presentation';
 import { Icon } from './Icon';
 
 const cx = (...names) => names.filter(Boolean).join(' ');
@@ -317,15 +317,22 @@ export const Form = ({ results = [] }) => {
     );
 };
 
-export const Mana = ({ colors = [] }) => (
+export const ManaSymbol = ({ code, size = 16 }) => (
+    <img
+        src={manaSymbol(code)}
+        alt={code}
+        title={code}
+        width={size}
+        height={size}
+        className={styles.mana}
+        draggable="false"
+    />
+);
+
+export const Mana = ({ colors = [], size }) => (
     <span className="row" style={{ gap: 3 }}>
         {colors.map((code) => (
-            <span
-                key={code}
-                className={styles.mana}
-                style={{ background: manaColor(code) }}
-                title={code}
-            />
+            <ManaSymbol key={code} code={code} size={size} />
         ))}
     </span>
 );

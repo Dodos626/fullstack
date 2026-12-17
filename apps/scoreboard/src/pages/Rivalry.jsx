@@ -12,7 +12,7 @@ import { useApi } from '../hooks/useApi';
 import { useI18n } from '../i18n/I18nContext';
 import { useTitle } from '../hooks/useTitle';
 import { useGames } from '../games/GamesContext';
-import { getPresentation } from '../games/presentation';
+import { GameMark } from '../components/GameMark';
 import { Icon } from '../components/Icon';
 
 const RecordRows = ({ rows, a, b, field }) => (
@@ -225,7 +225,7 @@ export const Rivalry = () => {
                                             }
                                             onClick={() => setScope({ gameType })}
                                         >
-                                            <Icon name={getPresentation(gameType).icon} size={16} />{' '}
+                                            <GameMark gameType={gameType} size={16} />{' '}
                                             {label(
                                                 getGame(gameType)?.shortName ||
                                                     getGame(gameType)?.name

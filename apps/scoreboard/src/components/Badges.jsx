@@ -1,9 +1,18 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import styles from './Badges.module.css';
 import { Icon } from './Icon';
 import { Empty, Section } from './ui';
 import { useI18n } from '../i18n/I18nContext';
 
-const GROUP_ICONS = { general: 'award', mtg: 'cards', fab: 'swords', boardgame: 'meeple' };
+const GROUP_ICONS = {
+    general: 'award',
+    mtg: 'cards',
+    fab: 'swords',
+    boardgame: 'meeple',
+    tournament: 'trophy',
+};
+const CELEBRATION_MS = 9000;
 
 export const BadgeTile = ({ badge, locked = false }) => {
     const { t, formatDate } = useI18n();
@@ -89,7 +98,51 @@ export const RecentBadges = ({ badges, limit = 3, onMore }) => {
     );
 };
 
-export const Badges = ({ badges }) => {
+// Club challenges the player has completed.
+const CompletedChallenges = ({ challenges }) => {
+    const { t, formatDate } = useI18n();
+
+    return (
+        <Section
+            title={
+                <span className={styles.groupTitle}>
+                    <Icon name="target" size={18} />
+                    {t('challenges.completedTitle')}
+                </span>
+            }
+        >
+            <div className={styles.grid}>
+                {challenges.map((challenge) => (
+                    <Link
+                        key={challenge.id}
+                        to={`/challenges/${challenge.id}`}
+                        className={styles.tile}
+                        data-tier="plain"
+                    >
+                        <span className={styles.medal}>
+                            <Icon name="target" size={24} />
+                        </span>
+                        <span className={styles.body}>
+                            <strong className={styles.name}>{challenge.title}</strong>
+                            <span className={styles.desc}>
+                                {t(`challenges.metric.${challenge.metric}.goal`, {
+                                    n: challenge.target,
+                                })}
+                            </span>
+                            <span className={styles.date}>
+                                {t('challenges.completedOn', {
+                                    date: formatDate(challenge.completedAt),
+                                })}
+                            </span>
+                        </span>
+                    </Link>
+                ))}
+            </div>
+        </Section>
+    );
+};
+
+export const Badges = ({ badges, challenges = [] }) => {
     const { t } = useI18n();
 
     if (!badges) {
@@ -117,6 +170,8 @@ export const Badges = ({ badges }) => {
 
             {badges.earned.length === 0 && <Empty icon="award">{t('badges.none')}</Empty>}
 
+            {challenges.length > 0 && <CompletedChallenges challenges={challenges} />}
+
             {groups.map((group) => {
                 const earned = badges.earned.filter((badge) => badge.group === group);
                 if (!earned.length) {
@@ -140,6 +195,77 @@ export const Badges = ({ badges }) => {
                     </Section>
                 );
             })}
+        </div>
+    );
+};
+
+// "Alex earned Giant slayer": a small card under the top bar after a result is saved
+// (the API client dispatches `scoreboard:badges` with the save's newBadges).
+export const BadgeCelebration = () => {
+    const { t } = useI18n();
+    const [earned, setEarned] = useState(null);
+
+    useEffect(() => {
+        const show = (event) => setEarned({ list: event.detail, key: Date.now() });
+        window.addEventListener('scoreboard:badges', show);
+        return () => window.removeEventListener('scoreboard:badges', show);
+    }, []);
+
+    useEffect(() => {
+        if (!earned) {
+            return undefined;
+        }
+        const timer = setTimeout(() => setEarned(null), CELEBRATION_MS);
+        return () => clearTimeout(timer);
+    }, [earned]);
+
+    if (!earned) {
+        return null;
+    }
+
+    const lines = earned.list.flatMap((entry) => entry.badges.map((badge) => ({ entry, badge })));
+
+    return (
+        <div key={earned.key} className={styles.celebration} role="status">
+            <span className={styles.celebrationIcon} aria-hidden="true">
+                <Icon name="award" size={22} />
+            </span>
+            <div className={styles.celebrationBody}>
+                <strong>{t('badges.newTitle', { n: lines.length })}</strong>
+                <ul className={styles.celebrationList}>
+                    {lines.slice(0, 4).map(({ entry, badge }) => (
+                        <li key={`${entry.playerId}-${badge.id}-${badge.tier}`}>
+                            <Link
+                                to={`/players/${entry.player?.username}?tab=badges`}
+                                onClick={() => setEarned(null)}
+                                data-tier={badge.tier || 'plain'}
+                            >
+                                <Icon name={badge.icon} size={16} />
+                                <span>
+                                    {t('badges.earnedBy', {
+                                        name: entry.player?.firstName || entry.player?.displayName,
+                                        badge: t(`badges.${badge.id}.name`),
+                                    })}
+                                    {badge.tier && ` · ${t(`badges.tier.${badge.tier}`)}`}
+                                </span>
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+                {lines.length > 4 && (
+                    <span className="small muted">
+                        {t('badges.andMore', { n: lines.length - 4 })}
+                    </span>
+                )}
+            </div>
+            <button
+                type="button"
+                className={styles.celebrationClose}
+                onClick={() => setEarned(null)}
+                aria-label={t('common.close')}
+            >
+                <Icon name="x" size={18} />
+            </button>
         </div>
     );
 };

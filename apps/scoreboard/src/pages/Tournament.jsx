@@ -29,10 +29,31 @@ import { TournamentForm } from '../forms/TournamentForm';
 import { EntrantsSheet } from '../forms/EntrantsSheet';
 import { Icon } from '../components/Icon';
 import { MatchResultSheet } from '../forms/MatchResultSheet';
+import { MatchLine } from '../components/MatchLine';
+import { Bracket, StageFlow } from '../components/Bracket';
 import tstyles from './Tournament.module.css';
-import { nextStep, plannedCut, plannedRounds, roundTitle } from '../games/tournament';
+import {
+    isElimination,
+    matchTag,
+    nextStep,
+    plannedCut,
+    plannedRounds,
+    roundMatches,
+    roundTitle,
+} from '../games/tournament';
+import { ResultsGrid } from '../components/ResultsGrid';
 import { shareOrDownload, slugify } from '../share/share';
 import { tournamentResultImage } from '../share/images';
+import { ReportSheet } from '../forms/ReportSheet';
+import { useCountdown } from '../hooks/useCountdown';
+import {
+    myTableIn,
+    openTables,
+    reportOf,
+    reportStateFor,
+    reporterName,
+    seatOf,
+} from '../games/report';
 
 // The one main action for the tournament's current state, plus the round timer.
 // Less common actions (re-pair, end early, reopen) live in the page's "⋯" menu.
@@ -41,17 +62,18 @@ const Controls = ({ data, busy, update, pair, finish }) => {
     const { tournament, structure } = data;
     const auto = structure.structure !== 'manual';
 
+    // Paired events start by pairing round 1 (which also makes them live).
     if (tournament.status === 'draft') {
         return (
             <Button
                 variant="primary"
                 block
                 disabled={busy}
-                onClick={() => update({ status: 'live' })}
+                onClick={auto ? pair : () => update({ status: 'live' })}
                 data-tour="tournamentAction"
             >
-                <Icon name="next" />
-                {t('tournament.start')}
+                <Icon name={auto ? 'swords' : 'next'} />
+                {auto ? t('structure.startAndPair') : t('tournament.start')}
             </Button>
         );
     }
@@ -172,11 +194,16 @@ const Controls = ({ data, busy, update, pair, finish }) => {
     );
 };
 
-// One paired table: players in seat order with the result once entered. Members tap
-// a 1v1 table to report the match score, or a pod to record placements.
-const PairingCard = ({ game, round, canEdit, onOpen }) => {
+// One paired table: players in seat order with the result once entered. In 1v1 the first
+// player listed is the higher-ranked one, who chooses to play or draw; in pods Seat 1
+// starts. Members tap a table to enter its result; players tap their own to report it.
+const PairingCard = ({ game, round, canEdit, playerId, live, tag, onOpen }) => {
     const { t } = useI18n();
     const done = game.status === 'completed';
+    const report = reportOf(game);
+    const seated = Boolean(seatOf(game, playerId));
+    const reportable = live && seated && !done;
+    const flag = report ? (report.disputed ? 'disputed' : 'reported') : null;
     const ordered = done
         ? [...game.participants].sort((a, b) => (a.placement ?? 9) - (b.placement ?? 9))
         : game.participants;
@@ -185,6 +212,7 @@ const PairingCard = ({ game, round, canEdit, onOpen }) => {
             <span className={tstyles.tableNo}>
                 <span className="small">{t('game.table')}</span>
                 <strong>{game.tableNumber}</strong>
+                {tag && <span className={tstyles.matchTag}>{tag}</span>}
             </span>
             <span className={tstyles.tablePlayers}>
                 {game.shape === '1v1' ? (
@@ -201,6 +229,17 @@ const PairingCard = ({ game, round, canEdit, onOpen }) => {
                                 )}
                             </span>
                         ))}
+                        {done ? (
+                            <MatchLine game={game} className={tstyles.tableNote} />
+                        ) : report ? null : (
+                            <span className={tstyles.tableNote}>
+                                {t('structure.chooses', {
+                                    name:
+                                        game.participants[0]?.player?.firstName ||
+                                        game.participants[0]?.player?.displayName,
+                                })}
+                            </span>
+                        )}
                     </span>
                 ) : (
                     <ol className={tstyles.podList}>
@@ -209,10 +248,26 @@ const PairingCard = ({ game, round, canEdit, onOpen }) => {
                                 key={entry.playerId}
                                 className={entry.result === 'win' ? tstyles.won : ''}
                             >
-                                <span className={tstyles.seat}>
-                                    {done ? entry.placement : entry.meta?.seat}
+                                <span
+                                    className={tstyles.seat}
+                                    title={
+                                        done
+                                            ? undefined
+                                            : t('structure.seatN', { n: entry.meta?.seat })
+                                    }
+                                >
+                                    {done ? entry.placement || '½' : entry.meta?.seat}
                                 </span>
                                 {entry.player?.displayName}
+                                {!done && entry.meta?.seat === 1 && (
+                                    <span className={tstyles.starts}>{t('structure.starts')}</span>
+                                )}
+                                {game.shape === 'teams' && entry.team ? (
+                                    <span className="small muted"> · T{entry.team}</span>
+                                ) : null}
+                                {done && Number.isFinite(entry.score) ? (
+                                    <strong className="small tabular"> {entry.score}</strong>
+                                ) : null}
                                 {done && entry.points ? (
                                     <span className="small muted"> · {entry.points}</span>
                                 ) : null}
@@ -220,50 +275,229 @@ const PairingCard = ({ game, round, canEdit, onOpen }) => {
                         ))}
                     </ol>
                 )}
+                {report && (
+                    <span
+                        className={`${tstyles.tableNote} ${report.disputed ? tstyles.disputeNote : tstyles.reportNote}`}
+                    >
+                        {report.disputed
+                            ? t('report.disputedNote', { name: reporterName(game, report) })
+                            : t('report.waitingNote', { name: reporterName(game, report) })}
+                    </span>
+                )}
             </span>
             <span className={tstyles.tableState}>
                 {done ? (
                     <Icon name="check" size={20} />
+                ) : flag && (canEdit || seated) ? (
+                    <span className={flag === 'disputed' ? tstyles.disputed : tstyles.enter}>
+                        {flag === 'disputed'
+                            ? t('report.disputed')
+                            : report.reportedBy === playerId && !canEdit
+                              ? t('report.waiting')
+                              : t('report.review')}
+                    </span>
                 ) : canEdit ? (
                     <span className={tstyles.enter}>{t('structure.enterResult')}</span>
+                ) : reportable ? (
+                    <span className={tstyles.enter}>{t('report.action')}</span>
                 ) : (
                     <span className={tstyles.playing}>{t('tournament.awaiting')}</span>
                 )}
             </span>
         </>
     );
+    const classes = `${tstyles.table} ${done ? tstyles.tableDone : ''} ${flag === 'disputed' ? tstyles.tableDisputed : flag ? tstyles.tableReported : ''} ${seated && !done ? tstyles.tableMine : ''}`;
 
-    return canEdit ? (
+    return canEdit || reportable ? (
         <button
             type="button"
-            className={`${tstyles.table} ${done ? tstyles.tableDone : ''}`}
+            id={`table-${game.id}`}
+            className={classes}
             onClick={() => onOpen(game, round)}
             data-tour="tournamentTable"
         >
             {content}
         </button>
     ) : (
-        <Link
-            to={`/games/${game.id}`}
-            className={`${tstyles.table} ${done ? tstyles.tableDone : ''}`}
-        >
+        <Link to={`/games/${game.id}`} id={`table-${game.id}`} className={classes}>
             {content}
         </Link>
+    );
+};
+
+// The viewer's own table in a live round, pinned above the rounds: where to sit, who
+// they play, and the report / confirm action. Once the round timer runs out it reminds
+// them to report.
+const YourTable = ({ game, tournament, serverTime, playerId, onOpen }) => {
+    const { t } = useI18n();
+    const countdown = useCountdown(tournament.roundEndsAt, serverTime);
+    const me = seatOf(game, playerId);
+    const others = game.participants.filter((entry) => entry.playerId !== playerId);
+    const state = reportStateFor(game, playerId);
+    const report = reportOf(game);
+    const late = countdown?.expired && state !== 'waiting';
+    const names = others.map((entry) => entry.player?.displayName).join(', ');
+
+    return (
+        <div className="stack">
+            {late && (
+                <div className={tstyles.timeUpBanner} role="alert">
+                    <Icon name="timer" size={20} />
+                    <span>
+                        <strong>{t('report.timeUp')}</strong>
+                        <span className="small">{t('report.timeUpHint')}</span>
+                    </span>
+                </div>
+            )}
+            <section className={tstyles.yourTable} aria-label={t('report.yourTable')}>
+                <span className={tstyles.tableNo}>
+                    <span className="small">{t('game.table')}</span>
+                    <strong>{game.tableNumber}</strong>
+                </span>
+                <span className={tstyles.yourTableBody}>
+                    <span className={tstyles.yourTableLabel}>{t('report.yourTable')}</span>
+                    <strong className="ellipsis">
+                        {game.shape === '1v1' ? t('report.versus', { names }) : names}
+                    </strong>
+                    <span className="small muted">
+                        {game.shape === '1v1'
+                            ? game.participants[0]?.playerId === playerId
+                                ? t('report.youChoose')
+                                : t('structure.chooses', {
+                                      name:
+                                          game.participants[0]?.player?.firstName ||
+                                          game.participants[0]?.player?.displayName,
+                                  })
+                            : me?.meta?.seat
+                              ? `${t('structure.seatN', { n: me.meta.seat })}${me.meta.seat === 1 ? ` · ${t('structure.starts')}` : ''}`
+                              : ''}
+                    </span>
+                    {report && (
+                        <span
+                            className={`small ${report.disputed ? tstyles.disputeNote : tstyles.reportNote}`}
+                        >
+                            {state === 'disputed'
+                                ? t('report.disputedNote', { name: reporterName(game, report) })
+                                : state === 'waiting'
+                                  ? t('report.waitingYou')
+                                  : t('report.toConfirm', { name: reporterName(game, report) })}
+                        </span>
+                    )}
+                </span>
+                <Button
+                    variant={state === 'open' || state === 'confirm' ? 'primary' : undefined}
+                    className={tstyles.yourTableAction}
+                    onClick={() => onOpen(game)}
+                >
+                    <Icon name={state === 'confirm' ? 'check' : 'edit'} size={18} />
+                    {state === 'confirm'
+                        ? t('report.confirm')
+                        : state === 'open'
+                          ? t('report.action')
+                          : t('report.view')}
+                </Button>
+            </section>
+        </div>
+    );
+};
+
+// Organiser's view of the current round: how many tables still need a result, with a
+// tap to show only those.
+const OpenTablesSummary = ({ round, filtered, onToggle }) => {
+    const { t } = useI18n();
+    const { open, unreported, waiting, disputed } = openTables(round);
+    if (!open.length && !filtered) {
+        return null;
+    }
+    const parts = [
+        unreported && t('report.countUnreported', { n: unreported }),
+        waiting && t('report.countWaiting', { n: waiting }),
+        disputed && t('report.countDisputed', { n: disputed }),
+    ].filter(Boolean);
+    return (
+        <button
+            type="button"
+            className={`${tstyles.openSummary} ${disputed ? tstyles.openSummaryAlert : ''}`}
+            aria-pressed={filtered}
+            onClick={onToggle}
+        >
+            <Icon name={disputed ? 'shield' : 'hourglass'} size={18} />
+            <span>{parts.join(' · ') || t('report.noOpenTables')}</span>
+            <span className={tstyles.openSummaryAction}>
+                {filtered ? t('report.showAll') : t('report.showOpen')}
+            </span>
+        </button>
+    );
+};
+
+// Opens the live screen: full-screen TV mode on a big screen, the live view on a phone.
+const LiveScreenLink = ({ id }) => {
+    const { t } = useI18n();
+    const wide = window.matchMedia?.('(min-width: 900px)').matches;
+    return (
+        <Link
+            to={wide ? `/live/${id}?tv=1` : `/live/${id}`}
+            className={tstyles.liveScreen}
+            onClick={() => wide && document.documentElement.requestFullscreen?.().catch(() => {})}
+        >
+            <Icon name="tv" size={18} />
+            {t('tv.liveScreen')}
+        </Link>
+    );
+};
+
+// Draft seating: each pod with its draft seats (seat 1 passes to seat 2 in pack 1).
+const DraftPods = ({ data }) => {
+    const { t } = useI18n();
+    const pods = data.structure.draftPods;
+    if (!pods?.length) return null;
+    const name = (id) => data.entrants.find((entry) => entry.id === id)?.displayName || '?';
+    return (
+        <Section title={t('structure.draftSeating')}>
+            <div className={tstyles.pods}>
+                {pods.map((pod, index) => (
+                    <div key={index} className={tstyles.podCard}>
+                        <strong>{t('structure.draftPod', { n: index + 1 })}</strong>
+                        <ol>
+                            {pod.map((id, seat) => (
+                                <li key={id}>
+                                    <span className={tstyles.seat}>{seat + 1}</span>
+                                    {name(id)}
+                                </li>
+                            ))}
+                        </ol>
+                    </div>
+                ))}
+            </div>
+            <p className="small muted">{t('structure.draftSeatingHint')}</p>
+        </Section>
     );
 };
 
 const Tiebreakers = ({ data }) => {
     const { t } = useI18n();
     const system =
-        data.structure.scoring === 'fab'
-            ? ['cmp', 'mlp']
-            : data.structure.structure === 'pods'
-              ? ['omwp', 'mwp']
-              : ['omwp', 'gwp', 'ogwp'];
-    const percent = (value) =>
-        value === undefined || value === null ? '–' : `${(value * 100).toFixed(1)}`;
+        data.structure.structure === 'roundrobin'
+            ? ['h2h', 'gwp', 'omwp']
+            : data.structure.scoring === 'vp'
+              ? ['totalVp', 'vpShare', 'seconds']
+              : data.structure.scoring === 'fab'
+                ? ['cmp', 'mlp']
+                : data.structure.structure === 'pods'
+                  ? ['omwp', 'mwp']
+                  : ['omwp', 'gwp', 'ogwp'];
+    // Tiebreakers are shown to 2 decimals but compared unrounded.
+    // VP and second places are counts; everything else is a percentage.
+    const percent = (value, key) =>
+        value === undefined || value === null
+            ? '–'
+            : key === 'totalVp' || key === 'seconds' || key === 'h2h'
+              ? String(value)
+              : `${(value * 100).toFixed(2)}`;
     const rows = data.standings.filter((row) => row.games > 0);
-    if (!rows.length || data.structure.structure === 'manual') return null;
+    if (!rows.length || data.structure.structure === 'manual' || isElimination(data.structure)) {
+        return null;
+    }
     return (
         <Section title={t('structure.tiebreakers')}>
             <div className={tstyles.tbTable} role="table">
@@ -284,7 +518,7 @@ const Tiebreakers = ({ data }) => {
                         <strong>{row.points}</strong>
                         {system.map((key) => (
                             <span key={key} className="tabular">
-                                {percent(row.tiebreakers?.[key])}
+                                {percent(row.tiebreakers?.[key], key)}
                             </span>
                         ))}
                     </div>
@@ -297,7 +531,8 @@ const Tiebreakers = ({ data }) => {
 export const Tournament = () => {
     const { id } = useParams();
     const { t, label, formatDate, language } = useI18n();
-    const { canManage: canManageEntity } = useAuth();
+    const { canManage: canManageEntity, me } = useAuth();
+    const playerId = me?.player?.id ?? null;
     const { getGame, getFormat } = useGames();
     const navigate = useNavigate();
     const toast = useToast();
@@ -306,6 +541,9 @@ export const Tournament = () => {
     const [tab, setTab] = useSearchParam('tab', 'rounds');
     const [sheet, setSheet] = useState(null);
     const [openGame, setOpenGame] = useState(null);
+    // A player's own table: { game, mode: 'report' | 'review' }; organisers review reports too.
+    const [reporting, setReporting] = useState(null);
+    const [onlyOpen, setOnlyOpen] = useState(false);
     const [busy, setBusy] = useState(false);
     usePageLeaderboard(state.data?.leaderboard.id);
     useTitle(state.data?.tournament.name || '');
@@ -399,7 +637,13 @@ export const Tournament = () => {
                 .sort((a, b) => (a.tableNumber ?? 0) - (b.tableNumber ?? 0))
                 .find((entry) => (entry.tableNumber ?? 0) > (game.tableNumber ?? 0)) ??
             round?.games.find((entry) => entry.status !== 'completed' && entry.id !== game.id);
-        setOpenGame(next || null);
+        if (next && reportOf(next)) {
+            setOpenGame(null);
+            setReporting({ game: next, mode: 'review' });
+        } else {
+            setReporting(null);
+            setOpenGame(next || (data?.tournament.status !== 'finished' ? game : null));
+        }
     };
 
     return (
@@ -422,11 +666,41 @@ export const Tournament = () => {
                 );
                 const unseated = activeEntrants.filter((entry) => !seated.has(entry.id));
                 const step = auto ? nextStep(data) : null;
+                // Elimination and playoff matches need a winner: no draw button.
+                const needsWinner = (game) =>
+                    ['elim', 'cut'].includes(
+                        data.rounds.find((entry) => entry.round === game?.round)?.phase
+                    ) && game?.shape === '1v1';
                 const untouched =
                     auto &&
                     data.structure.paired &&
                     currentRound?.games.every((game) => game.status !== 'completed');
                 const hasResults = data.standings.some((row) => row.games > 0);
+                const live = tournament.status === 'live';
+                const myTable = auto && !canEdit ? myTableIn(data, playerId) : null;
+                // Tables with a reported result open its review first; others the result sheet.
+                const openTable = (game) => {
+                    if (reportOf(game)) {
+                        setReporting({ game, mode: 'review' });
+                    } else if (canEdit) {
+                        setOpenGame(game);
+                    } else {
+                        setReporting({ game, mode: 'report' });
+                    }
+                };
+                // Kept fresh by polling, so an answer from the other player shows at once.
+                const reportGame =
+                    reporting &&
+                    (data.rounds
+                        .flatMap((round) => round.games)
+                        .find((game) => game.id === reporting.game.id) ||
+                        reporting.game);
+                const reportSaved = (saved) => {
+                    setReporting(null);
+                    if (saved?.status === 'completed' && canEdit) {
+                        advance(saved);
+                    }
+                };
                 const share = async () => {
                     try {
                         const canvas = await tournamentResultImage(
@@ -529,17 +803,29 @@ export const Tournament = () => {
                                 <span>{label(kind?.name) || tournament.kind}</span>
                                 {auto && (
                                     <span>
-                                        {t(`structure.kind.${data.structure.structure}`)} ·{' '}
-                                        {plannedCut(data.structure) > 0
-                                            ? t('structure.plan', {
-                                                  rounds: plannedRounds(data.structure),
-                                                  cut: t('structure.topN', {
-                                                      n: plannedCut(data.structure),
-                                                  }),
-                                              })
-                                            : t('structure.planNoCut', {
-                                                  rounds: plannedRounds(data.structure),
-                                              })}
+                                        {t(`structure.kind.${data.structure.structure}`) !==
+                                            label(kind?.name) &&
+                                            `${t(`structure.kind.${data.structure.structure}`)} · `}
+                                        {isElimination(data.structure) && data.bracket
+                                            ? t('elim.bracketOf', { size: data.bracket.size })
+                                            : plannedCut(data.structure) > 0
+                                              ? t('structure.plan', {
+                                                    rounds: plannedRounds(data.structure),
+                                                    cut: t('structure.topN', {
+                                                        n: plannedCut(data.structure),
+                                                    }),
+                                                })
+                                              : t('structure.planNoCut', {
+                                                    rounds: plannedRounds(data.structure),
+                                                })}
+                                        {data.structure.planFixed && (
+                                            <Icon
+                                                name="lock"
+                                                size={14}
+                                                label={t('structure.planFixed')}
+                                                style={{ marginLeft: 4, verticalAlign: '-2px' }}
+                                            />
+                                        )}
                                     </span>
                                 )}
                                 <span>{formatDate(tournament.startsAt)}</span>
@@ -554,6 +840,8 @@ export const Tournament = () => {
                             <RoundTimer tournament={tournament} serverTime={data.serverTime} />
                         )}
 
+                        {tournament.status !== 'finished' && <LiveScreenLink id={tournament.id} />}
+
                         {canEdit && (
                             <Controls
                                 data={data}
@@ -564,11 +852,44 @@ export const Tournament = () => {
                             />
                         )}
 
+                        {canEdit && auto && live && currentRound && (
+                            <>
+                                <OpenTablesSummary
+                                    round={currentRound}
+                                    filtered={onlyOpen}
+                                    onToggle={() => {
+                                        setOnlyOpen((value) => !value);
+                                        setTab('rounds');
+                                    }}
+                                />
+                                {onlyOpen && (
+                                    <Button size="small" onClick={() => setOnlyOpen(false)}>
+                                        {t('report.showAll')}
+                                    </Button>
+                                )}
+                            </>
+                        )}
+
+                        {auto && tournament.status !== 'draft' && (
+                            <StageFlow
+                                bracket={data.bracket}
+                                structure={data.structure}
+                                status={tournament.status}
+                                currentRound={tournament.currentRound}
+                            />
+                        )}
+
                         <Tabs
                             value={tab}
                             onChange={setTab}
                             tabs={[
                                 { id: 'rounds', label: t('tournament.rounds') },
+                                ...(data.bracket
+                                    ? [{ id: 'bracket', label: t('bracket.title') }]
+                                    : []),
+                                ...(data.structure.structure === 'roundrobin'
+                                    ? [{ id: 'grid', label: t('elim.gridTab') }]
+                                    : []),
                                 { id: 'standings', label: t('tournament.standings') },
                                 {
                                     id: 'entrants',
@@ -579,6 +900,15 @@ export const Tournament = () => {
 
                         {tab === 'rounds' && (
                             <div className="stack-lg">
+                                {myTable && (
+                                    <YourTable
+                                        game={myTable}
+                                        tournament={tournament}
+                                        serverTime={data.serverTime}
+                                        playerId={playerId}
+                                        onOpen={openTable}
+                                    />
+                                )}
                                 {canEdit && tournament.status !== 'finished' && !auto && (
                                     <Button
                                         variant="primary"
@@ -597,9 +927,30 @@ export const Tournament = () => {
                                     <Empty icon="swords">{t('tournament.noTables')}</Empty>
                                 )}
                                 {[...data.rounds].reverse().map((round) => {
+                                    const shown =
+                                        onlyOpen && canEdit
+                                            ? round.games.filter(
+                                                  (game) => game.status !== 'completed'
+                                              )
+                                            : round.games;
+                                    if (
+                                        onlyOpen &&
+                                        canEdit &&
+                                        !shown.length &&
+                                        round.games.some((game) => game.status !== 'completed')
+                                    ) {
+                                        return null;
+                                    }
                                     const done = round.games.filter(
                                         (game) => game.status === 'completed'
                                     ).length;
+                                    const tags = roundMatches(round, data);
+                                    const nameOf = (playerId) =>
+                                        data.entrants.find((entry) => entry.id === playerId)
+                                            ?.displayName;
+                                    const restNames = (round.rest || [])
+                                        .map(nameOf)
+                                        .filter(Boolean);
                                     const byeNames = round.byes
                                         .map(
                                             (playerId) =>
@@ -620,14 +971,24 @@ export const Tournament = () => {
                                                 </span>
                                             }
                                         >
-                                            {round.games.map((game) =>
+                                            {shown.map((game) =>
                                                 auto ? (
                                                     <PairingCard
                                                         key={game.id}
                                                         game={game}
                                                         round={round}
                                                         canEdit={canEdit}
-                                                        onOpen={(next) => setOpenGame(next)}
+                                                        playerId={playerId}
+                                                        live={live}
+                                                        tag={
+                                                            tags.get(game.id) &&
+                                                            matchTag(
+                                                                tags.get(game.id),
+                                                                data.bracket,
+                                                                t
+                                                            )
+                                                        }
+                                                        onOpen={openTable}
                                                     />
                                                 ) : (
                                                     <GameCard
@@ -643,9 +1004,21 @@ export const Tournament = () => {
                                                     })}
                                                 </p>
                                             )}
+                                            {restNames.length > 0 && (
+                                                <p className="small muted">
+                                                    {t('elim.sitsOut', {
+                                                        names: restNames.join(', '),
+                                                    })}
+                                                </p>
+                                            )}
                                         </Section>
                                     );
                                 })}
+                                {onlyOpen &&
+                                    data.rounds.length > 0 &&
+                                    data.rounds.every((round) =>
+                                        round.games.every((game) => game.status === 'completed')
+                                    ) && <Empty>{t('report.noOpenTables')}</Empty>}
                                 {canEdit &&
                                     !auto &&
                                     unseated.length > 0 &&
@@ -658,12 +1031,19 @@ export const Tournament = () => {
                                     )}
                             </div>
                         )}
+                        {tab === 'bracket' && data.bracket && (
+                            <Bracket bracket={data.bracket} entrants={data.entrants} />
+                        )}
+                        {tab === 'grid' && data.structure.structure === 'roundrobin' && (
+                            <ResultsGrid data={data} />
+                        )}
                         {tab === 'standings' && (
                             <div className="stack-lg">
                                 <Standings
                                     rows={data.standings}
                                     recordLabel={
-                                        data.structure.structure === 'pods'
+                                        data.structure.structure === 'pods' ||
+                                        data.structure.structure === 'tables'
                                             ? (row) =>
                                                   t('structure.podRecord', {
                                                       wins: row.wins,
@@ -677,6 +1057,7 @@ export const Tournament = () => {
                         )}
                         {tab === 'entrants' && (
                             <div className="stack">
+                                <DraftPods data={data} />
                                 <Standings
                                     rows={data.entrants.map((entry) => ({
                                         playerId: entry.id,
@@ -685,6 +1066,10 @@ export const Tournament = () => {
                                         ...(data.standings.find(
                                             (row) => row.playerId === entry.id
                                         ) || {}),
+                                        // No ranks before anyone has played.
+                                        ...(data.standings.some((row) => row.games > 0)
+                                            ? {}
+                                            : { rank: 0 }),
                                     }))}
                                 />
                                 {canEdit && (
@@ -696,13 +1081,53 @@ export const Tournament = () => {
                             </div>
                         )}
 
+                        <ReportSheet
+                            key={`review-${reportGame?.id}`}
+                            open={reporting?.mode === 'review'}
+                            game={reportGame}
+                            mine={reportOf(reportGame)?.reportedBy === playerId}
+                            organiser={canEdit}
+                            onClose={() => setReporting(null)}
+                            onSaved={reportSaved}
+                            onReport={() => setReporting({ ...reporting, mode: 'report' })}
+                            onEdit={() => {
+                                setOpenGame(reportGame);
+                                setReporting(null);
+                            }}
+                        />
+                        {reporting?.mode === 'report' && reportGame.shape === '1v1' && (
+                            <MatchResultSheet
+                                key={reportGame.id}
+                                open
+                                report
+                                game={reportGame}
+                                bestOf={data.structure.bestOf || 1}
+                                needsWinner={needsWinner(reportGame)}
+                                onClose={() => setReporting(null)}
+                                onSaved={reportSaved}
+                            />
+                        )}
+                        {reporting?.mode === 'report' && reportGame.shape !== '1v1' && (
+                            <RecordGameSheet
+                                key={reportGame.id}
+                                open
+                                report
+                                leaderboard={leaderboard}
+                                placePlayers={reportGame.participants.map((entry) => entry.player)}
+                                game={{ ...reportGame, leaderboard }}
+                                tournament={{ ...tournament, bestOf: data.structure.bestOf }}
+                                onClose={() => setReporting(null)}
+                                onSaved={reportSaved}
+                            />
+                        )}
+
                         {canEdit && (
                             <>
                                 <RecordGameSheet
                                     open={sheet === 'table'}
-                                    leaderboards={[leaderboard]}
+                                    leaderboard={leaderboard}
                                     placePlayers={unseated.length ? unseated : activeEntrants}
-                                    tournament={tournament}
+                                    tournament={{ ...tournament, bestOf: data.structure.bestOf }}
                                     nextTable={(currentRound?.games.length || 0) + 1}
                                     allowPending
                                     onClose={() => setSheet(null)}
@@ -719,7 +1144,8 @@ export const Tournament = () => {
                                         key={openGame.id}
                                         open
                                         game={openGame}
-                                        singleGame={leaderboard.gameType === 'fab'}
+                                        bestOf={data.structure.bestOf || 1}
+                                        needsWinner={needsWinner(openGame)}
                                         onClose={() => setOpenGame(null)}
                                         onSaved={() => advance(openGame)}
                                     />
@@ -728,12 +1154,15 @@ export const Tournament = () => {
                                     <RecordGameSheet
                                         key={openGame.id}
                                         open
-                                        leaderboards={[leaderboard]}
+                                        leaderboard={leaderboard}
                                         placePlayers={openGame.participants.map(
                                             (entry) => entry.player
                                         )}
                                         game={{ ...openGame, leaderboard }}
-                                        tournament={tournament}
+                                        tournament={{
+                                            ...tournament,
+                                            bestOf: data.structure.bestOf,
+                                        }}
                                         onClose={() => setOpenGame(null)}
                                         onSaved={() =>
                                             auto ? advance(openGame) : setOpenGame(null)

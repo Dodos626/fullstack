@@ -1,6 +1,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { computeSummary, yearsPlayed } = require('../modules/scoreboard/scoreboard.summary');
+const {
+    computeSummary,
+    yearsPlayed,
+    tournamentFinish,
+    summarizeTournaments,
+} = require('../modules/scoreboard/scoreboard.summary');
 
 let nextId = 1;
 const game = (date, gameType, participants, meta = {}, format = 'commander') => ({
@@ -99,6 +104,12 @@ test('summary totals, busiest month, favourite day and best night', () => {
     assert.equal(summary.totals.daysPlayed, 5);
     assert.equal(summary.totals.hoursPlayed, 2.5);
     assert.deepEqual(summary.busiestMonth, { month: 3, games: 3 });
+    assert.equal(summary.monthly.length, 12);
+    assert.deepEqual(summary.monthly[2], { month: 3, games: 3, wins: 2 });
+    assert.deepEqual(
+        summary.monthly.map((entry) => entry.games),
+        [0, 0, 3, 0, 2, 1, 0, 0, 0, 0, 0, 0]
+    );
     assert.deepEqual(summary.favouriteDay, { weekday: 5, games: 3 });
     assert.deepEqual(summary.bestNight, { date: '2026-03-06', wins: 2, games: 2 });
     assert.equal(summary.longestWinStreak, 2);
@@ -136,6 +147,91 @@ test('an empty year returns zeroed totals', () => {
 
     assert.equal(summary.totals.games, 0);
     assert.equal(summary.busiestMonth, null);
+    assert.ok(summary.monthly.every((entry) => entry.games === 0 && entry.wins === 0));
     assert.equal(summary.topCommander, null);
     assert.deepEqual(summary.badgesEarnedThisYear, []);
+});
+
+const slot = (playerId) => ({ playerId });
+// Top 4 → final: 1 and 4 played the semi, 2 and 3 the other; 1 beat 2 in the final.
+const bracket = {
+    projected: false,
+    championId: 1,
+    rounds: [
+        {
+            tables: [{ slots: [slot(1), slot(4)] }, { slots: [slot(2), slot(3)] }],
+            waiting: [],
+        },
+        { tables: [{ slots: [slot(1), slot(2)] }], waiting: [] },
+    ],
+};
+const standings = [1, 2, 3, 4, 5].map((playerId, index) => ({
+    playerId,
+    rank: index + 1,
+    games: 3,
+}));
+
+test('tournament finish comes from the cut, else the standings', () => {
+    assert.deepEqual(tournamentFinish({ bracket, standings }, 1), { place: 1, top: false });
+    assert.deepEqual(tournamentFinish({ bracket, standings }, 2), { place: 2, top: false });
+    assert.deepEqual(tournamentFinish({ bracket, standings }, 3), { place: 4, top: true });
+    assert.deepEqual(tournamentFinish({ bracket, standings }, 5), { place: 5, top: false });
+    assert.deepEqual(tournamentFinish({ bracket: null, standings }, 3), {
+        place: 3,
+        top: false,
+    });
+    assert.equal(tournamentFinish({ bracket: null, standings: [] }, 3), null);
+});
+
+test('elimination tournament finish reads section rounds without crashing', () => {
+    const eliminationBracket = {
+        projected: false,
+        type: 'elimination',
+        championId: 1,
+        rounds: 2,
+        sections: [
+            {
+                key: 'W',
+                rounds: [
+                    {
+                        round: 1,
+                        tables: [{ slots: [slot(1), slot(4)] }, { slots: [slot(2), slot(3)] }],
+                    },
+                    { round: 2, tables: [{ slots: [slot(1), slot(2)] }] },
+                ],
+            },
+        ],
+    };
+    assert.deepEqual(tournamentFinish({ bracket: eliminationBracket, standings }, 1), {
+        place: 1,
+        top: false,
+    });
+    assert.deepEqual(tournamentFinish({ bracket: eliminationBracket, standings }, 2), {
+        place: 2,
+        top: false,
+    });
+    assert.deepEqual(tournamentFinish({ bracket: eliminationBracket, standings }, 3), {
+        place: 2,
+        top: false,
+    });
+});
+
+test('tournament summary counts entries, titles and the best finish', () => {
+    const summary = summarizeTournaments([
+        { id: 1, name: 'FNM', finished: true, finish: { place: 4, top: true } },
+        { id: 2, name: 'Cup', finished: true, finish: { place: 3, top: false } },
+        { id: 3, name: 'Live', finished: false, finish: null },
+    ]);
+    assert.deepEqual(summary, {
+        entered: 3,
+        titles: 0,
+        bestFinish: { place: 3, top: false, tournamentId: 2, name: 'Cup' },
+    });
+
+    const won = summarizeTournaments([
+        { id: 4, name: 'Open', finished: true, finish: { place: 1, top: false } },
+    ]);
+    assert.equal(won.titles, 1);
+    assert.equal(won.bestFinish.place, 1);
+    assert.deepEqual(summarizeTournaments([]), { entered: 0, titles: 0, bestFinish: null });
 });

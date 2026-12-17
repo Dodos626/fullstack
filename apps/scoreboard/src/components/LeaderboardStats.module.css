@@ -1,0 +1,138 @@
+.filters {
+    display: grid;
+    gap: 10px;
+}
+
+.minGames {
+    display: grid;
+    gap: 4px;
+}
+
+.list {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    list-style: none;
+}
+
+.row {
+    display: grid;
+    gap: 6px;
+    padding: 12px 14px;
+}
+
+.row + .row {
+    border-top: 1px solid var(--border);
+}
+
+.rowHead {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.rowName {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rate {
+    font-size: 1.125rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+}
+
+.track {
+    position: relative;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--surface-2);
+}
+
+.fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: 999px;
+    background: var(--accent);
+}
+
+.fillUp {
+    background: var(--success);
+}
+
+.fillDown {
+    background: color-mix(in srgb, var(--danger) 75%, var(--surface-2));
+}
+
+/* The even-table win rate (1 / players). */
+.marker {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    width: 2px;
+    margin-left: -1px;
+    border-radius: 2px;
+    background: var(--gold);
+}
+
+.legendMarker {
+    display: inline-block;
+    width: 2px;
+    height: 12px;
+    border-radius: 2px;
+    background: var(--gold);
+    vertical-align: -1px;
+}
+
+.meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    color: var(--muted);
+    font-size: 0.8125rem;
+}
+
+.up {
+    color: var(--success-text);
+    font-weight: 700;
+}
+
+.down {
+    color: var(--danger-text);
+    font-weight: 700;
+}
+
+.playerHead {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    color: var(--text);
+    text-decoration: none;
+}
+
+.picks {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+}
+
+.picks dt {
+    font-size: 0.8125rem;
+    font-weight: 700;
+}
+
+.picks dd {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+}

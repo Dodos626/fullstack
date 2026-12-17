@@ -1,0 +1,409 @@
+/* Stage flow: Swiss → playoff rounds → champion */
+.flow {
+    display: flex;
+    gap: 6px;
+    margin: 0 -16px;
+    padding: 2px 16px 4px;
+    overflow-x: auto;
+    list-style: none;
+    scrollbar-width: none;
+}
+
+.flow::-webkit-scrollbar {
+    display: none;
+}
+
+.stage {
+    position: relative;
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 6px 12px 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--muted);
+}
+
+.stage + .stage::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: -7px;
+    width: 6px;
+    height: 2px;
+    background: var(--border-strong);
+}
+
+.stageIcon {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--surface-2);
+}
+
+.stageText {
+    display: grid;
+    line-height: 1.2;
+}
+
+.stageText strong {
+    color: var(--text);
+    font-size: 0.875rem;
+}
+
+.stageText span {
+    font-size: 0.75rem;
+}
+
+.stageDone .stageIcon {
+    background: color-mix(in srgb, var(--success) 22%, transparent);
+    color: var(--success-text);
+}
+
+.stageCurrent {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+}
+
+.stageCurrent .stageIcon {
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+/* Bracket */
+.scroller {
+    margin: 0 -16px;
+    padding: 4px 16px 12px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+}
+
+.scroller:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+.bracket {
+    --gap: 32px;
+    display: flex;
+    align-items: stretch;
+    gap: var(--gap);
+    width: max-content;
+}
+
+.column {
+    display: flex;
+    flex-direction: column;
+    width: 184px;
+}
+
+.columnTitle {
+    margin: 0 0 8px;
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.columnBody {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+}
+
+.group {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+}
+
+/* Equal-height cells keep each table's centre at (2i + 1) / 2k of its group. */
+.cell {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    padding: 6px 0;
+}
+
+/* Joins the centres of the tables that feed one next-round table… */
+.feeds::after {
+    content: '';
+    position: absolute;
+    top: calc(100% / (2 * var(--k)));
+    bottom: calc(100% / (2 * var(--k)));
+    right: calc(var(--gap) / -2);
+    width: calc(var(--gap) / 2);
+    border: 2px solid var(--border-strong);
+    border-left: 0;
+    border-radius: 0 8px 8px 0;
+}
+
+/* …and carries the line on to that table. */
+.feeds::before {
+    content: '';
+    position: absolute;
+    top: calc(50% - 1px);
+    right: calc(var(--gap) * -1);
+    width: calc(var(--gap) / 2);
+    height: 2px;
+    background: var(--border-strong);
+}
+
+.match {
+    display: grid;
+    gap: 4px;
+    min-height: calc(var(--rows, 2) * 30px + 26px);
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-solid);
+    color: var(--text);
+    text-decoration: none;
+    transition: border-color var(--fast) var(--ease);
+}
+
+a.match:hover {
+    border-color: var(--accent);
+}
+
+a.match:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.waiting {
+    border-style: dashed;
+    background: var(--surface);
+}
+
+.matchHead {
+    color: var(--muted);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.slots {
+    display: grid;
+    align-content: start;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.slot {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    font-size: 0.875rem;
+}
+
+.seed {
+    display: grid;
+    place-items: center;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+}
+
+.name {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.placeholder {
+    color: var(--muted);
+    font-style: italic;
+    font-weight: 400;
+}
+
+.won {
+    color: var(--success-text);
+}
+
+.won .seed {
+    background: color-mix(in srgb, var(--success) 22%, transparent);
+    color: var(--success-text);
+}
+
+.lost .name {
+    color: var(--muted);
+    text-decoration: line-through;
+    text-decoration-color: color-mix(in srgb, var(--muted) 50%, transparent);
+}
+
+.champion {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 14px 10px;
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius);
+    color: var(--muted);
+    text-align: center;
+}
+
+.championWon {
+    border: 1px solid var(--gold);
+    background: color-mix(in srgb, var(--gold) 12%, var(--surface-solid));
+    color: var(--gold);
+}
+
+.championWon strong {
+    color: var(--text);
+}
+
+/* TV: sized from the viewport so it reads across the room (the live page's TV mode). */
+.flow.tv {
+    margin: 0;
+    padding: 0;
+    gap: 0.8vw;
+}
+
+.flow.tv .stage {
+    min-height: 0;
+    padding: 0.45vw 1vw 0.45vw 0.6vw;
+    gap: 0.6vw;
+    border-radius: 0.8vw;
+}
+
+.flow.tv .stage + .stage::before {
+    left: -0.8vw;
+    width: 0.8vw;
+}
+
+.flow.tv .stageIcon {
+    width: 2vw;
+    height: 2vw;
+}
+
+.flow.tv .stageIcon svg {
+    width: 1.1vw;
+    height: 1.1vw;
+}
+
+.flow.tv .stageText strong {
+    font-size: 1.15vw;
+}
+
+.flow.tv .stageText span {
+    font-size: 0.95vw;
+}
+
+.tv .scroller {
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+}
+
+.tv .bracket {
+    --gap: 3vw;
+}
+
+.tv .column {
+    width: clamp(184px, 16vw, 420px);
+}
+
+.tv .columnTitle {
+    margin-bottom: 0.6vw;
+    font-size: 1vw;
+}
+
+.tv .match {
+    gap: 0.3vw;
+    min-height: calc(var(--rows, 2) * 2.6vw + 2vw);
+    padding: 0.5vw 0.7vw;
+}
+
+.tv .matchHead {
+    font-size: 0.85vw;
+}
+
+.tv .slot {
+    grid-template-columns: 2vw minmax(0, 1fr) auto;
+    gap: 0.6vw;
+    min-height: 2.4vw;
+    font-size: 1.45vw;
+}
+
+.tv .seed {
+    height: 1.9vw;
+    font-size: 1vw;
+}
+
+.tv .slot svg {
+    width: 1.3vw;
+    height: 1.3vw;
+}
+
+.tv .champion {
+    gap: 0.5vw;
+    padding: 1.2vw 0.8vw;
+    font-size: 1.5vw;
+}
+
+.tv .champion svg {
+    width: 2.2vw;
+    height: 2.2vw;
+}
+
+.tv :global(.small) {
+    font-size: 1vw;
+}
+
+/* Elimination events: winners / losers / grand final sections */
+.elimSection {
+    display: grid;
+    gap: 8px;
+}
+
+.sectionTitle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 1rem;
+}
+
+.sectionTitle svg {
+    color: var(--success-text);
+}
+
+.byeMatch {
+    border-style: dashed;
+    background: var(--surface);
+    opacity: 0.75;
+}
+
+.livePill {
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    color: var(--accent-text);
+    font-size: 0.625rem;
+    letter-spacing: 0.02em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .match {
+        transition: none;
+    }
+}

@@ -9,6 +9,7 @@ const { getGame, getFormat, fieldsForFormat } = require('../games');
 const {
     computeStandings,
     computeFieldStats,
+    computeBreakdowns,
     computeFilterOptions,
     computeLeaderboardInsights,
 } = require('../scoreboard.stats');
@@ -42,6 +43,24 @@ const attachRivalryPlayers = async (rivalries, viewer) => {
         return { ...rest, a: player, b: withB[index].player };
     });
 };
+
+const withPickPlayers = async (breakdowns, viewer) => ({
+    ...breakdowns,
+    players: (await attachPlayers(breakdowns.players, { viewer }))
+        .filter((row) => row.player)
+        .sort((a, b) => a.player.displayName.localeCompare(b.player.displayName)),
+});
+
+const CARRIED_KEYS = new Set([
+    'deck',
+    'commander',
+    'partner',
+    'bracket',
+    'colors',
+    'hero',
+    'faction',
+    'leader',
+]);
 
 const metaEquals = (alias, key, value) =>
     sequelize.where(
@@ -87,7 +106,7 @@ const withRankChange = (games) => {
     return current.map((row) => ({ ...row, previousRank: previous.get(row.playerId) ?? null }));
 };
 
-const validateDefinition = (gameType, format, shape) => {
+const validateDefinition = (gameType, format, shape, { creating = false } = {}) => {
     const game = getGame(gameType);
     const definition = getFormat(gameType, format);
 
@@ -95,7 +114,7 @@ const validateDefinition = (gameType, format, shape) => {
         throw new HttpError(400, 'Unknown game type');
     }
 
-    if (!definition) {
+    if (!definition || (creating && definition.legacy)) {
         throw new HttpError(400, 'Unknown format for this game');
     }
 
@@ -109,7 +128,9 @@ const validateDefinition = (gameType, format, shape) => {
 const createLeaderboard = async (req, input) =>
     sequelize.transaction(async (transaction) => {
         const place = await getClub({ transaction });
-        const definition = validateDefinition(input.gameType, input.format, input.defaultShape);
+        const definition = validateDefinition(input.gameType, input.format, input.defaultShape, {
+            creating: true,
+        });
         const slug = await resolveSlug(ScoreboardLeaderboard, input.slug, input.name, {
             placeId: place.id,
         });
@@ -144,11 +165,10 @@ const updateLeaderboard = async (req, id, input) =>
             throw notFound('Leaderboard');
         }
 
-        const format = input.format || leaderboard.format;
         const definition = validateDefinition(
             leaderboard.gameType,
-            format,
-            input.defaultShape || (input.format ? undefined : leaderboard.defaultShape)
+            leaderboard.format,
+            input.defaultShape || leaderboard.defaultShape
         );
         const before = plain(leaderboard);
         const slug =
@@ -253,6 +273,10 @@ const getLeaderboard = async (leaderboardSlug, viewer, query = {}) => {
         leaderboard: serializeLeaderboard(leaderboard),
         standings: await attachPlayers(withRankChange(games), { viewer }),
         stats: computeFieldStats(games, statFieldKeys([leaderboard])),
+        breakdowns: await withPickPlayers(
+            computeBreakdowns(games, statFieldKeys([leaderboard])),
+            viewer
+        ),
         filterOptions: computeFilterOptions(allGames, filterableKeys),
         insights: {
             ...insights,
@@ -384,8 +408,13 @@ const getRecent = async (leaderboardId) => {
         for (const entry of game.participants) {
             players.set(entry.playerId, entry.player);
             counts.set(entry.playerId, (counts.get(entry.playerId) || 0) + 1);
-            if (!lastMeta[entry.playerId] && entry.meta && Object.keys(entry.meta).length) {
-                lastMeta[entry.playerId] = entry.meta;
+            // Only what a player brings from game to game (deck, commander, hero,
+            // colours, faction…); seats, awards like Longest Road and teams are per game.
+            const carried = Object.fromEntries(
+                Object.entries(entry.meta || {}).filter(([key]) => CARRIED_KEYS.has(key))
+            );
+            if (!lastMeta[entry.playerId] && Object.keys(carried).length) {
+                lastMeta[entry.playerId] = carried;
             }
             if (game.playedAt >= dayStart) {
                 today.add(entry.playerId);

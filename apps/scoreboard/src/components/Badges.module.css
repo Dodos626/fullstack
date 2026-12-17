@@ -163,3 +163,129 @@
     white-space: nowrap;
     cursor: pointer;
 }
+
+a.tile {
+    color: inherit;
+    text-decoration: none;
+}
+
+.celebration {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 64px);
+    left: 50%;
+    z-index: 90;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: min(420px, calc(100vw - 24px));
+    padding: 12px 6px 12px 14px;
+    border: 1px solid var(--gold);
+    border-radius: var(--radius);
+    background: var(--surface-solid);
+    box-shadow:
+        var(--shadow),
+        0 0 0 4px color-mix(in srgb, var(--gold) 14%, transparent);
+    transform: translateX(-50%);
+}
+
+@media (min-width: 1024px) {
+    .celebration {
+        left: calc(50% + var(--sidebar) / 2);
+    }
+}
+
+.celebrationIcon {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 2px solid var(--gold);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--gold) 18%, transparent);
+    color: var(--gold);
+}
+
+.celebrationBody {
+    display: grid;
+    flex: 1 1 auto;
+    gap: 2px;
+    min-width: 0;
+}
+
+.celebrationList {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.celebrationList a {
+    --ring: var(--accent-text);
+
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    color: var(--text);
+    font-size: 0.92rem;
+    text-decoration: none;
+}
+
+.celebrationList a[data-tier='gold'] {
+    --ring: var(--gold);
+}
+
+.celebrationList a[data-tier='silver'] {
+    --ring: var(--silver);
+}
+
+.celebrationList a[data-tier='bronze'] {
+    --ring: var(--bronze);
+}
+
+.celebrationList a > svg {
+    flex: 0 0 auto;
+    color: var(--ring);
+}
+
+.celebrationClose {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: -6px 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .celebration {
+        animation: celebrate 420ms var(--ease);
+    }
+
+    .celebrationIcon {
+        animation: medalPop 600ms 120ms var(--ease) both;
+    }
+}
+
+@keyframes celebrate {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -12px) scale(0.96);
+    }
+}
+
+@keyframes medalPop {
+    0% {
+        transform: scale(0.6) rotate(-12deg);
+    }
+
+    60% {
+        transform: scale(1.12) rotate(4deg);
+    }
+}

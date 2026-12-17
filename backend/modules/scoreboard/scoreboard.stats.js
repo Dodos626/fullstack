@@ -19,6 +19,9 @@ const emptyRow = (playerId) => ({
     bestWinStreak: 0,
     form: [],
     lastPlayedAt: null,
+    // End scores (victory points) where they were recorded.
+    totalScore: 0,
+    scoredGames: 0,
 });
 
 const streakFromResults = (results) => {
@@ -61,6 +64,10 @@ const computeStandings = (games) => {
             row.losses += participant.result === 'loss' ? 1 : 0;
             row.points += pointsFor(game.pointsConfig, game.shape, participant);
             row.lastPlayedAt = game.playedAt;
+            if (Number.isFinite(participant.score)) {
+                row.totalScore += participant.score;
+                row.scoredGames += 1;
+            }
             rows.set(participant.playerId, row);
 
             const results = history.get(participant.playerId) || [];
@@ -74,6 +81,9 @@ const computeStandings = (games) => {
         return {
             ...row,
             winRate: row.games ? Math.round((row.wins / row.games) * 1000) / 10 : 0,
+            averageScore: row.scoredGames
+                ? Math.round((row.totalScore / row.scoredGames) * 10) / 10
+                : null,
             ...streakFromResults(results),
             form: results.slice(-5).map((result) => RESULT_CODE[result]),
         };
@@ -604,7 +614,216 @@ const computeLeaderboardInsights = (games, { numericKeys = [], now = new Date() 
     };
 };
 
+// ---- Leaderboard stats breakdowns (the Stats tabs) ----
+
+const COLOR_ORDER = 'WUBRGC';
+const identityOf = (colors) =>
+    Array.isArray(colors) && colors.length
+        ? [...new Set(colors)]
+              .sort((a, b) => COLOR_ORDER.indexOf(a) - COLOR_ORDER.indexOf(b))
+              .join('')
+        : null;
+
+// The win rate a player would have if everyone at the table were equal.
+const fairShare = (game) => {
+    if (game.shape === 'teams') {
+        const teams = new Set(game.participants.map((entry) => entry.team)).size;
+        return teams > 1 ? 1 / teams : 0.5;
+    }
+    if (game.shape === 'coop') return null;
+    return 1 / Math.max(2, game.participants.filter((entry) => entry.result).length);
+};
+
+const emptyBucket = (value) => ({
+    value,
+    games: 0,
+    wins: 0,
+    draws: 0,
+    losses: 0,
+    placements: [],
+    scores: [],
+    shares: [],
+    players: new Set(),
+});
+
+const addToBucket = (bucket, game, participant) => {
+    bucket.games += 1;
+    bucket.wins += participant.result === 'win' ? 1 : 0;
+    bucket.draws += participant.result === 'draw' ? 1 : 0;
+    bucket.losses += participant.result === 'loss' ? 1 : 0;
+    if (Number.isFinite(participant.placement) && game.shape === 'ffa') {
+        bucket.placements.push(participant.placement);
+    }
+    if (Number.isFinite(participant.score)) bucket.scores.push(participant.score);
+    const share = fairShare(game);
+    if (share !== null) bucket.shares.push(share);
+    bucket.players.add(participant.playerId);
+};
+
+const finishBucket = (bucket) => {
+    const expected = bucket.shares.length
+        ? (bucket.shares.reduce((sum, value) => sum + value, 0) / bucket.shares.length) * 100
+        : null;
+    const winRate = rate(bucket.wins, bucket.games);
+    return {
+        value: bucket.value,
+        games: bucket.games,
+        wins: bucket.wins,
+        draws: bucket.draws,
+        losses: bucket.losses,
+        winRate,
+        expectedWinRate: expected === null ? null : Math.round(expected * 10) / 10,
+        // Percentage points above (or below) an even table.
+        edge: expected === null ? null : Math.round((winRate - expected) * 10) / 10,
+        averagePlacement: average(bucket.placements),
+        averageScore: average(bucket.scores),
+        players: bucket.players.size,
+    };
+};
+
+const bucketList = (map, limit = 40) =>
+    [...map.values()]
+        .map(finishBucket)
+        .sort(
+            (a, b) =>
+                b.games - a.games ||
+                b.winRate - a.winRate ||
+                String(a.value).localeCompare(String(b.value))
+        )
+        .slice(0, limit);
+
+const valuesOf = (raw) =>
+    (Array.isArray(raw) ? raw : [raw])
+        .filter((entry) => entry !== undefined && entry !== null && entry !== '' && entry !== false)
+        .map((entry) => (entry === true ? 'yes' : String(entry).trim()));
+
+// Everything the leaderboard Stats tabs show:
+//   fields:     per stat field, one row per value (commander, hero, faction…) with record,
+//               win rate vs an even table, average place and score, and how many players used it
+//   identities: Magic colour identities (the exact combination, e.g. "UR")
+//   matchups:   1v1 value-vs-value records for each participant field (deck vs deck…)
+//   seats:      win rate by seat / turn order, where seats were recorded
+//   tableSizes: win rate of a seat at each table size (free-for-all)
+//   players:    each player's most played and best value per field
+const computeBreakdowns = (games, { participantFieldKeys = [], gameFieldKeys = [] } = {}) => {
+    const fields = Object.fromEntries(
+        [...participantFieldKeys, ...gameFieldKeys].map((key) => [key, new Map()])
+    );
+    const identities = new Map();
+    const matchups = Object.fromEntries(participantFieldKeys.map((key) => [key, new Map()]));
+    const seats = new Map();
+    const tableSizes = new Map();
+    const playerPicks = new Map();
+
+    const add = (map, raw, game, participant) => {
+        for (const value of valuesOf(raw)) {
+            const key = value.toLowerCase();
+            const bucket = map.get(key) || emptyBucket(value);
+            addToBucket(bucket, game, participant);
+            map.set(key, bucket);
+        }
+    };
+
+    for (const game of games) {
+        const players = game.participants.filter((entry) => entry.result);
+        for (const participant of players) {
+            for (const key of participantFieldKeys) {
+                add(fields[key], participant.meta?.[key], game, participant);
+                const picks = playerPicks.get(participant.playerId) || {};
+                picks[key] = picks[key] || new Map();
+                add(picks[key], participant.meta?.[key], game, participant);
+                playerPicks.set(participant.playerId, picks);
+            }
+            for (const key of gameFieldKeys) {
+                add(fields[key], game.meta?.[key], game, participant);
+            }
+            const identity = identityOf(participant.meta?.colors);
+            if (identity) add(identities, identity, game, participant);
+
+            const seat = Number(participant.meta?.seat);
+            if (Number.isInteger(seat) && seat > 0) add(seats, String(seat), game, participant);
+            if (game.shape === 'ffa') add(tableSizes, String(players.length), game, participant);
+        }
+
+        // Value vs value records, from both sides, for 1v1 games.
+        if (game.shape === '1v1' && players.length === 2) {
+            const [a, b] = players;
+            for (const key of participantFieldKeys) {
+                const left =
+                    key === 'colors' ? [identityOf(a.meta?.colors)] : valuesOf(a.meta?.[key]);
+                const right =
+                    key === 'colors' ? [identityOf(b.meta?.colors)] : valuesOf(b.meta?.[key]);
+                for (const [self, selfValues, otherValues] of [
+                    [a, left, right],
+                    [b, right, left],
+                ]) {
+                    for (const mine of selfValues.filter(Boolean)) {
+                        for (const theirs of otherValues.filter(Boolean)) {
+                            if (mine.toLowerCase() === theirs.toLowerCase()) continue;
+                            const id = `${mine.toLowerCase()}\u0000${theirs.toLowerCase()}`;
+                            const record = matchups[key].get(id) || {
+                                value: mine,
+                                opponent: theirs,
+                                games: 0,
+                                wins: 0,
+                                draws: 0,
+                                losses: 0,
+                            };
+                            record.games += 1;
+                            record.wins += self.result === 'win' ? 1 : 0;
+                            record.draws += self.result === 'draw' ? 1 : 0;
+                            record.losses += self.result === 'loss' ? 1 : 0;
+                            matchups[key].set(id, record);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    const best = (map) => {
+        const list = [...map.values()].map(finishBucket);
+        if (!list.length) return null;
+        const mostPlayed = [...list].sort((a, b) => b.games - a.games || b.winRate - a.winRate)[0];
+        const eligible = list.filter((entry) => entry.games >= 3);
+        const bestRate =
+            eligible.sort((a, b) => b.winRate - a.winRate || b.games - a.games)[0] || null;
+        return { mostPlayed, best: bestRate, distinct: list.length };
+    };
+
+    return {
+        fields: Object.fromEntries(
+            Object.entries(fields)
+                .map(([key, map]) => [key, bucketList(map)])
+                .filter(([, list]) => list.length)
+        ),
+        identities: bucketList(identities, 32),
+        matchups: Object.fromEntries(
+            Object.entries(matchups)
+                .map(([key, map]) => [
+                    key,
+                    [...map.values()]
+                        .map((record) => ({ ...record, winRate: rate(record.wins, record.games) }))
+                        .sort((x, y) => y.games - x.games || y.winRate - x.winRate)
+                        .slice(0, 60),
+                ])
+                .filter(([, list]) => list.length)
+        ),
+        seats: bucketList(seats).sort((a, b) => Number(a.value) - Number(b.value)),
+        tableSizes: bucketList(tableSizes).sort((a, b) => Number(a.value) - Number(b.value)),
+        players: [...playerPicks.entries()].map(([playerId, picks]) => ({
+            playerId,
+            picks: Object.fromEntries(
+                Object.entries(picks)
+                    .map(([key, map]) => [key, best(map)])
+                    .filter(([, value]) => value)
+            ),
+        })),
+    };
+};
+
 module.exports = {
+    computeBreakdowns,
     computeStandings,
     computeHeadToHead,
     computeFieldStats,

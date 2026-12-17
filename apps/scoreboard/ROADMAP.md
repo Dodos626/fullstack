@@ -203,8 +203,19 @@ Config is stored in `ScoreboardTournaments.meta` (structure, scoring, rounds, cu
 ## Adding a new game
 
 1. Create `backend/modules/scoreboard/games/<id>.js` with `formats`, `tournamentKinds`, `gameFields`
-   and `participantFields` (see `mtg.js`), then add it to `games/index.js`.
-2. Optionally add an icon and colour in `apps/scoreboard/src/games/presentation.js`.
+   and `participantFields` (see `mtg.js`, or `catan.js` for a game decided by victory points),
+   then add it to `games/index.js`.
+    - A leaderboard records only its format's default game shape; mark a format `flexible` to let
+      each game pick (generic board games).
+    - `scored` decides the order from each player's points; `tournament` sets table sizes, rounds
+      and points by place for its tournaments; `formats` on a tournament kind limits it to those
+      leaderboard formats.
+2. Optionally add an icon, colour and logo in `apps/scoreboard/src/games/presentation.js`.
+
+## Versions
+
+The app is versioned (0.0.1 first). Each update adds an entry to `src/tour/releases.js` and
+shows "What's new" for it; see `AGENTS.md` at the repository root.
 
 No migration is needed: extra fields are stored as JSON and the frontend renders their inputs and
 stats from the definition.

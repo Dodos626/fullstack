@@ -15,7 +15,54 @@
     --fs: clamp(1rem, 1.3vw, 2.4rem);
     --gap: clamp(10px, 1vw, 24px);
     max-width: none;
+    height: 100dvh;
+    overflow: hidden;
     padding: clamp(14px, 1.6vw, 36px) clamp(16px, 2.2vw, 48px);
+}
+
+/* The TV fits one screen: header, timer and stages on top, the board fills the rest. */
+.tv .page {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.tv .grid {
+    flex: 1;
+    min-height: 0;
+}
+
+.panel {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    flex-direction: column;
+}
+
+.panel > section {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+}
+
+.fillColumn {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+    gap: var(--gap);
+}
+
+.fill {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.scaled {
+    width: max-content;
+    transform-origin: top left;
 }
 
 .idle,
@@ -180,6 +227,15 @@
     }
 }
 
+.tv .grid {
+    grid-template-columns: 1.6fr 1fr;
+    align-items: stretch;
+}
+
+.tv .gridWide {
+    grid-template-columns: 2.4fr 1fr;
+}
+
 /* Tables */
 
 .tables {
@@ -326,11 +382,6 @@
 
 /* Standings */
 
-.standings {
-    display: grid;
-    gap: 10px;
-}
-
 .standingsList {
     display: grid;
     margin: 0;
@@ -393,7 +444,9 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 14px;
     color: var(--muted);
+    font-variant-numeric: lining-nums tabular-nums;
 }
 
 .pagerDots {
@@ -464,11 +517,224 @@
     height: clamp(110px, 8vw, 260px);
 }
 
+/* Time is up: tables still playing pulse an outline so judges spot them. */
+.tableLate {
+    border-color: var(--danger-text);
+    animation: late 1.6s ease-in-out infinite;
+}
+
+.statusLate {
+    color: var(--danger-text);
+    font-weight: 700;
+}
+
+.statusLate .dot {
+    background: var(--danger-text);
+}
+
+@keyframes late {
+    50% {
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--danger-text) 50%, transparent);
+    }
+}
+
+.stillPlaying {
+    padding: 0.2em 0.7em;
+    border-radius: 999px;
+    background: color-mix(in srgb, #000 28%, transparent);
+    font-size: 1.1em;
+}
+
+.tv .stillPlaying {
+    font-size: 1.6em;
+}
+
+/* Find your table */
+
+.seatList {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    list-style: none;
+    animation: fadeIn 500ms var(--ease);
+}
+
+.seatRow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    padding: 6px 14px;
+    border-bottom: 1px solid var(--border);
+}
+
+.seatRow:last-child {
+    border-bottom: 0;
+}
+
+.seatName {
+    overflow: hidden;
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.seatWhere {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.seatSeat {
+    color: var(--muted);
+    font-size: 0.9em;
+    font-variant-numeric: lining-nums tabular-nums;
+}
+
+.seatTable {
+    display: inline-flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 6px;
+    min-width: 4.2em;
+    color: var(--accent-text);
+    font-size: 1.25em;
+    font-weight: 800;
+    font-variant-numeric: lining-nums tabular-nums;
+}
+
+.seatTable .tableLabel {
+    margin: 0;
+    font-size: 0.55em;
+}
+
+.seatBye {
+    color: var(--muted);
+    font-weight: 700;
+}
+
+/* On the TV the list runs in two columns, filled top to bottom. */
+.tv .seatList {
+    grid-template-columns: 1fr 1fr;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(var(--seat-rows, 8), auto);
+    column-gap: 0;
+}
+
+.tv .seatRow {
+    min-height: 2.1em;
+    padding: 0.2em 0.8em;
+    font-size: 1.3em;
+}
+
+.tv .pagerDots span {
+    width: 0.6em;
+    height: 0.6em;
+}
+
+/* Draft seating */
+
+.draft {
+    display: grid;
+    align-content: start;
+    gap: var(--gap);
+}
+
+.draftPods {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: var(--gap);
+}
+
+/* One row of pods on the TV, so every pod stays on screen. */
+.tv .draftPods {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+}
+
+.draftPod {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+.draftPod > strong {
+    color: var(--accent-text);
+    font-size: 1.1em;
+}
+
+.draftPod ol {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.draftPod li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.1em;
+}
+
+.tv .draftPod {
+    padding: 0.8em 1em;
+}
+
+.tv .draftPod > strong {
+    font-size: 1.4em;
+}
+
+.tv .draftPod li {
+    font-size: 1.45em;
+}
+
+.draftSeat {
+    display: inline-grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 1.7em;
+    height: 1.7em;
+    border-radius: 8px;
+    background: var(--surface-2);
+    color: var(--accent-text);
+    font-size: 0.85em;
+    font-weight: 800;
+    font-variant-numeric: lining-nums tabular-nums;
+}
+
+.hint {
+    margin: 0;
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.tv .hint {
+    font-size: 1.2em;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .standingsList,
+    .seatList,
     .dot,
-    .flash {
+    .flash,
+    .tableLate {
         animation: none;
+    }
+
+    .tableLate {
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger-text) 50%, transparent);
     }
 
     .flash {

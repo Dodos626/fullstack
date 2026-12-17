@@ -6,7 +6,7 @@ import { useToast } from '../components/ui';
 import { useI18n } from '../i18n/I18nContext';
 import { isDue, markRelease, markSeen, replayTips, skipAllTips, useTips } from './storage';
 import { START_TOURS, TOURS } from './steps';
-import { LATEST_RELEASE, RELEASES } from './releases';
+import { LATEST_VERSION, RELEASES, compareVersions } from './releases';
 import { findTarget } from './target';
 import { isPhone, isStandalone, promptInstall } from './install';
 
@@ -22,7 +22,7 @@ const conditions = {
 
 // What's new since the user's last visit, without what they can't use.
 export const releaseItems = (since, { canEdit, isAdmin }) =>
-    RELEASES.filter((release) => release.version > since)
+    RELEASES.filter((release) => compareVersions(release.version, since) > 0)
         .flatMap((release) => release.items)
         .filter(
             (item) =>
@@ -40,7 +40,7 @@ export const releaseItems = (since, { canEdit, isAdmin }) =>
 export const TourLauncher = ({ startPage, hintsOnly }) => {
     const { t } = useI18n();
     const { loading, isLoggedIn, canEdit, isAdmin } = useAuth();
-    const { club, canRecord, openRecord } = useActions();
+    const { club, canRecord } = useActions();
     const navigate = useNavigate();
     const toast = useToast();
     const tips = useTips();
@@ -56,14 +56,14 @@ export const TourLauncher = ({ startPage, hintsOnly }) => {
         }
     }, [visit, isLoggedIn, loading]);
 
-    // First visit with What's new: brand-new users start at the latest release; people who
-    // already had tips before releases existed start at 1 and see everything after it.
+    // Brand-new users start at the latest version. People who used the app before versions
+    // existed (no version, or an old release number) see every version.
     useEffect(() => {
-        if (tips.release === undefined) {
-            markRelease(Object.keys(tips.seen || {}).length ? 1 : LATEST_RELEASE);
+        if (tips.release === undefined && !Object.keys(tips.seen || {}).length) {
+            markRelease(LATEST_VERSION);
         }
     }, [tips]);
-    const since = tips.release ?? LATEST_RELEASE;
+    const since = tips.release ?? (Object.keys(tips.seen || {}).length ? null : LATEST_VERSION);
 
     const forAudience = (id) => {
         const { audience } = TOURS[id];
@@ -80,9 +80,17 @@ export const TourLauncher = ({ startPage, hintsOnly }) => {
     const due = Object.keys(TOURS).filter(
         (id) => !replays.includes(id) && forAudience(id) && allowed(id) && isDue(tips, id)
     );
-    // The member tour points at the record button, so it waits for a leaderboard.
-    const start = due.filter((id) => START_TOURS.includes(id) && (id !== 'member' || canRecord));
     const news = tips.skipped ? [] : releaseItems(since, { canEdit, isAdmin });
+    // A first-run tour the user already took in an older form is announced by What's new
+    // instead of running again.
+    const updatedTour = (id) => Number(tips.seen?.[id]) > 0;
+    // The member tour points at a leaderboard, so it waits for one.
+    const start = due.filter(
+        (id) =>
+            START_TOURS.includes(id) &&
+            (id !== 'member' || canRecord) &&
+            !(news.length && updatedTour(id))
+    );
     const hints = due.filter(
         (id) => !START_TOURS.includes(id) && (!hintsOnly || TOURS[id].kind === 'hint')
     );
@@ -144,7 +152,8 @@ export const TourLauncher = ({ startPage, hintsOnly }) => {
     if (running.news) {
         const items = news;
         const close = () => {
-            markRelease(LATEST_RELEASE);
+            markRelease(LATEST_VERSION);
+            markSeen(...due.filter((id) => START_TOURS.includes(id) && updatedTour(id)));
             // Tips that aren't tied to a page were just announced; don't show them again.
             markSeen(
                 ...items
@@ -185,9 +194,7 @@ export const TourLauncher = ({ startPage, hintsOnly }) => {
                 onClose={close}
                 onAction={async (action) => {
                     close();
-                    if (action === 'record' && canRecord) {
-                        openRecord();
-                    } else if (action === 'install' && !(await promptInstall())) {
+                    if (action === 'install' && !(await promptInstall())) {
                         toast(t('tour.install.later'));
                     }
                 }}

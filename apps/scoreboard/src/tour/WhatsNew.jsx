@@ -2,6 +2,7 @@ import { Sheet } from '../components/Sheet';
 import { Button } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { useI18n } from '../i18n/I18nContext';
+import { LATEST_VERSION } from './releases';
 import styles from './Tour.module.css';
 
 // One pop-up per release with every change since the user's last visit; "Show me" opens
@@ -12,7 +13,7 @@ export const WhatsNew = ({ items, onClose, onShow }) => {
     return (
         <Sheet
             open
-            title={t('whatsNew.title')}
+            title={`${t('whatsNew.title')} · v${LATEST_VERSION}`}
             onClose={onClose}
             footer={
                 <Button variant="primary" onClick={onClose}>

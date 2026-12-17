@@ -22,18 +22,25 @@ import { useSearchParam } from '../hooks/useSearchParam';
 import { useAuth } from '../auth/AuthContext';
 import { useGames } from '../games/GamesContext';
 import { useActions } from '../actions/ActionsContext';
-import { getPresentation } from '../games/presentation';
+import { getPresentation, logoFor } from '../games/presentation';
+import { GameMark } from '../components/GameMark';
 import { ClubForm } from '../forms/ClubForm';
 import { useTitle } from '../hooks/useTitle';
 import { api } from '../api/client';
 import { Welcome } from './Account';
+import { ChallengeCard } from '../components/Challenges';
+import cstyles from '../components/Challenges.module.css';
+import { useApi } from '../hooks/useApi';
 
 const TONIGHT_HOURS = 12;
 const HOME_LIVE = 3;
 const PRESETS = [
     { key: 'commander', gameType: 'mtg', format: 'commander', name: 'MTG Commander' },
-    { key: 'fnm', gameType: 'mtg', format: 'modern', name: 'MTG Modern FNM' },
+    { key: 'mtgDuel', gameType: 'mtg', format: 'duel', name: 'MTG 1v1' },
     { key: 'fab', gameType: 'fab', format: 'cc', name: 'FaB Classic Constructed' },
+    { key: 'ti4', gameType: 'ti4', format: 'standard', name: 'Twilight Imperium' },
+    { key: 'dune', gameType: 'dune', format: 'uprising', name: 'Dune: Imperium – Uprising' },
+    { key: 'catan', gameType: 'catan', format: 'standard', name: 'Catan' },
     { key: 'boardgames', gameType: 'boardgame', format: 'competitive', name: 'Board games' },
 ];
 
@@ -46,7 +53,7 @@ const Presets = ({ onCustom }) => {
     const available = PRESETS.filter((preset) =>
         games
             .find((game) => game.id === preset.gameType)
-            ?.formats.some((format) => format.id === preset.format)
+            ?.formats.some((format) => format.id === preset.format && !format.legacy)
     );
 
     const create = async ({ key, ...body }) => {
@@ -74,7 +81,7 @@ const Presets = ({ onCustom }) => {
                         disabled={busy}
                         onClick={() => create(preset)}
                     >
-                        <Icon name={getPresentation(preset.gameType).icon} />
+                        <GameMark gameType={preset.gameType} size={20} />
                         {t(`home.presets.${preset.key}`)}
                     </button>
                 ))}
@@ -98,16 +105,28 @@ const LeaderboardCard = ({ leaderboard }) => {
     const presentation = getPresentation(leaderboard.gameType);
     const game = getGame(leaderboard.gameType);
     const format = getFormat(leaderboard.gameType, leaderboard.format);
+    const logo = logoFor(leaderboard.gameType, leaderboard.format);
 
     return (
         <Card to={`/${leaderboard.slug}`} className={styles.lbCard} data-tour="leaderboardCard">
-            <span
-                className={styles.lbIcon}
-                style={{ color: presentation.accent }}
-                aria-hidden="true"
-            >
-                <Icon name={presentation.icon} size={24} />
-            </span>
+            {logo ? (
+                <span className={styles.lbLogo} aria-hidden="true">
+                    <GameMark
+                        gameType={leaderboard.gameType}
+                        format={leaderboard.format}
+                        variant="logo"
+                        size={38}
+                    />
+                </span>
+            ) : (
+                <span
+                    className={styles.lbIcon}
+                    style={{ color: presentation.accent }}
+                    aria-hidden="true"
+                >
+                    <Icon name={presentation.icon} size={24} />
+                </span>
+            )}
             <span className="grow">
                 <strong className="ellipsis" style={{ display: 'block' }}>
                     {leaderboard.name}
@@ -125,6 +144,28 @@ const LeaderboardCard = ({ leaderboard }) => {
                 {t('leaderboard.games').toLowerCase()}
             </span>
         </Card>
+    );
+};
+
+// Club challenges running now (or starting soon), with the viewer's own progress.
+const ActiveChallenges = () => {
+    const { t } = useI18n();
+    const { me } = useAuth();
+    const state = useApi('/scoreboard/challenges', { playerId: me?.player?.id });
+    const challenges = state.data || [];
+
+    if (!challenges.length) {
+        return null;
+    }
+
+    return (
+        <Section title={t('challenges.title')}>
+            <div className={cstyles.cards}>
+                {challenges.map((challenge) => (
+                    <ChallengeCard key={challenge.id} challenge={challenge} />
+                ))}
+            </div>
+        </Section>
     );
 };
 
@@ -160,7 +201,6 @@ const Tonight = ({ games, leaderboards }) => {
         <Section title={t('home.tonight')}>
             <div className={styles.tonight} data-tour="tonight">
                 {tables.map((game) => {
-                    const presentation = getPresentation(game.leaderboard?.gameType);
                     return (
                         <button
                             key={game.id}
@@ -169,11 +209,7 @@ const Tonight = ({ games, leaderboards }) => {
                             onClick={() => openRecord({ rematch: game })}
                         >
                             <span className="row small muted" style={{ gap: 6 }}>
-                                <Icon
-                                    name={presentation.icon}
-                                    size={16}
-                                    style={{ color: presentation.accent }}
-                                />
+                                <GameMark gameType={game.leaderboard?.gameType} size={16} />
                                 <span className="ellipsis">{game.leaderboard?.name}</span>
                             </span>
                             <strong className={styles.tonightNames}>
@@ -313,6 +349,8 @@ export const Home = () => {
                             <Tonight games={data.recentGames} leaderboards={data.leaderboards} />
                         )}
 
+                        <ActiveChallenges />
+
                         <div className={styles.split}>
                             <Section title={t('place.leaderboards')}>
                                 {types.length > 1 && (
@@ -331,10 +369,7 @@ export const Home = () => {
                                                 aria-pressed={gameType === game.id}
                                                 onClick={() => setGameType(game.id)}
                                             >
-                                                <Icon
-                                                    name={getPresentation(game.id).icon}
-                                                    size={16}
-                                                />
+                                                <GameMark gameType={game.id} size={16} />
                                                 {label(game.shortName || game.name)}
                                             </Chip>
                                         ))}

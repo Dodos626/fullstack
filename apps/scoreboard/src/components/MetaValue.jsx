@@ -13,6 +13,10 @@ export const MetaValue = ({ field, value }) => {
         return <Mana colors={value} />;
     }
 
+    if (field?.type === 'flag') {
+        return value ? label(field.label) : null;
+    }
+
     if (field?.options) {
         const values = Array.isArray(value) ? value : [value];
         return values
@@ -29,7 +33,12 @@ export const MetaValue = ({ field, value }) => {
 // Returns a short text summary of a participant's or game's meta for compact rows.
 export const metaSummary = (fields, meta, label) =>
     fields
-        .filter((field) => field.key !== 'colors' && meta?.[field.key] !== undefined)
+        .filter(
+            (field) =>
+                field.key !== 'colors' &&
+                meta?.[field.key] !== undefined &&
+                (field.type !== 'flag' || meta[field.key] === true)
+        )
         .map((field) =>
             // Brackets read better as "B3" in compact rows.
             field.key === 'bracket'
@@ -38,6 +47,9 @@ export const metaSummary = (fields, meta, label) =>
         )
         .map((field) => {
             const value = field.value ?? meta[field.key];
+            if (field.type === 'flag') {
+                return label(field.label);
+            }
             if (field.options) {
                 const values = Array.isArray(value) ? value : [value];
                 return values

@@ -1,19 +1,10 @@
 import styles from '../RecordGameSheet.module.css';
-import { Avatar, Button, Chip, Field, Input, Segmented, Select } from '../../components/ui';
+import { Avatar, Button, Chip, Field, Segmented, Select } from '../../components/ui';
 import { useI18n } from '../../i18n/I18nContext';
 import { Icon } from '../../components/Icon';
-
-const useOrdinal = () => {
-    const { language } = useI18n();
-    return (n) =>
-        language === 'el'
-            ? `${n}η`
-            : `${n}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10 < 4 ? n % 10 : 0]}`;
-};
+import { nameOf, useOrdinal } from './helpers';
 
 const crown = <Icon name="crown" size={14} strokeWidth={2.4} />;
-
-const nameOf = (player) => player.displayName || player.username;
 
 // Sets or clears one entry of the placements map.
 const withPlace = (placements, key, value) => {
@@ -218,29 +209,6 @@ const OneVsOne = ({ state, update, detailFor }) => {
                     {t('game.draw')}
                 </Chip>
             </div>
-            {players.length === 2 && (
-                <div className={styles.twoCol}>
-                    {players.map((player) => (
-                        <Field
-                            key={player.id}
-                            label={`${t('game.score')} · ${player.firstName || player.username}`}
-                        >
-                            <Input
-                                type="number"
-                                inputMode="numeric"
-                                min={0}
-                                value={state.scores[player.id] ?? ''}
-                                onChange={(event) => {
-                                    const { value } = event.target;
-                                    update((current) => ({
-                                        scores: { ...current.scores, [player.id]: value },
-                                    }));
-                                }}
-                            />
-                        </Field>
-                    ))}
-                </div>
-            )}
         </div>
     );
 };

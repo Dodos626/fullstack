@@ -28,6 +28,7 @@ import { RecordGameSheet } from '../forms/RecordGameSheet';
 import { Icon } from '../components/Icon';
 import { ShareButton } from '../share/ShareButton';
 import { gameResultImage } from '../share/images';
+import { MatchLine } from '../components/MatchLine';
 
 export const GameDetail = () => {
     const { id } = useParams();
@@ -226,6 +227,7 @@ export const GameDetail = () => {
                                     />
                                 ))}
                             </div>
+                            <MatchLine game={game} className="small muted" />
                         </Section>
 
                         {game.notes && (
@@ -258,7 +260,7 @@ export const GameDetail = () => {
                         {mine && (
                             <RecordGameSheet
                                 open={editing}
-                                leaderboards={[leaderboard]}
+                                leaderboard={leaderboard}
                                 placePlayers={game.participants.map((entry) => entry.player)}
                                 game={game}
                                 allowPending={Boolean(game.tournamentId)}

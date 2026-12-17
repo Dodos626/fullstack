@@ -9,9 +9,9 @@ import { TournamentForm } from '../forms/TournamentForm';
 import { PlayerForm } from '../forms/PlayerForm';
 import { LeaderboardForm } from '../forms/LeaderboardForm';
 
-// App-wide actions: the "Record game" sheet and the "new tournament / player /
-// leaderboard" sheets can be opened from the sidebar, the tab bar or any page.
-// Pages tell it which leaderboard is on screen so the sheets start there.
+// App-wide sheets: "Record game" (opened from a leaderboard, or as a rematch of one of its
+// games) and "new tournament / player / leaderboard". Pages tell it which leaderboard is
+// on screen so "New tournament" starts there.
 const ActionsContext = createContext(null);
 
 export const ActionsProvider = ({ children }) => {
@@ -26,9 +26,15 @@ export const ActionsProvider = ({ children }) => {
     const leaderboards = useMemo(() => club.data?.leaderboards || [], [club.data]);
     const active = useMemo(() => leaderboards.filter((entry) => entry.active), [leaderboards]);
 
+    // Every game belongs to one leaderboard: `leaderboardId`, or the rematched game's.
     const openRecord = useCallback(
         ({ rematch, leaderboardId } = {}) =>
-            setSheet({ type: 'record', rematch, leaderboardId, key: Date.now() }),
+            setSheet({
+                type: 'record',
+                rematch,
+                leaderboardId: leaderboardId ?? rematch?.leaderboardId,
+                key: Date.now(),
+            }),
         []
     );
     const openNew = useCallback(
@@ -51,6 +57,7 @@ export const ActionsProvider = ({ children }) => {
 
     const startId = sheet?.leaderboardId ?? pageLeaderboardId;
     const startLeaderboard = leaderboards.find((entry) => entry.id === startId);
+    const recordLeaderboard = active.find((entry) => entry.id === sheet?.leaderboardId);
 
     return (
         <ActionsContext.Provider value={value}>
@@ -59,9 +66,8 @@ export const ActionsProvider = ({ children }) => {
                 <>
                     <RecordGameSheet
                         key={sheet?.type === 'record' ? sheet.key : 'record'}
-                        open={sheet?.type === 'record' && active.length > 0}
-                        leaderboards={active}
-                        initialLeaderboardId={startLeaderboard?.active ? startLeaderboard.id : null}
+                        open={sheet?.type === 'record' && Boolean(recordLeaderboard)}
+                        leaderboard={recordLeaderboard}
                         rematch={sheet?.rematch}
                         onClose={close}
                         onSaved={close}

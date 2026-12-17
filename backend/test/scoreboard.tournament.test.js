@@ -48,8 +48,11 @@ test('recommended rounds follow the MTR table and cEDH practice', () => {
     assert.equal(recommendedRounds(8), 3);
     assert.equal(recommendedRounds(12), 5);
     assert.equal(recommendedRounds(40), 6);
-    assert.equal(recommendedPodRounds(12), 2);
-    assert.equal(recommendedPodRounds(20), 3);
+    // TopDeck Multiplayer Tournament Addendum.
+    assert.equal(recommendedPodRounds(12), 3);
+    assert.equal(recommendedPodRounds(20), 4);
+    assert.equal(recommendedPodRounds(64), 4);
+    assert.equal(recommendedPodRounds(65), 5);
 });
 
 test('pod sizes prefer fours and never leave one or two players alone', () => {
@@ -90,9 +93,9 @@ test('MTR points, byes and tiebreakers', () => {
     // Player 1: 4 game wins out of 5 games → GW% 12/15.
     assert.equal(byId[1].gwp, 0.8);
     // Player 2 lost its only match: MW% floored at 1/3.
-    assert.equal(byId[2].mwp, 0.3333);
-    // Player 1's opponents: 2 (0.33) and 3 (3/6 = 0.5).
-    assert.equal(byId[1].omwp, Math.round(((1 / 3 + 0.5) / 2) * 10000) / 10000);
+    assert.equal(byId[2].mwp, 1 / 3);
+    // Player 1's opponents: 2 (1/3) and 3 (3/6 = 0.5), averaged unrounded.
+    assert.equal(byId[1].omwp, (1 / 3 + 0.5) / 2);
     assert.equal(rows[0].playerId, 1);
 });
 
@@ -174,7 +177,9 @@ test('pods avoid repeat opponents in later rounds when possible', () => {
     const { tables, rematches } = pairPods(map, { round: 2, seed: 3 });
     assert.equal(tables.length, 2);
     assert.ok(tables.every((table) => table.length === 4));
-    assert.ok(rematches <= 2);
+    // Two pods of four from two pods of four: at best two players from each old pod meet
+    // again in each new pod, i.e. 4 repeated pairs.
+    assert.equal(rematches, 4);
 });
 
 test('flesh and blood ranks earlier losses lower via cumulative match points', () => {
@@ -202,7 +207,14 @@ test('top cut brackets and pods', () => {
         [2, 7],
         [3, 6],
     ]);
-    assert.deepEqual(podCutTables([11, 12, 13, 14, 15]), [[11, 12, 13, 14]]);
+    assert.deepEqual(podCutTables([11, 12, 13, 14]), [[11, 12, 13, 14]]);
+    // Pods only cut to 4, 10 or 16.
+    assert.deepEqual(podCutTables([11, 12, 13, 14, 15]), []);
+    const ten = Array.from({ length: 10 }, (_, index) => index + 1);
+    assert.deepEqual(podCutTables(ten), [
+        [3, 6, 7, 10],
+        [4, 5, 8, 9],
+    ]);
     const sixteen = Array.from({ length: 16 }, (_, index) => index + 1);
     assert.deepEqual(podCutTables(sixteen)[0], [1, 8, 9, 16]);
     const finals = [match(4, 1, 8, 'a'), match(4, 4, 5, 'b')];

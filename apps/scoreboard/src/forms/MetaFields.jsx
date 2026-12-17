@@ -1,7 +1,6 @@
 import { useId } from 'react';
-import { Chip, Field, Input } from '../components/ui';
+import { Chip, Field, Input, ManaSymbol, Select } from '../components/ui';
 import { useI18n } from '../i18n/I18nContext';
-import { manaColor } from '../games/presentation';
 import { useGames } from '../games/GamesContext';
 import { CardPicker } from './CardPicker';
 
@@ -17,6 +16,18 @@ export const findCatalogGame = (catalog, title) => {
                   game.aliases?.some((alias) => alias.toLowerCase() === q)
           ) || null
         : null;
+};
+
+// Options of a field limited by the chosen expansions (mirrors the backend `allowedOptions`).
+export const allowedOptions = (field, context = {}) => {
+    if (!field.filterBy) {
+        return field.options;
+    }
+    const chosen = Array.isArray(context?.[field.filterBy]) ? context[field.filterBy] : [];
+    return field.options.filter(
+        (option) =>
+            !option.expansion || option.expansion === 'base' || chosen.includes(option.expansion)
+    );
 };
 
 // Renders inputs generically from backend field descriptors.
@@ -118,6 +129,56 @@ export const MetaFields = ({
             return null;
         }
 
+        // Yes/no fields render together as one row of toggle chips, at the first flag.
+        if (field.type === 'flag') {
+            const flags = fields.filter((entry) => entry.type === 'flag');
+            if (flags[0] !== field) {
+                return null;
+            }
+            return (
+                <div key={field.key} className="row-wrap">
+                    {flags.map((flag) => (
+                        <Chip
+                            key={flag.key}
+                            active={Boolean(value[flag.key])}
+                            aria-pressed={Boolean(value[flag.key])}
+                            onClick={() => set(flag.key, value[flag.key] ? undefined : true)}
+                        >
+                            {label(flag.label)}
+                        </Chip>
+                    ))}
+                </div>
+            );
+        }
+
+        if (field.type === 'select' && field.display === 'dropdown') {
+            const options = allowedOptions(field, context);
+            const select = (
+                <Select
+                    value={current ?? ''}
+                    aria-label={label(field.label)}
+                    onChange={(event) => set(field.key, event.target.value)}
+                >
+                    <option value="">{compact ? `${label(field.label)}…` : '—'}</option>
+                    {options.map((option) => (
+                        <option key={option.value} value={option.value}>
+                            {label(option.label)}
+                        </option>
+                    ))}
+                    {current && !options.some((option) => option.value === current) && (
+                        <option value={current}>{current}</option>
+                    )}
+                </Select>
+            );
+            return compact ? (
+                <div key={field.key}>{select}</div>
+            ) : (
+                <Field key={field.key} label={label(field.label)}>
+                    {select}
+                </Field>
+            );
+        }
+
         if (field.type === 'multiselect' || field.type === 'select') {
             const selected = Array.isArray(current) ? current : current ? [current] : [];
             const toggle = (option) => {
@@ -149,17 +210,13 @@ export const MetaFields = ({
                                 aria-pressed={selected.includes(option.value)}
                             >
                                 {field.key === 'colors' && (
-                                    <span
-                                        style={{
-                                            width: 12,
-                                            height: 12,
-                                            borderRadius: '50%',
-                                            background: manaColor(option.value),
-                                            border: '1px solid rgb(0 0 0 / 25%)',
-                                        }}
-                                    />
+                                    <ManaSymbol code={option.value} size={18} />
                                 )}
-                                {field.key === 'colors' ? option.value : label(option.label)}
+                                {field.key === 'colors' ? (
+                                    <span className="small">{label(option.label)}</span>
+                                ) : (
+                                    label(option.label)
+                                )}
                             </Chip>
                         ))}
                     </div>

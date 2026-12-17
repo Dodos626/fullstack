@@ -111,8 +111,7 @@
     -webkit-backdrop-filter: blur(14px);
 }
 
-.tabItem,
-.tabRecord {
+.tabItem {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -126,8 +125,7 @@
     transition: color var(--fast) var(--ease);
 }
 
-.tabItem > span:last-child,
-.tabRecord > span:last-child {
+.tabItem > span:last-child {
     max-width: 100%;
     padding: 0 2px;
     overflow: hidden;
@@ -153,34 +151,6 @@
 .tabActive .tabIcon {
     background: color-mix(in srgb, var(--accent) 22%, transparent);
     color: var(--accent-text);
-}
-
-.tabRecord {
-    border: 0;
-    background: transparent;
-    color: var(--accent-text);
-    font-weight: 700;
-    cursor: pointer;
-    touch-action: manipulation;
-}
-
-.tabRecordIcon {
-    display: grid;
-    place-items: center;
-    width: 52px;
-    height: 52px;
-    margin-top: -22px;
-    border-radius: 18px;
-    background: var(--accent);
-    color: var(--on-accent);
-    box-shadow:
-        0 8px 22px rgb(0 0 0 / 35%),
-        0 0 0 4px var(--bg);
-    transition: transform var(--fast) var(--ease);
-}
-
-.tabRecord:active .tabRecordIcon {
-    transform: scale(0.94);
 }
 
 /* Desktop: a sidebar replaces the tab bar. */
@@ -237,26 +207,6 @@
     font-size: 1.25rem;
     font-weight: 800;
     letter-spacing: 0.04em;
-}
-
-.recordButton {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 52px;
-    border: 0;
-    border-radius: 14px;
-    background: var(--accent);
-    color: var(--on-accent);
-    font-weight: 800;
-    box-shadow: 0 6px 18px rgb(0 0 0 / 25%);
-    cursor: pointer;
-    transition: opacity var(--fast) var(--ease);
-}
-
-.recordButton:active {
-    opacity: 0.85;
 }
 
 .navGroup {

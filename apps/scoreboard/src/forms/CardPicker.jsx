@@ -1,11 +1,10 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import styles from './CardPicker.module.css';
-import { Input } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { api } from '../api/client';
 import { useI18n } from '../i18n/I18nContext';
 import { useGames } from '../games/GamesContext';
-import { manaColor } from '../games/presentation';
+import { Input, Mana } from '../components/ui';
 import { normalize } from './names';
 
 // Where each lookup gets its options. Remote sources are searched on the backend;
@@ -89,9 +88,7 @@ const Subtitle = ({ lookup, option }) => {
         return (
             <span className={styles.sub}>
                 <span className={styles.pips} aria-hidden="true">
-                    {detail.colorIdentity.map((code) => (
-                        <span key={code} style={{ background: manaColor(code) }} />
-                    ))}
+                    <Mana colors={detail.colorIdentity} size={12} />
                 </span>
                 {detail.typeLine}
             </span>

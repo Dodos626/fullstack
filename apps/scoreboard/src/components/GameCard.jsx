@@ -3,8 +3,8 @@ import { Badge, Card, Mana } from './ui';
 import { metaSummary } from './MetaValue';
 import { useI18n } from '../i18n/I18nContext';
 import { useGames } from '../games/GamesContext';
-import { getPresentation } from '../games/presentation';
-import { Icon } from './Icon';
+import { GameMark } from './GameMark';
+import { MatchLine } from './MatchLine';
 
 const groupByTeam = (participants) => {
     const teams = new Map();
@@ -57,6 +57,7 @@ const Versus = ({ game, participantFields }) => {
                           : '0–1'}
             </span>
             {side(b)}
+            <MatchLine game={game} className={styles.matchLine} />
         </div>
     );
 };
@@ -102,7 +103,6 @@ export const GameCard = ({ game, showLeaderboard, to }) => {
     const lookup = leaderboard || {};
     const pFields = participantFields(lookup);
     const gFields = gameFields(lookup);
-    const presentation = getPresentation(leaderboard?.gameType);
     const coopResult = game.shape === 'coop' && game.participants[0]?.result;
     const title = metaSummary(gFields, game.meta, label);
 
@@ -111,11 +111,7 @@ export const GameCard = ({ game, showLeaderboard, to }) => {
             <div className={styles.gameHead}>
                 <span className="row ellipsis">
                     {showLeaderboard && leaderboard && (
-                        <Icon
-                            name={presentation.icon}
-                            size={16}
-                            style={{ color: presentation.accent }}
-                        />
+                        <GameMark gameType={leaderboard.gameType} size={16} />
                     )}
                     <span className={`ellipsis ${styles.gameTitle}`}>
                         {title || (showLeaderboard ? leaderboard?.name : t(`shape.${game.shape}`))}

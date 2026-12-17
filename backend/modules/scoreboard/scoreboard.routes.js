@@ -3,7 +3,7 @@ const { z } = require('zod');
 const { optionalAuth, requireRoles } = require('../../middleware/optionalAuth.middleware');
 const { successResponse, errorResponse } = require('../../utils/apiResponse.utils');
 const { HttpError } = require('./scoreboard.errors');
-const { listGames, SHAPES } = require('./games');
+const { listGames, tournamentRulesFor, SHAPES } = require('./games');
 const { ScoreboardPlayer } = require('../../models');
 const schemas = require('./scoreboard.schemas');
 const club = require('./services/club.service');
@@ -12,6 +12,7 @@ const leaderboards = require('./services/leaderboards.service');
 const games = require('./services/games.service');
 const tournaments = require('./services/tournaments.service');
 const players = require('./services/players.service');
+const challenges = require('./services/challenges.service');
 const {
     serializePlayer,
     MEMBER_ROLES,
@@ -58,7 +59,17 @@ router.use(optionalAuth);
 
 router.get(
     '/meta',
-    handle(() => ({ games: listGames(), shapes: SHAPES }))
+    handle(() => ({
+        // Each format carries the tournament structures and scoring that suit it.
+        games: listGames().map((game) => ({
+            ...game,
+            formats: game.formats.map((format) => ({
+                ...format,
+                tournamentRules: tournamentRulesFor(game.id, format.id),
+            })),
+        })),
+        shapes: SHAPES,
+    }))
 );
 
 router.get(
@@ -205,6 +216,32 @@ router.put(
     editor,
     handle((req) => games.updateGame(req, id(req), schemas.gameUpdateSchema.parse(req.body)))
 );
+// Players report their own tournament table; another player at it confirms or disputes.
+const loggedIn = (req, res, next) =>
+    req.user
+        ? next()
+        : res.status(401).json({ success: false, message: 'Authentication required' });
+router.post(
+    '/games/:id/report',
+    loggedIn,
+    handle((req) => games.reportResult(req, id(req), schemas.gameReportSchema.parse(req.body)), {
+        message: 'Result reported',
+    })
+);
+router.post(
+    '/games/:id/report/confirm',
+    loggedIn,
+    handle((req) => games.confirmReport(req, id(req)), { message: 'Result confirmed' })
+);
+router.post(
+    '/games/:id/report/dispute',
+    loggedIn,
+    handle(
+        (req) =>
+            games.disputeReport(req, id(req), schemas.reportDisputeSchema.parse(req.body || {})),
+        { message: 'Result disputed' }
+    )
+);
 router.delete(
     '/games/:id',
     editor,
@@ -313,6 +350,38 @@ router.delete(
     '/players/:id/account',
     admin,
     handle((req) => players.removePlayerAccount(req, id(req)))
+);
+
+// Club challenges: anyone sees them, admins set them.
+router.get(
+    '/challenges',
+    handle((req) =>
+        challenges.listChallenges(req.user, schemas.challengeQuerySchema.parse(req.query))
+    )
+);
+router.get(
+    '/challenges/:id',
+    handle((req) => challenges.getChallenge(id(req), req.user))
+);
+router.post(
+    '/challenges',
+    admin,
+    handle((req) => challenges.createChallenge(req, schemas.challengeSchema.parse(req.body)), {
+        status: 201,
+        message: 'Challenge created',
+    })
+);
+router.patch(
+    '/challenges/:id',
+    admin,
+    handle((req) =>
+        challenges.updateChallenge(req, id(req), schemas.challengeUpdateSchema.parse(req.body))
+    )
+);
+router.delete(
+    '/challenges/:id',
+    admin,
+    handle((req) => challenges.deleteChallenge(req, id(req)), { message: 'Challenge deleted' })
 );
 
 // Audit log

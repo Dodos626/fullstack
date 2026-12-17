@@ -22,7 +22,7 @@ import { BACKGROUNDS, THEMES, useTheme } from '../theme/ThemeContext';
 import { Icon } from '../components/Icon';
 import { replayTips, resetTips } from '../tour/storage';
 import { isPhone, isStandalone } from '../tour/install';
-import { useActions } from '../actions/ActionsContext';
+import { LATEST_VERSION, RELEASES } from '../tour/releases';
 
 const ThemePicker = () => {
     const { t } = useI18n();
@@ -157,7 +157,6 @@ const Guides = () => {
     const toast = useToast();
     const navigate = useNavigate();
     const { me, canEdit, isAdmin } = useAuth();
-    const { canRecord, openRecord } = useActions();
     // Replays the guide and goes to where it shows; page guides start the next time the
     // page is opened.
     const go = (ids, to) => {
@@ -172,14 +171,6 @@ const Guides = () => {
     };
     const guides = [
         { id: 'app', icon: 'compass', run: () => go([canEdit ? 'member' : 'visitor'], '/') },
-        canRecord && {
-            id: 'record',
-            icon: 'plus',
-            run: () => {
-                replayTips('record', 'afterSave');
-                openRecord();
-            },
-        },
         { id: 'account', icon: 'palette', run: () => go(['account']) },
         {
             id: 'leaderboard',
@@ -240,6 +231,39 @@ const Guides = () => {
                 <Icon name="sparkles" />
                 {t('auth.tipsReset')}
             </Button>
+        </Card>
+    );
+};
+
+// The installed version and what each version changed.
+const About = () => {
+    const { t, formatDate } = useI18n();
+
+    return (
+        <Card className="stack">
+            <div className="spread">
+                <h2>{t('whatsNew.versions')}</h2>
+                <span className="small muted tabular">v{LATEST_VERSION}</span>
+            </div>
+            {[...RELEASES].reverse().map((release) => (
+                <details key={release.version} open={release.version === LATEST_VERSION}>
+                    <summary className="small" style={{ fontWeight: 700, cursor: 'pointer' }}>
+                        {t('whatsNew.version', { version: release.version })}
+                        {release.date ? ` · ${formatDate(release.date)}` : ''}
+                    </summary>
+                    <ul className="stack small" style={{ margin: '8px 0 0', paddingLeft: 18 }}>
+                        {release.items.map((item) => (
+                            <li key={item.id}>
+                                <strong>{t(`whatsNew.items.${item.id}.title`)}</strong>
+                                <span className="muted">
+                                    {' '}
+                                    · {t(`whatsNew.items.${item.id}.body`)}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                </details>
+            ))}
         </Card>
     );
 };
@@ -406,6 +430,7 @@ export const Account = () => {
 
             <Preferences />
             <Guides />
+            <About />
         </div>
     );
 };

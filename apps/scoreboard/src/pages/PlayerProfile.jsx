@@ -342,7 +342,9 @@ export const PlayerProfile = () => {
                                     <Overview data={data} onBadges={() => setTab('badges')} />
                                 )}
 
-                                {tab === 'badges' && <Badges badges={data.badges} />}
+                                {tab === 'badges' && (
+                                    <Badges badges={data.badges} challenges={data.challenges} />
+                                )}
 
                                 {tab === 'leaderboards' && (
                                     <div className={dstyles.list}>

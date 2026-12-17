@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import styles from './pages.module.css';
 import dstyles from '../components/domain.module.css';
-import { Badge, Empty, Loadable, Section, Tabs } from '../components/ui';
+import { Badge, Button, Empty, Loadable, Section, Tabs } from '../components/ui';
 import { useApi } from '../hooks/useApi';
 import { useSearchParam } from '../hooks/useSearchParam';
 import { useI18n } from '../i18n/I18nContext';
@@ -12,10 +12,12 @@ import { useAuth } from '../auth/AuthContext';
 import { ClubForm } from '../forms/ClubForm';
 import { LeaderboardForm } from '../forms/LeaderboardForm';
 import { useGames } from '../games/GamesContext';
-import { getPresentation } from '../games/presentation';
+import { GameMark } from '../components/GameMark';
 import { Icon } from '../components/Icon';
 import { ListRow } from '../components/ListRow';
 import { Pager } from '../components/Pager';
+import { ChallengeForm } from '../forms/ChallengeForm';
+import { useChallengeScope, useChallengeTiming } from '../components/Challenges';
 
 const Audit = () => {
     const { t, formatDate } = useI18n();
@@ -134,14 +136,7 @@ const Club = () => {
                             <ListRow
                                 key={leaderboard.id}
                                 onClick={() => setSheet({ type: 'leaderboard', leaderboard })}
-                                leading={
-                                    <Icon
-                                        name={getPresentation(leaderboard.gameType).icon}
-                                        style={{
-                                            color: getPresentation(leaderboard.gameType).accent,
-                                        }}
-                                    />
-                                }
+                                leading={<GameMark gameType={leaderboard.gameType} />}
                                 title={leaderboard.name}
                                 subtitle={`${label(getGame(leaderboard.gameType)?.name)} · /${leaderboard.slug}`}
                                 trailing={
@@ -167,6 +162,52 @@ const Club = () => {
                 </div>
             )}
         </Loadable>
+    );
+};
+
+// Club challenges: every one, newest end date first; tap to edit.
+const Challenges = () => {
+    const { t } = useI18n();
+    const { leaderboards } = useActions();
+    const state = useApi('/scoreboard/challenges', { all: true });
+    const [sheet, setSheet] = useState(null);
+    const timing = useChallengeTiming();
+    const scope = useChallengeScope();
+
+    return (
+        <div className="stack">
+            <p className="small muted">{t('challenges.manageHint')}</p>
+            <Button variant="primary" onClick={() => setSheet({})}>
+                <Icon name="plus" />
+                {t('challenges.new')}
+            </Button>
+            <Loadable state={state}>
+                {(challenges) =>
+                    challenges.length === 0 ? (
+                        <Empty icon="target">{t('challenges.none')}</Empty>
+                    ) : (
+                        <div className={dstyles.list}>
+                            {challenges.map((challenge) => (
+                                <ListRow
+                                    key={challenge.id}
+                                    onClick={() => setSheet({ challenge })}
+                                    leading={<Icon name="target" />}
+                                    title={challenge.title}
+                                    subtitle={`${t(`challenges.metric.${challenge.metric}.goal`, { n: challenge.target })} · ${scope(challenge)}`}
+                                    trailing={<Badge>{timing(challenge)}</Badge>}
+                                />
+                            ))}
+                        </div>
+                    )
+                }
+            </Loadable>
+            <ChallengeForm
+                open={Boolean(sheet)}
+                challenge={sheet?.challenge}
+                leaderboards={leaderboards}
+                onClose={() => setSheet(null)}
+            />
+        </div>
     );
 };
 
@@ -229,12 +270,21 @@ export const Manage = () => {
                         onChange={setTab}
                         tabs={[
                             { id: 'club', label: t('manage.club') },
+                            { id: 'challenges', label: t('challenges.title') },
                             { id: 'logins', label: t('manage.accounts') },
                             { id: 'audit', label: t('manage.audit') },
                         ]}
                     />
                     <Section>
-                        {tab === 'logins' ? <Logins /> : tab === 'audit' ? <Audit /> : <Club />}
+                        {tab === 'logins' ? (
+                            <Logins />
+                        ) : tab === 'audit' ? (
+                            <Audit />
+                        ) : tab === 'challenges' ? (
+                            <Challenges />
+                        ) : (
+                            <Club />
+                        )}
                     </Section>
                 </>
             )}

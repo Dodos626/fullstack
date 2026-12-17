@@ -11,6 +11,7 @@ module.exports = (sequelize, DataTypes) => {
     class ScoreboardGame extends Model {}
     class ScoreboardGameParticipant extends Model {}
     class ScoreboardAuditLog extends Model {}
+    class ScoreboardChallenge extends Model {}
 
     ScoreboardPlace.init(
         {
@@ -139,6 +140,21 @@ module.exports = (sequelize, DataTypes) => {
         }
     );
 
+    ScoreboardChallenge.init(
+        {
+            title: { type: DataTypes.STRING(120), allowNull: false },
+            description: { type: DataTypes.TEXT, allowNull: true },
+            metric: { type: DataTypes.STRING(30), allowNull: false },
+            target: { type: DataTypes.INTEGER, allowNull: false },
+            gameType: { type: DataTypes.STRING(40), allowNull: true },
+            leaderboardId: { type: DataTypes.INTEGER, allowNull: true },
+            startsAt: { type: DataTypes.DATE, allowNull: false },
+            endsAt: { type: DataTypes.DATE, allowNull: false },
+            createdById: { type: DataTypes.INTEGER, allowNull: true },
+        },
+        { sequelize, modelName: 'ScoreboardChallenge', tableName: 'ScoreboardChallenges' }
+    );
+
     ScoreboardPlace.hasMany(ScoreboardLeaderboard, { foreignKey: 'placeId', as: 'leaderboards' });
     ScoreboardLeaderboard.belongsTo(ScoreboardPlace, { foreignKey: 'placeId', as: 'place' });
 
@@ -190,5 +206,6 @@ module.exports = (sequelize, DataTypes) => {
         ScoreboardGame,
         ScoreboardGameParticipant,
         ScoreboardAuditLog,
+        ScoreboardChallenge,
     };
 };

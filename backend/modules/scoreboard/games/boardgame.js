@@ -10,6 +10,8 @@ module.exports = {
         {
             id: 'competitive',
             name: label('Competitive (free-for-all)', 'Ανταγωνιστικό (όλοι εναντίον όλων)'),
+            // Every game can be free-for-all, 1v1, teams or co-op.
+            flexible: true,
             shapes: ['ffa', '1v1', 'teams', 'coop'],
             defaultShape: 'ffa',
             points: { win: 3, draw: 1, loss: 0, participation: 0, placement: [3, 2, 1, 0] },

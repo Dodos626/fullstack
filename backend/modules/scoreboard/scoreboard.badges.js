@@ -3,13 +3,21 @@ const catalog = require('./games/catalog/boardgames');
 // Achievement badges computed on the fly from completed games (no stored state).
 // Games are plain stat games: { id, shape, playedAt, meta, leaderboard: { gameType, format },
 // participants: [{ playerId, team, placement, result, score, meta }] }.
+// Tournaments are finished events: { id, name, finishedAt, entrants: [playerId],
+// championId, cut: [playerId], unbeaten: [playerId] } (unbeaten = no Swiss match lost).
 
 const TIER_NAMES = ['bronze', 'silver', 'gold'];
 const EPIC_MINUTES = 240;
 const HIGH_SCORE_MIN_GAMES = 3;
 const NEXT_LIMIT = 6;
+const LANDSLIDE_MARGIN = 3;
+const GROUPS = ['general', 'mtg', 'fab', 'boardgame', 'tournament'];
 
-const byPlayedAt = (a, b) => new Date(a.playedAt) - new Date(b.playedAt) || a.id - b.id;
+// Games before tournaments finishing at the same moment.
+const byPlayedAt = (a, b) =>
+    new Date(a.playedAt) - new Date(b.playedAt) ||
+    (a.kind === 'tournament') - (b.kind === 'tournament') ||
+    a.id - b.id;
 const key = (value) => (typeof value === 'string' ? value.trim().toLowerCase() : '');
 const dayOf = (date) => new Date(date).toISOString().slice(0, 10);
 const iso = (date) => new Date(date).toISOString();
@@ -20,6 +28,25 @@ for (const entry of catalog) {
         catalogMinutes.set(key(name), entry.minutes || 0);
     }
 }
+
+// Games with their own game type still count towards the board game badges, under a fixed title.
+const DEDICATED_TITLES = {
+    ti4: { standard: 'Twilight Imperium (4th Edition)' },
+    dune: { imperium: 'Dune: Imperium', uprising: 'Dune: Imperium – Uprising' },
+    catan: { standard: 'Catan' },
+};
+catalogMinutes.set(key(DEDICATED_TITLES.ti4.standard), 480);
+
+const badgeGroup = (gameType) => (DEDICATED_TITLES[gameType] ? 'boardgame' : gameType);
+
+// The board game title of a game, or '' when it is not a board game.
+const boardTitle = (game) => {
+    const { gameType, format } = game.leaderboard || {};
+    if (gameType === 'boardgame') {
+        return typeof game.meta?.title === 'string' ? game.meta.title.trim() : '';
+    }
+    return DEDICATED_TITLES[gameType]?.[format] || '';
+};
 
 const countBy = (map, id, label) => {
     const entry = map.get(id) || { label, count: 0 };
@@ -48,6 +75,7 @@ const opponentsOf = (game, self) =>
     );
 
 // value(state) returns the current progress; targets are tier thresholds (one target = no tiers).
+// `gameType` badges only show as "up next" once the player has played that game.
 const DEFINITIONS = [
     { id: 'firstGame', group: 'general', icon: 'dice', targets: [1], value: (s) => s.games },
     { id: 'firstWin', group: 'general', icon: 'trophy', targets: [1], value: (s) => s.wins },
@@ -103,6 +131,7 @@ const DEFINITIONS = [
     },
     { id: 'cedh', group: 'mtg', icon: 'zap', targets: [1], value: (s) => s.cedhWins },
     { id: 'underdog', group: 'mtg', icon: 'shield', targets: [1], value: (s) => s.underdogWins },
+    { id: 'lastSeat', group: 'mtg', icon: 'hourglass', targets: [1], value: (s) => s.lastSeatWins },
     {
         id: 'oneDeck',
         group: 'mtg',
@@ -167,6 +196,70 @@ const DEFINITIONS = [
         value: (s) => s.bestFactionTitle?.count || 0,
         context: (s) => s.bestFactionTitle?.label,
     },
+    {
+        id: 'ti4Wins',
+        group: 'boardgame',
+        gameType: 'ti4',
+        icon: 'crown',
+        targets: [1, 3, 5],
+        value: (s) => s.ti4Wins,
+    },
+    {
+        id: 'duneLeaders',
+        group: 'boardgame',
+        gameType: 'dune',
+        icon: 'users',
+        targets: [3, 6, 10],
+        value: (s) => s.duneLeaders.size,
+    },
+    {
+        id: 'duneTeamWin',
+        group: 'boardgame',
+        gameType: 'dune',
+        icon: 'shield',
+        targets: [1],
+        value: (s) => s.duneTeamWins,
+    },
+    {
+        id: 'roadAndArmy',
+        group: 'boardgame',
+        gameType: 'catan',
+        icon: 'swords',
+        targets: [1],
+        value: (s) => s.roadAndArmy,
+    },
+    {
+        id: 'landslide',
+        group: 'boardgame',
+        gameType: 'catan',
+        icon: 'zap',
+        targets: [1],
+        value: (s) => s.landslides,
+    },
+
+    {
+        id: 'firstTournament',
+        group: 'tournament',
+        icon: 'swords',
+        targets: [1],
+        value: (s) => s.tournaments,
+    },
+    {
+        id: 'champion',
+        group: 'tournament',
+        icon: 'trophy',
+        targets: [1, 3, 5],
+        value: (s) => s.championships,
+        context: (s) => s.lastChampionship,
+    },
+    { id: 'topCut', group: 'tournament', icon: 'star', targets: [1], value: (s) => s.topCuts },
+    {
+        id: 'unbeatenSwiss',
+        group: 'tournament',
+        icon: 'shield',
+        targets: [1],
+        value: (s) => s.unbeaten,
+    },
 ];
 
 const emptyState = () => ({
@@ -190,6 +283,18 @@ const emptyState = () => ({
     epicWins: 0,
     factions: new Map(),
     bestFactionTitle: null,
+    lastSeatWins: 0,
+    ti4Wins: 0,
+    duneLeaders: new Set(),
+    duneTeamWins: 0,
+    roadAndArmy: 0,
+    landslides: 0,
+    tournaments: 0,
+    championships: 0,
+    lastChampionship: null,
+    topCuts: 0,
+    unbeaten: 0,
+    gameTypes: new Set(),
 });
 
 const tierOf = (definition, index) =>
@@ -207,6 +312,7 @@ const applyGame = (state, game, self, context) => {
     state.streak = won ? state.streak + 1 : 0;
     state.bestStreak = Math.max(state.bestStreak, state.streak);
     state.days.add(dayOf(game.playedAt));
+    state.gameTypes.add(gameType);
 
     const opponents = opponentsOf(game, self);
     if (won && context.leaderId && opponents.some((entry) => entry.playerId === context.leaderId)) {
@@ -233,6 +339,12 @@ const applyGame = (state, game, self, context) => {
             ) {
                 state.underdogWins += 1;
             }
+
+            // Seat order is kept on pod tables: the last seat takes the first turn last.
+            const pod = game.participants.length;
+            if (game.shape === 'ffa' && pod >= 3 && Number(meta.seat) === pod) {
+                state.lastSeatWins += 1;
+            }
         }
     }
 
@@ -246,8 +358,10 @@ const applyGame = (state, game, self, context) => {
         }
     }
 
-    if (gameType === 'boardgame') {
-        const title = key(game.meta?.title);
+    if (badgeGroup(gameType) === 'boardgame') {
+        const titleName = boardTitle(game);
+        const title = key(titleName);
+        const faction = meta.faction || meta.leader;
         if (title) {
             state.titles.add(title);
         }
@@ -259,19 +373,56 @@ const applyGame = (state, game, self, context) => {
         );
         state.epicWins += won && minutes >= EPIC_MINUTES ? 1 : 0;
 
-        if (title && key(meta.faction)) {
+        if (title && key(faction)) {
             const byTitle = state.factions.get(title) || new Set();
-            byTitle.add(key(meta.faction));
+            byTitle.add(key(faction));
             state.factions.set(title, byTitle);
             if (!state.bestFactionTitle || byTitle.size > state.bestFactionTitle.count) {
-                state.bestFactionTitle = { label: game.meta.title.trim(), count: byTitle.size };
+                state.bestFactionTitle = { label: titleName, count: byTitle.size };
             }
         }
 
         if (context.highScore && !state.highScore) {
-            state.highScore = { title: game.meta.title.trim() };
+            state.highScore = { title: titleName };
         }
     }
+
+    if (won && gameType === 'ti4') {
+        state.ti4Wins += 1;
+    }
+
+    if (won && gameType === 'dune') {
+        if (key(meta.leader)) {
+            state.duneLeaders.add(key(meta.leader));
+        }
+        state.duneTeamWins += format === 'uprising' && game.shape === 'teams' ? 1 : 0;
+    }
+
+    if (gameType === 'catan') {
+        state.roadAndArmy += meta.longestRoad && meta.largestArmy ? 1 : 0;
+        const others = game.participants
+            .filter((entry) => entry !== self && entry.score != null)
+            .map((entry) => Number(entry.score));
+        const mine = Number(self.score);
+        if (
+            won &&
+            self.score != null &&
+            others.length &&
+            mine - Math.max(...others) >= LANDSLIDE_MARGIN
+        ) {
+            state.landslides += 1;
+        }
+    }
+};
+
+const applyTournament = (state, tournament, playerId) => {
+    state.tournaments += 1;
+    if (tournament.championId === playerId) {
+        state.championships += 1;
+        state.lastChampionship = tournament.name || null;
+    }
+    state.topCuts += (tournament.cut || []).includes(playerId) ? 1 : 0;
+    state.unbeaten += (tournament.unbeaten || []).includes(playerId) ? 1 : 0;
 };
 
 // Tracks club-wide context (most wins so far, best score per title) across every game.
@@ -294,8 +445,8 @@ const updateContext = (context, game) => {
     }
     context.leaderId = best?.playerId ?? null;
 
-    const title = key(game.meta?.title);
-    if (game.leaderboard?.gameType === 'boardgame' && title) {
+    const title = key(boardTitle(game));
+    if (title) {
         const record = context.scores.get(title) || { games: 0, best: null };
         const scores = game.participants
             .filter((entry) => entry.score != null)
@@ -312,8 +463,8 @@ const updateContext = (context, game) => {
 // True when the player's score sets a new record for the title (strictly above every earlier and
 // same-game score), once the title has enough scored games for the record to mean something.
 const isHighScore = (context, game, self) => {
-    const title = key(game.meta?.title);
-    if (game.leaderboard?.gameType !== 'boardgame' || !title || self.score == null) {
+    const title = key(boardTitle(game));
+    if (!title || self.score == null) {
         return false;
     }
     const mine = Number(self.score);
@@ -329,45 +480,66 @@ const isHighScore = (context, game, self) => {
     );
 };
 
-const computeBadges = (games, playerId, { allGames } = {}) => {
+const computeBadges = (games, playerId, { allGames, tournaments = [] } = {}) => {
     const own = new Set(games.map((game) => game.id));
     const timeline = new Map((allGames || []).map((game) => [game.id, game]));
     for (const game of games) {
         timeline.set(game.id, game);
     }
+    const events = tournaments
+        .filter((tournament) => tournament.entrants?.includes(playerId))
+        .map((tournament) => ({
+            kind: 'tournament',
+            id: tournament.id,
+            playedAt: tournament.finishedAt,
+            tournament,
+        }));
 
     const state = emptyState();
     const context = createContext();
     const reached = new Map(DEFINITIONS.map((definition) => [definition.id, []]));
     const groups = new Set(['general']);
 
-    for (const game of [...timeline.values()].sort(byPlayedAt)) {
+    const reach = (source, playedAt) => {
+        for (const definition of DEFINITIONS) {
+            const tiers = reached.get(definition.id);
+            const value = definition.value(state);
+            while (
+                tiers.length < definition.targets.length &&
+                value >= definition.targets[tiers.length]
+            ) {
+                tiers.push({
+                    earnedAt: iso(playedAt),
+                    ...source,
+                    context: definition.context?.(state) || undefined,
+                });
+            }
+        }
+    };
+
+    for (const game of [...timeline.values(), ...events].sort(byPlayedAt)) {
+        if (game.kind === 'tournament') {
+            groups.add('tournament');
+            applyTournament(state, game.tournament, playerId);
+            reach({ tournamentId: game.id }, game.playedAt);
+            continue;
+        }
         const self = own.has(game.id)
             ? game.participants.find((entry) => entry.playerId === playerId && entry.result)
             : null;
 
         if (self) {
             if (game.leaderboard?.gameType) {
-                groups.add(game.leaderboard.gameType);
+                groups.add(badgeGroup(game.leaderboard.gameType));
             }
             applyGame(state, game, self, {
                 leaderId: context.leaderId === playerId ? null : context.leaderId,
                 highScore: isHighScore(context, game, self),
             });
-
-            for (const definition of DEFINITIONS) {
-                const tiers = reached.get(definition.id);
-                const value = definition.value(state);
-                while (
-                    tiers.length < definition.targets.length &&
-                    value >= definition.targets[tiers.length]
-                ) {
-                    tiers.push({
-                        earnedAt: iso(game.playedAt),
-                        context: definition.context?.(state) || undefined,
-                    });
-                }
+            if (game.tournamentId) {
+                groups.add('tournament');
             }
+            reach({ gameId: game.id }, game.playedAt);
         }
 
         updateContext(context, game);
@@ -387,6 +559,8 @@ const computeBadges = (games, playerId, { allGames } = {}) => {
                 ...base,
                 tier: tierOf(definition, index),
                 earnedAt: tier.earnedAt,
+                ...(tier.gameId ? { gameId: tier.gameId } : {}),
+                ...(tier.tournamentId ? { tournamentId: tier.tournamentId } : {}),
                 ...(tier.context ? { context: tier.context } : {}),
             });
         });
@@ -403,7 +577,11 @@ const computeBadges = (games, playerId, { allGames } = {}) => {
             });
         }
 
-        if (tiers.length < definition.targets.length && groups.has(definition.group)) {
+        if (
+            tiers.length < definition.targets.length &&
+            groups.has(definition.group) &&
+            (!definition.gameType || state.gameTypes.has(definition.gameType))
+        ) {
             const target = definition.targets[tiers.length];
             const context = definition.context?.(state);
             next.push({
@@ -425,7 +603,7 @@ const computeBadges = (games, playerId, { allGames } = {}) => {
     );
 
     return {
-        groups: ['general', 'mtg', 'fab', 'boardgame'].filter((group) => groups.has(group)),
+        groups: GROUPS.filter((group) => groups.has(group)),
         earned,
         next: next.slice(0, NEXT_LIMIT),
         history,
@@ -433,4 +611,54 @@ const computeBadges = (games, playerId, { allGames } = {}) => {
     };
 };
 
-module.exports = { computeBadges, BADGE_DEFINITIONS: DEFINITIONS };
+// What a finished tournament means for badges, from a tournament detail (getTournament):
+// who played, the champion (cut final winner, else first in the standings), who made the
+// cut, and who went through 1v1 Swiss rounds (two or more matches) without a loss.
+const tournamentResult = (detail) => {
+    const cutRounds = (detail.rounds || []).filter((round) => round.phase === 'cut');
+    const elimination = ['elimination', 'double'].includes(detail.structure?.structure);
+    const champion =
+        elimination || cutRounds.length
+            ? (detail.bracket?.championId ?? null)
+            : (detail.standings?.find((row) => row.rank === 1 && row.games > 0)?.playerId ?? null);
+    const cut = new Set(
+        cutRounds.flatMap((round) => [
+            ...round.games.flatMap((game) => game.participants.map((entry) => entry.playerId)),
+            ...(round.byes || []),
+        ])
+    );
+    if (elimination) {
+        for (const section of detail.bracket?.sections || []) {
+            for (const round of section.rounds || []) {
+                for (const table of round.tables || []) {
+                    for (const slot of table.slots || []) {
+                        if (slot.playerId) cut.add(slot.playerId);
+                    }
+                }
+            }
+        }
+    }
+    const oneOnOne = ['swiss', 'draft'].includes(detail.structure?.structure);
+    return {
+        id: detail.tournament.id,
+        name: detail.tournament.name,
+        finishedAt: detail.tournament.finishedAt || detail.tournament.startsAt,
+        entrants: [
+            ...new Set([
+                ...(detail.standings || [])
+                    .filter((row) => row.games > 0)
+                    .map((row) => row.playerId),
+                ...cut,
+            ]),
+        ],
+        championId: champion,
+        cut: [...cut],
+        unbeaten: oneOnOne
+            ? (detail.standings || [])
+                  .filter((row) => row.losses === 0 && row.games - (row.byes || 0) >= 2)
+                  .map((row) => row.playerId)
+            : [],
+    };
+};
+
+module.exports = { computeBadges, boardTitle, tournamentResult, BADGE_DEFINITIONS: DEFINITIONS };

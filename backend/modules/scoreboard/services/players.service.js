@@ -7,6 +7,7 @@ const {
     ScoreboardLeaderboard,
     ScoreboardGame,
     ScoreboardGameParticipant,
+    ScoreboardTournament,
     ScoreboardTournamentPlayer,
     ScoreboardAuditLog,
 } = require('../../../models');
@@ -19,7 +20,12 @@ const {
     pickRivals,
 } = require('../scoreboard.stats');
 const { computeBadges } = require('../scoreboard.badges');
-const { computeSummary, yearsPlayed } = require('../scoreboard.summary');
+const {
+    computeSummary,
+    yearsPlayed,
+    tournamentFinish,
+    summarizeTournaments,
+} = require('../scoreboard.summary');
 const { HttpError, notFound } = require('../scoreboard.errors');
 const {
     isEditor,
@@ -36,6 +42,9 @@ const {
     isUniqueError,
 } = require('./shared');
 const { statFieldKeys } = require('./leaderboards.service');
+const { getTournament } = require('./tournaments.service');
+const { loadTournamentResults } = require('./badges.service');
+const { completedChallenges } = require('./challenges.service');
 
 const searchPlayers = async (viewer, { q }) => {
     const where = {};
@@ -199,7 +208,11 @@ const getPlayerProfile = async (username, viewer) => {
     return {
         player: serializePlayer(player, { viewer }),
         overall,
-        badges: computeBadges(games, player.id, { allGames: clubGames }),
+        badges: computeBadges(games, player.id, {
+            allGames: clubGames,
+            tournaments: await loadTournamentResults(viewer),
+        }),
+        challenges: await completedChallenges(player.id, viewer),
         leaderboards: perLeaderboard.sort((a, b) => (b.games || 0) - (a.games || 0)),
         headToHead: withPlayers,
         rivals: {
@@ -540,6 +553,48 @@ const loadVisibleGames = async (viewer) => {
     return games.filter((game) => ids.has(game.leaderboardId));
 };
 
+// Tournaments the player entered that started in `year`; finished ones are placed.
+const yearTournaments = async (player, viewer, year) => {
+    const entries = await ScoreboardTournamentPlayer.findAll({
+        where: { playerId: player.id },
+        attributes: ['tournamentId'],
+    });
+    const ids = entries.map((entry) => entry.tournamentId);
+    const tournaments = ids.length
+        ? await ScoreboardTournament.findAll({
+              where: {
+                  id: { [Op.in]: ids },
+                  startsAt: {
+                      [Op.gte]: new Date(Date.UTC(year, 0, 1)),
+                      [Op.lt]: new Date(Date.UTC(year + 1, 0, 1)),
+                  },
+                  ...(isEditor(viewer) ? {} : { status: { [Op.ne]: 'draft' } }),
+              },
+              include: [
+                  { model: ScoreboardLeaderboard, as: 'leaderboard', attributes: ['active'] },
+              ],
+              attributes: ['id', 'name', 'status'],
+          })
+        : [];
+    const visible = tournaments.filter(
+        (tournament) => isEditor(viewer) || tournament.leaderboard?.active
+    );
+    const events = await Promise.all(
+        visible.map(async (tournament) => {
+            const finished = tournament.status === 'finished';
+            return {
+                id: tournament.id,
+                name: tournament.name,
+                finished,
+                finish: finished
+                    ? tournamentFinish(await getTournament(tournament.id, viewer), player.id)
+                    : null,
+            };
+        })
+    );
+    return summarizeTournaments(events);
+};
+
 // Year in review for one player; `year` defaults to the latest year with games.
 const getPlayerSummary = async (username, viewer, { year } = {}) => {
     const player = await findPlayer(username);
@@ -550,7 +605,10 @@ const getPlayerSummary = async (username, viewer, { year } = {}) => {
     const years = yearsPlayed(games, player.id);
     const currentYear = new Date().getUTCFullYear();
     const selected = year || (years.includes(currentYear) ? currentYear : years[0] || currentYear);
-    const summary = computeSummary(games, player.id, selected, { allGames: clubGames });
+    const summary = computeSummary(games, player.id, selected, {
+        allGames: clubGames,
+        tournaments: await loadTournamentResults(viewer),
+    });
     const rivalIds = [
         summary.mostPlayedOpponent,
         summary.nemesis,
@@ -567,6 +625,7 @@ const getPlayerSummary = async (username, viewer, { year } = {}) => {
         mostPlayedOpponent: rival(summary.mostPlayedOpponent),
         nemesis: rival(summary.nemesis),
         favouriteOpponent: rival(summary.favouriteOpponent),
+        tournaments: await yearTournaments(player, viewer, selected),
     };
 };
 

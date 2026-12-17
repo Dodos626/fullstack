@@ -10,7 +10,7 @@
 // Announcing a release (one "What's new" pop-up for returning users) is in releases.js.
 // audience: visitor (can't edit), loggedIn, member (can edit; admins too), admin, all.
 // when: extra condition from the launcher ('phoneBrowser': a phone not running the installed app).
-// steps[].action: a button on the step ('record', 'install').
+// steps[].action: a button on the step ('install').
 // version: bump it to show a changed tip again to everyone who has seen it.
 export const TOURS = {
     visitor: {
@@ -25,10 +25,12 @@ export const TOURS = {
     member: {
         kind: 'start',
         audience: 'member',
+        // Games are recorded inside a leaderboard now; version 2 shows the new tour again.
+        version: 2,
         steps: [
-            { id: 'record', target: ['record'] },
+            { id: 'record', target: ['leaderboardCard', 'club'] },
             { id: 'add', target: ['add', 'manage'] },
-            { id: 'own', action: 'record' },
+            { id: 'own' },
         ],
     },
     admin: {

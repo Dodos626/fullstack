@@ -2,11 +2,28 @@ import styles from '../RecordGameSheet.module.css';
 import { Avatar, Field, Input, Textarea } from '../../components/ui';
 import { MetaFields } from '../MetaFields';
 import { useI18n } from '../../i18n/I18nContext';
-import { Icon } from '../../components/Icon';
+import { nameOf } from './helpers';
 
-const nameOf = (player) => player.displayName || player.username;
+// Exclusive flags (Longest Road, Largest Army) move to the player who just took them.
+const moveExclusive = (fields, all, playerId, meta) => {
+    const next = { ...all, [playerId]: meta };
+    for (const field of fields.filter((entry) => entry.type === 'flag' && entry.exclusive)) {
+        if (!meta[field.key] || all[playerId]?.[field.key]) {
+            continue;
+        }
+        for (const [id, other] of Object.entries(next)) {
+            if (String(id) !== String(playerId) && other?.[field.key]) {
+                const copy = { ...other };
+                delete copy[field.key];
+                next[id] = copy;
+            }
+        }
+    }
+    return next;
+};
 
-// Step 3: optional game fields, then per player end score and deck details.
+// Details step (optional): game fields, then each player's deck, hero or faction and end
+// score. Decks carried over from a player's last game are marked so changes are noticed.
 export const Details = ({
     state,
     update,
@@ -15,8 +32,6 @@ export const Details = ({
     pFields,
     scoreLabel,
     suggestions,
-    open,
-    onToggle,
 }) => {
     const { t } = useI18n();
     const optional = gFields.filter((field) => !field.required);
@@ -24,23 +39,10 @@ export const Details = ({
 
     return (
         <div className="stack">
-            <button
-                type="button"
-                className={styles.detailsToggle}
-                aria-expanded={open}
-                onClick={onToggle}
-            >
-                <span className={styles.step}>3 · {t('game.details')}</span>
-                <span className="small muted grow">
-                    {anyPrefilled
-                        ? t('quick.prefilledHint')
-                        : leaderboard.gameType === 'mtg'
-                          ? t('quick.details')
-                          : t('quick.detailsGeneric')}
-                </span>
-                <Icon name={open ? 'up' : 'down'} size={20} />
-            </button>
-            {open && optional.length > 0 && (
+            <span className="small muted">
+                {anyPrefilled ? t('quick.prefilledHint') : t('quick.detailsHint')}
+            </span>
+            {optional.length > 0 && (
                 <MetaFields
                     fields={optional}
                     value={state.meta}
@@ -49,55 +51,60 @@ export const Details = ({
                     onChange={(meta) => update({ meta })}
                 />
             )}
-            {open &&
-                state.players.map((player) => (
-                    <div key={player.id} className={styles.detailRow}>
-                        <div className="row">
-                            <Avatar player={player} />
-                            <strong className="grow ellipsis">{nameOf(player)}</strong>
-                            {state.prefilled[player.id] && (
-                                <span className={styles.prefilledTag}>
-                                    {t('quick.prefilledTag')}
-                                </span>
-                            )}
-                            {scoreLabel && state.shape !== '1v1' && (
-                                <Input
-                                    className={styles.scoreInput}
-                                    type="number"
-                                    inputMode="numeric"
-                                    value={state.scores[player.id] ?? ''}
-                                    placeholder={scoreLabel}
-                                    aria-label={`${scoreLabel} · ${nameOf(player)}`}
-                                    onChange={(event) => {
-                                        const { value } = event.target;
-                                        update((current) => ({
-                                            scores: { ...current.scores, [player.id]: value },
-                                        }));
-                                    }}
-                                />
-                            )}
-                        </div>
-                        {pFields.length > 0 && (
-                            <MetaFields
-                                compact
-                                fields={pFields}
-                                format={leaderboard.format}
-                                context={state.meta}
-                                value={state.participantMeta[player.id]}
-                                suggestions={suggestions}
-                                onChange={(meta) =>
+            {state.players.map((player) => (
+                <div key={player.id} className={styles.detailRow}>
+                    <div className="row">
+                        <Avatar player={player} />
+                        <strong className="grow ellipsis">{nameOf(player)}</strong>
+                        {state.prefilled[player.id] && (
+                            <span className={styles.prefilledTag}>{t('quick.prefilledTag')}</span>
+                        )}
+                        {scoreLabel && state.shape !== '1v1' && (
+                            <Input
+                                className={styles.scoreInput}
+                                type="number"
+                                inputMode="numeric"
+                                value={state.scores[player.id] ?? ''}
+                                placeholder={scoreLabel}
+                                aria-label={`${scoreLabel} · ${nameOf(player)}`}
+                                onChange={(event) => {
+                                    const { value } = event.target;
                                     update((current) => ({
-                                        participantMeta: {
-                                            ...current.participantMeta,
-                                            [player.id]: meta,
-                                        },
-                                        prefilled: { ...current.prefilled, [player.id]: false },
-                                    }))
-                                }
+                                        scores: { ...current.scores, [player.id]: value },
+                                    }));
+                                }}
                             />
                         )}
                     </div>
-                ))}
+                    {pFields.length > 0 && (
+                        <MetaFields
+                            compact
+                            fields={pFields}
+                            format={leaderboard.format}
+                            context={state.meta}
+                            value={state.participantMeta[player.id]}
+                            suggestions={suggestions}
+                            onChange={(meta) =>
+                                update((current) => ({
+                                    participantMeta: moveExclusive(
+                                        pFields,
+                                        // Starts from what is shown, including a carried-over deck.
+                                        { ...state.participantMeta, ...current.participantMeta },
+                                        player.id,
+                                        meta
+                                    ),
+                                    prefilled: { ...current.prefilled, [player.id]: false },
+                                    // Clearing a carried-over deck keeps it cleared.
+                                    cleared: {
+                                        ...current.cleared,
+                                        [player.id]: !Object.keys(meta).length,
+                                    },
+                                }))
+                            }
+                        />
+                    )}
+                </div>
+            ))}
         </div>
     );
 };

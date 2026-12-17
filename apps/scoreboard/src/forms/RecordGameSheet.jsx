@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import styles from './RecordGameSheet.module.css';
 import { Sheet } from '../components/Sheet';
-import { Button, Chip, ChipRow, Segmented, useToast } from '../components/ui';
+import { Button, Field, Segmented, useToast } from '../components/ui';
+import { StepBar } from '../components/Steps';
 import { MetaFields, findCatalogGame } from './MetaFields';
 import { api } from '../api/client';
 import { useI18n } from '../i18n/I18nContext';
@@ -11,18 +12,20 @@ import { useApi } from '../hooks/useApi';
 import { whenOpen } from './whenOpen';
 import { Icon } from '../components/Icon';
 import { metaSummary } from '../components/MetaValue';
-import { getPresentation } from '../games/presentation';
 import {
-    LAST_KEY,
     buildBody,
     initialState,
-    lastLeaderboard,
+    lineupLimit,
+    lineupProblem,
     missingStep,
     rematchState,
     resultSummary,
-    startMode,
+    withScoredPlaces,
 } from './record/state';
 import { ResultPicker } from './record/ResultPicker';
+import { MatchGames } from './record/MatchGames';
+import { Recap } from './record/Recap';
+import { ScoreEntry } from './record/ScoreEntry';
 import { PlayerPicker } from './record/PlayerPicker';
 import { Details, MoreFields } from './record/Details';
 import { isDue, markSeen, readTips, useTips } from '../tour/storage';
@@ -52,18 +55,17 @@ const RecordTip = () => {
     );
 };
 
-const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
+// Records (or edits) one game of one leaderboard, following that leaderboard's rules.
 const RecordGameSheetBody = ({
     open,
-    leaderboards,
-    initialLeaderboardId,
+    leaderboard,
     placePlayers,
     tournament,
     nextTable,
     game,
     allowPending,
     rematch,
+    report,
     onClose,
     onSaved,
     onRematch,
@@ -71,18 +73,10 @@ const RecordGameSheetBody = ({
     const { t, label } = useI18n();
     const { getGame, getFormat, gameFields, participantFields } = useGames();
     const toast = useToast();
-    const resultRef = useRef(null);
-    const [jump, setJump] = useState(false);
+    const bodyRef = useRef(null);
+    const [stepIndex, setStepIndex] = useState(0);
     const [state, setState] = useState(() => {
-        const start = initialState(
-            game,
-            game
-                ? leaderboards[0]
-                : leaderboards.find(
-                      (entry) => entry.id === (rematch?.leaderboardId ?? initialLeaderboardId)
-                  ) || lastLeaderboard(leaderboards),
-            Boolean(tournament)
-        );
+        const start = initialState(game, leaderboard, Boolean(tournament));
         return rematch && !game ? rematchState(start, rematch) : start;
     });
     // Accepts a patch object, or a function of the current state returning one.
@@ -91,24 +85,65 @@ const RecordGameSheetBody = ({
             ...current,
             ...(typeof patch === 'function' ? patch(current) : patch),
         }));
-    const [detailsOpen, setDetailsOpen] = useState(game?.status === 'completed');
     const [suggestions, setSuggestions] = useState({});
+    // Recent lineups, and each player's last deck / commander / hero to prefill.
     const recent = useApi(
-        !game && !tournament && state.leaderboardId
-            ? `/scoreboard/leaderboards/${state.leaderboardId}/recent`
-            : null
+        !game && leaderboard ? `/scoreboard/leaderboards/${leaderboard.id}/recent` : null
     );
-    const leaderboard =
-        leaderboards.find((entry) => entry.id === state.leaderboardId) || leaderboards[0];
     const format = leaderboard ? getFormat(leaderboard.gameType, leaderboard.format) : null;
+    // Game types this game may be: the leaderboard's own (tournament tables keep theirs).
+    const shapes =
+        tournament || game?.tournamentId
+            ? [state.shape]
+            : [...new Set([...(leaderboard?.shapes || []), game?.shape].filter(Boolean))];
     const gFields = gameFields(leaderboard);
-    const pFields = participantFields(leaderboard);
+    const pFields = participantFields(leaderboard).filter(
+        (field) => !field.shapes || field.shapes.includes(state.shape)
+    );
     const definition = getGame(leaderboard?.gameType);
     const catalogGame = findCatalogGame(definition?.catalog, state.meta.title);
     // Board games record each player's end score, named after the chosen title.
     const scoreLabel = definition?.score
         ? label(catalogGame?.score || definition.score.label)
         : null;
+    // Score-decided formats (TI4, Dune, Catan) work out the places from the points.
+    const scored = Boolean(format?.scored);
+    // Players without details yet get their last deck / commander / hero from this
+    // leaderboard (tournament tables arrive with their players before it has loaded).
+    const lastMeta = recent.data?.lastMeta;
+    const carried =
+        lastMeta && game?.status !== 'completed'
+            ? state.players.filter(
+                  (player) =>
+                      lastMeta[player.id] &&
+                      !Object.keys(state.participantMeta[player.id] || {}).length &&
+                      !state.cleared?.[player.id]
+              )
+            : [];
+    const withDecks = carried.length
+        ? {
+              ...state,
+              participantMeta: {
+                  ...state.participantMeta,
+                  ...Object.fromEntries(carried.map((player) => [player.id, lastMeta[player.id]])),
+              },
+              prefilled: {
+                  ...state.prefilled,
+                  ...Object.fromEntries(carried.map((player) => [player.id, true])),
+              },
+          }
+        : state;
+    const resolved = scored ? withScoredPlaces(withDecks, format) : withDecks;
+    // Magic 1v1 matches: best of the tournament's, the leaderboard's or the format's.
+    const bestOf =
+        state.shape === '1v1' && format?.bestOf
+            ? Number(
+                  (tournament || game?.tournamentId ? tournament?.bestOf : null) ??
+                      game?.meta?.bestOf ??
+                      leaderboard.pointsConfig?.bestOf ??
+                      format.bestOf
+              ) || 1
+            : 1;
 
     useEffect(() => {
         if (!open || !leaderboard?.id) {
@@ -119,20 +154,25 @@ const RecordGameSheetBody = ({
             .catch(() => setSuggestions({}));
     }, [open, leaderboard?.id]);
 
-    // Once the lineup is complete, bring the result step into view.
+    // Each step starts at the top of the sheet.
     useEffect(() => {
-        if (jump && resultRef.current) {
-            resultRef.current.scrollIntoView({
-                behavior: reducedMotion() ? 'auto' : 'smooth',
-                block: 'start',
-            });
-            setJump(false);
-        }
-    }, [jump, state.players.length]);
+        bodyRef.current
+            ?.closest('[role="dialog"]')
+            ?.querySelector('[class*="body"]')
+            ?.scrollTo?.(0, 0);
+    }, [stepIndex]);
 
-    const lastLineup = recent.data?.lineups?.[0];
-    const expected =
-        state.shape === '1v1' ? 2 : state.shape === 'coop' ? null : lastLineup?.players.length;
+    // Fixed-size teams (Uprising 3v3): a new player joins the team with the fewest players.
+    const teamFor = (current) => {
+        if (state.shape !== 'teams' || !format?.teams) {
+            return null;
+        }
+        const counts = Array.from({ length: format.teams.count }, (_, index) => ({
+            team: index + 1,
+            size: current.filter((entry) => (state.teams[entry.id] || 1) === index + 1).length,
+        }));
+        return counts.sort((a, b) => a.size - b.size || a.team - b.team)[0].team;
+    };
 
     const togglePlayer = (player) => {
         if (state.players.some((entry) => entry.id === player.id)) {
@@ -151,17 +191,17 @@ const RecordGameSheetBody = ({
             state.shape === '1v1' && state.players.length >= 2
                 ? [state.players[0], player]
                 : [...state.players, player];
+        const team = teamFor(state.players);
         update({
             players,
+            teams: team ? { ...state.teams, [player.id]: team } : state.teams,
             placements: state.shape === '1v1' ? {} : state.placements,
             participantMeta: usePrevious
                 ? { ...state.participantMeta, [player.id]: remembered }
                 : state.participantMeta,
             prefilled: usePrevious ? { ...state.prefilled, [player.id]: true } : state.prefilled,
+            games: [],
         });
-        if (expected && players.length === expected) {
-            setJump(true);
-        }
     };
 
     const addLineup = (lineup) => {
@@ -172,8 +212,7 @@ const RecordGameSheetBody = ({
             ])
         );
         update({
-            shape:
-                lineup.shape && format?.shapes.includes(lineup.shape) ? lineup.shape : state.shape,
+            shape: lineup.shape && shapes.includes(lineup.shape) ? lineup.shape : state.shape,
             players: lineup.players,
             placements: {},
             participantMeta,
@@ -182,8 +221,10 @@ const RecordGameSheetBody = ({
                     .filter(([, meta]) => Object.keys(meta).length)
                     .map(([id]) => [id, true])
             ),
+            games: [],
         });
-        setJump(true);
+        // A full lineup goes straight on to the result.
+        setStepIndex((index) => index + 1);
     };
 
     const undo = async (saved) => {
@@ -199,7 +240,14 @@ const RecordGameSheetBody = ({
         if (state.players.length === 0) {
             throw new Error(t('game.needPlayers'));
         }
-        const body = buildBody(state, status, { tournament, nextTable, game });
+        const body = buildBody(resolved, status, { tournament, nextTable, game, bestOf });
+        // A player reporting their own tournament table, for another player to confirm.
+        if (report && game) {
+            const sent = await api.post(`/scoreboard/games/${game.id}/report`, body);
+            toast(t('report.sent'));
+            onSaved?.(sent);
+            return;
+        }
         const saved = game
             ? await api.put(`/scoreboard/games/${game.id}`, body)
             : await api.post('/scoreboard/games', {
@@ -208,11 +256,6 @@ const RecordGameSheetBody = ({
                   ...(tournament ? { tournamentId: tournament.id } : {}),
               });
         markSeen('record');
-        try {
-            window.localStorage.setItem(LAST_KEY, String(leaderboard.id));
-        } catch {
-            // Storage can be unavailable in private modes.
-        }
 
         if (saved?.queued) {
             toast(t('quick.queued'), { duration: 5000 });
@@ -248,29 +291,73 @@ const RecordGameSheetBody = ({
         return null;
     }
 
-    const dirty = !game && state.players.length > 0;
-    const hasDetails =
-        pFields.length > 0 || Boolean(scoreLabel) || gFields.some((f) => !f.required);
-    const missing = missingStep(state, t);
+    const missing = missingStep(resolved, t, format, { bestOf });
+    const summary = !missing && resultSummary(resolved, t, { bestOf });
     const detailFor = (player) =>
         metaSummary(
-            pFields.filter((field) => field.type === 'card'),
-            state.participantMeta[player.id],
+            pFields.filter(
+                (field) =>
+                    field.type === 'card' || field.display === 'dropdown' || field.type === 'flag'
+            ),
+            withDecks.participantMeta[player.id],
             label
         );
-    const summary = !missing && resultSummary(state, t);
+    const setTeam = (player, team) =>
+        update((current) => ({ teams: { ...current.teams, [player.id]: team } }));
+    const requiredFields = gFields.filter((field) => field.required);
+    const hasDetails =
+        pFields.length > 0 || (Boolean(scoreLabel) && !scored) || gFields.some((f) => !f.required);
+    const editingResult = game && game.status !== 'completed';
+
+    // Setup only when something must be chosen first (game type, board game title).
+    // Tournament tables already have their players, so they start at the result.
+    const steps = [
+        (shapes.length > 1 || requiredFields.length > 0) && {
+            id: 'setup',
+            label: t('steps.setup'),
+            ready: requiredFields.every((field) => state.meta[field.key]),
+        },
+        !editingResult && {
+            id: 'players',
+            label: t('game.players'),
+            ready: state.players.length > 0 && !lineupProblem(resolved, t, format),
+        },
+        { id: 'result', label: t('game.result'), ready: !missing },
+        hasDetails && { id: 'details', label: t('game.details'), ready: true, optional: true },
+        { id: 'recap', label: t('steps.recap'), ready: !missing },
+    ].filter(Boolean);
+    const current = Math.min(stepIndex, steps.length - 1);
+    const step = steps[current];
+    const goTo = (index) => setStepIndex(Math.max(0, Math.min(index, steps.length - 1)));
+    const isLast = step.id === 'recap';
+    const blocked =
+        step.id === 'players'
+            ? lineupProblem(resolved, t, format) ||
+              (state.players.length ? null : t('quick.statusPickPlayers'))
+            : step.id === 'setup'
+              ? step.ready
+                  ? null
+                  : t('steps.setupNeeded')
+              : step.id === 'result'
+                ? missing
+                : isLast
+                  ? missing
+                  : null;
+    const dirty = !game && state.players.length > 0;
 
     return (
         <Sheet
             open={open}
             title={
-                game
-                    ? game.status === 'completed'
-                        ? t('game.editTitle')
-                        : `${t('structure.enterResult')}${game.tableNumber ? ` · ${t('game.table')} ${game.tableNumber}` : ''}`
-                    : tournament
-                      ? `${t('tournament.addTable')} · ${t('tournament.round', { n: Math.max(1, tournament.currentRound) })}`
-                      : t('game.record')
+                report && game
+                    ? `${t('report.title')}${game.tableNumber ? ` · ${t('game.table')} ${game.tableNumber}` : ''}`
+                    : game
+                      ? game.status === 'completed'
+                          ? t('game.editTitle')
+                          : `${t('structure.enterResult')}${game.tableNumber ? ` · ${t('game.table')} ${game.tableNumber}` : ''}`
+                      : tournament
+                        ? `${t('tournament.addTable')} · ${t('tournament.round', { n: Math.max(1, tournament.currentRound) })}`
+                        : `${t('game.record')} · ${leaderboard.name}`
             }
             onClose={onClose}
             confirmClose={
@@ -291,131 +378,181 @@ const RecordGameSheetBody = ({
                         </span>
                     ) : (
                         <span
-                            className={`${styles.summary} ${missing ? '' : styles.summaryReady}`}
+                            className={`${styles.summary} ${blocked ? '' : styles.summaryReady}`}
                             aria-live="polite"
                         >
-                            {missing || summary}
+                            {blocked ||
+                                (isLast || step.id === 'result'
+                                    ? summary
+                                    : step.id === 'players'
+                                      ? t('steps.playersReady', { n: state.players.length })
+                                      : '')}
                         </span>
                     )}
-                    {allowPending && (
-                        <Button
-                            disabled={busy || state.players.length === 0}
-                            onClick={() => run('pending')}
-                        >
-                            {t('game.savePending')}
+                    {current > 0 ? (
+                        <Button onClick={() => goTo(current - 1)}>
+                            <Icon name="back" size={18} />
+                            {t('steps.back')}
+                        </Button>
+                    ) : (
+                        allowPending && (
+                            <Button
+                                disabled={busy || state.players.length === 0}
+                                onClick={() => run('pending')}
+                            >
+                                {t('game.savePending')}
+                            </Button>
+                        )
+                    )}
+                    {step.optional && (
+                        <Button variant="ghost" onClick={() => goTo(current + 1)}>
+                            {t('steps.skip')}
                         </Button>
                     )}
-                    <Button
-                        variant="primary"
-                        disabled={busy || Boolean(missing)}
-                        onClick={() => run('completed')}
-                    >
-                        {busy ? t('common.saving') : t('game.saveResult')}
-                    </Button>
+                    {isLast ? (
+                        <Button
+                            variant="primary"
+                            disabled={busy || Boolean(missing)}
+                            onClick={() => run('completed')}
+                        >
+                            {busy
+                                ? t('common.saving')
+                                : report
+                                  ? t('report.send')
+                                  : t('game.saveResult')}
+                        </Button>
+                    ) : (
+                        <Button
+                            variant="primary"
+                            disabled={Boolean(blocked)}
+                            onClick={() => goTo(current + 1)}
+                        >
+                            {t('steps.next')}
+                            <Icon name="next" size={18} />
+                        </Button>
+                    )}
                 </>
             }
         >
-            <div className="stack-lg">
-                {!game && <RecordTip />}
-                {leaderboards.length > 1 && !game && (
-                    <ChipRow>
-                        {leaderboards.map((entry) => (
-                            <Chip
-                                key={entry.id}
-                                active={entry.id === leaderboard.id}
-                                aria-pressed={entry.id === leaderboard.id}
-                                onClick={() =>
-                                    entry.id !== leaderboard.id &&
-                                    update((current) => ({
-                                        leaderboardId: entry.id,
-                                        shape: entry.defaultShape,
-                                        placeMode: startMode(entry, Boolean(tournament)),
-                                        players:
-                                            entry.defaultShape === '1v1'
-                                                ? current.players.slice(0, 2)
-                                                : current.players,
-                                        placements: {},
-                                        meta: {},
-                                        participantMeta: {},
-                                        prefilled: {},
-                                    }))
-                                }
-                            >
-                                <Icon name={getPresentation(entry.gameType).icon} size={16} />
-                                {entry.name}
-                            </Chip>
-                        ))}
-                    </ChipRow>
+            <div className="stack-lg" ref={bodyRef}>
+                <StepBar steps={steps} current={current} onGo={goTo} />
+                {!game && current === 0 && <RecordTip />}
+
+                {step.id === 'setup' && (
+                    <div className="stack">
+                        {shapes.length > 1 && (
+                            <Field label={t('game.type')}>
+                                <Segmented
+                                    value={state.shape}
+                                    onChange={(shape) =>
+                                        update((current) => ({
+                                            shape,
+                                            placements: {},
+                                            tiebreak: {},
+                                            games: [],
+                                            players:
+                                                shape === '1v1'
+                                                    ? current.players.slice(0, 2)
+                                                    : current.players,
+                                            // Fixed-size teams: deal the players already picked in turn.
+                                            ...(shape === 'teams' && format.teams
+                                                ? {
+                                                      teams: Object.fromEntries(
+                                                          current.players.map((player, index) => [
+                                                              player.id,
+                                                              (index % format.teams.count) + 1,
+                                                          ])
+                                                      ),
+                                                  }
+                                                : {}),
+                                        }))
+                                    }
+                                    options={shapes.map((shape) => ({
+                                        value: shape,
+                                        label: t(`shape.${shape}`),
+                                    }))}
+                                />
+                            </Field>
+                        )}
+                        {requiredFields.length > 0 && (
+                            <MetaFields
+                                fields={requiredFields}
+                                value={state.meta}
+                                suggestions={suggestions}
+                                format={leaderboard.format}
+                                onChange={(meta) => update({ meta })}
+                            />
+                        )}
+                    </div>
                 )}
 
-                {format && format.shapes.length > 1 && (
-                    <Segmented
-                        label={t('game.type')}
-                        value={state.shape}
-                        onChange={(shape) =>
-                            update((current) => ({
-                                shape,
-                                placements: {},
-                                players:
-                                    shape === '1v1' ? current.players.slice(0, 2) : current.players,
-                            }))
-                        }
-                        options={format.shapes.map((shape) => ({
-                            value: shape,
-                            label: t(`shape.${shape}`),
-                        }))}
+                {step.id === 'players' && (
+                    <PlayerPicker
+                        players={state.players}
+                        placePlayers={placePlayers}
+                        recent={tournament ? null : recent.data}
+                        onToggle={togglePlayer}
+                        onLineup={addLineup}
+                        limit={lineupLimit(state.shape, format)}
                     />
                 )}
 
-                {gFields.some((field) => field.required) && (
+                {step.id === 'result' &&
+                    (scored ? (
+                        <ScoreEntry
+                            state={resolved}
+                            update={update}
+                            format={format}
+                            scoreLabel={label(definition.score.short || definition.score.label)}
+                            detailFor={detailFor}
+                            onTeamChange={setTeam}
+                        />
+                    ) : bestOf > 1 && state.players.length === 2 ? (
+                        <MatchGames
+                            state={withDecks}
+                            update={update}
+                            bestOf={bestOf}
+                            detailFor={detailFor}
+                        />
+                    ) : (
+                        <ResultPicker state={withDecks} update={update} detailFor={detailFor} />
+                    ))}
+
+                {step.id === 'details' && (
                     <div className="stack">
-                        <MetaFields
-                            fields={gFields.filter((field) => field.required)}
-                            value={state.meta}
+                        <Details
+                            state={withDecks}
+                            update={update}
+                            leaderboard={leaderboard}
+                            gFields={gFields}
+                            pFields={pFields}
+                            scoreLabel={scored ? null : scoreLabel}
                             suggestions={suggestions}
-                            format={leaderboard.format}
-                            onChange={(meta) => update({ meta })}
+                        />
+                        <MoreFields
+                            state={state}
+                            update={update}
+                            format={format}
+                            tournament={tournament}
+                            game={game}
+                            nextTable={nextTable}
                         />
                     </div>
                 )}
 
-                <PlayerPicker
-                    players={state.players}
-                    placePlayers={placePlayers}
-                    recent={recent.data}
-                    onToggle={togglePlayer}
-                    onLineup={addLineup}
-                />
-
-                {state.players.length > 0 && (
-                    <div className="stack" ref={resultRef} style={{ scrollMarginTop: 8 }}>
-                        <span className={styles.step}>2 · {t('game.result')}</span>
-                        <ResultPicker state={state} update={update} detailFor={detailFor} />
-                    </div>
-                )}
-
-                {hasDetails && state.players.length > 0 && (
-                    <Details
-                        state={state}
-                        update={update}
-                        leaderboard={leaderboard}
+                {step.id === 'recap' && (
+                    <Recap
+                        state={resolved}
+                        steps={steps}
+                        onGo={goTo}
+                        bestOf={bestOf}
                         gFields={gFields}
                         pFields={pFields}
-                        scoreLabel={scoreLabel}
-                        suggestions={suggestions}
-                        open={detailsOpen}
-                        onToggle={() => setDetailsOpen(!detailsOpen)}
+                        scoreLabel={
+                            scored ? label(definition.score.short || definition.score.label) : null
+                        }
                     />
                 )}
-
-                <MoreFields
-                    state={state}
-                    update={update}
-                    format={format}
-                    tournament={tournament}
-                    game={game}
-                    nextTable={nextTable}
-                />
             </div>
         </Sheet>
     );

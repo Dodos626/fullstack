@@ -1,5 +1,6 @@
 const { z } = require('zod');
 const { SHAPES } = require('./games');
+const { METRICS } = require('./scoreboard.challenges');
 
 const id = z.coerce.number().int().positive();
 const optionalText = (max) =>
@@ -39,6 +40,12 @@ const pointsConfigSchema = z.object({
     loss: points,
     participation: points.default(0),
     placement: z.array(points).max(12).optional(),
+    // Best of 1, 3 or 5 for 1v1 matches (Magic).
+    bestOf: z.coerce
+        .number()
+        .int()
+        .refine((value) => [1, 3, 5].includes(value))
+        .optional(),
 });
 
 const clubUpdateSchema = z
@@ -68,8 +75,9 @@ const leaderboardCreateSchema = z.object({
     pointsConfig: pointsConfigSchema.optional(),
 });
 
+// The game and format are locked once a leaderboard exists.
 const leaderboardUpdateSchema = leaderboardCreateSchema
-    .omit({ gameType: true })
+    .omit({ gameType: true, format: true })
     .partial()
     .extend({ active: z.boolean().optional() });
 
@@ -98,6 +106,23 @@ const gameCreateSchema = z.object({
 
 const gameUpdateSchema = gameCreateSchema.omit({ leaderboardId: true, tournamentId: true });
 
+// A player's report of their tournament table: the result only.
+const gameReportSchema = gameCreateSchema.pick({
+    shape: true,
+    outcome: true,
+    meta: true,
+    participants: true,
+});
+
+const reportDisputeSchema = z.object({ note: optionalText(300) });
+
+// Elimination options: seeding, 3rd place match (single), bracket reset (double).
+const elimSchema = z.object({
+    seeding: z.enum(['random', 'leaderboard']).optional(),
+    thirdPlace: z.boolean().optional(),
+    reset: z.boolean().optional(),
+});
+
 const tournamentCreateSchema = z.object({
     leaderboardId: id,
     name: z.string().trim().min(2).max(120),
@@ -105,13 +130,22 @@ const tournamentCreateSchema = z.object({
     startsAt: z.coerce.date().optional(),
     notes: optionalText(2000),
     playerIds: z.array(id).max(256).default([]),
-    structure: z.enum(['swiss', 'pods', 'manual']).optional(),
-    scoring: z.enum(['mtr', 'fab', 'cedh', 'placement']).optional(),
+    structure: z
+        .enum(['swiss', 'draft', 'pods', 'tables', 'roundrobin', 'elimination', 'double', 'manual'])
+        .optional(),
+    elim: elimSchema.optional(),
+    scoring: z.enum(['mtr', 'fab', 'cedh', 'placement', 'vp']).optional(),
+    shape: z.enum(['ffa', 'teams']).optional(),
+    bestOf: z.coerce
+        .number()
+        .int()
+        .refine((value) => [1, 3, 5].includes(value))
+        .optional(),
     rounds: z.coerce.number().int().min(1).max(15).nullable().optional(),
     cut: z.coerce
         .number()
         .int()
-        .refine((value) => [0, 2, 4, 8, 16].includes(value))
+        .refine((value) => [0, 2, 3, 4, 5, 6, 8, 10, 16].includes(value))
         .nullable()
         .optional(),
     roundMinutes: z.coerce.number().int().min(0).max(600).nullable().optional(),
@@ -124,13 +158,21 @@ const tournamentUpdateSchema = z.object({
     status: z.enum(['draft', 'live', 'finished']).optional(),
     currentRound: z.coerce.number().int().min(0).max(99).optional(),
     roundMinutes: z.coerce.number().int().min(0).max(600).optional(),
-    structure: z.enum(['swiss', 'pods', 'manual']).optional(),
-    scoring: z.enum(['mtr', 'fab', 'cedh', 'placement']).optional(),
+    structure: z
+        .enum(['swiss', 'draft', 'pods', 'tables', 'roundrobin', 'elimination', 'double', 'manual'])
+        .optional(),
+    elim: elimSchema.optional(),
+    scoring: z.enum(['mtr', 'fab', 'cedh', 'placement', 'vp']).optional(),
+    bestOf: z.coerce
+        .number()
+        .int()
+        .refine((value) => [1, 3, 5].includes(value))
+        .optional(),
     rounds: z.coerce.number().int().min(1).max(15).nullable().optional(),
     cut: z.coerce
         .number()
         .int()
-        .refine((value) => [0, 2, 4, 8, 16].includes(value))
+        .refine((value) => [0, 2, 3, 4, 5, 6, 8, 10, 16].includes(value))
         .nullable()
         .optional(),
     defaultRoundMinutes: z.coerce.number().int().min(0).max(600).nullable().optional(),
@@ -190,6 +232,27 @@ const cardSearchSchema = z.object({
     format: z.string().trim().max(40).optional(),
 });
 
+const challengeSchema = z.object({
+    title: z.string().trim().min(2).max(120),
+    description: optionalText(2000),
+    metric: z.enum(METRICS),
+    target: z.coerce.number().int().min(1).max(1000),
+    gameType: z.string().trim().min(1).max(40).nullable().optional(),
+    leaderboardId: id.nullable().optional(),
+    startsAt: z.coerce.date(),
+    endsAt: z.coerce.date(),
+});
+
+const challengeUpdateSchema = challengeSchema.partial();
+
+const challengeQuerySchema = z.object({
+    all: z
+        .enum(['true', 'false'])
+        .optional()
+        .transform((value) => value === 'true'),
+    playerId: id.optional(),
+});
+
 const rivalryQuerySchema = z.object({
     leaderboardId: id.optional(),
     gameType: z.string().trim().max(40).optional(),
@@ -198,6 +261,9 @@ const rivalryQuerySchema = z.object({
 });
 
 module.exports = {
+    challengeSchema,
+    challengeUpdateSchema,
+    challengeQuerySchema,
     rivalryQuerySchema,
     clubUpdateSchema,
     cardSearchSchema,
@@ -207,6 +273,8 @@ module.exports = {
     leaderboardUpdateSchema,
     gameCreateSchema,
     gameUpdateSchema,
+    gameReportSchema,
+    reportDisputeSchema,
     tournamentCreateSchema,
     tournamentUpdateSchema,
     tournamentEntriesSchema,

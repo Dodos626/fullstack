@@ -160,3 +160,127 @@ test('next only lists badges for groups the player has played', () => {
     assert.ok(next.every((badge) => ['general', 'fab'].includes(badge.group)));
     assert.ok(next.length <= 6);
 });
+
+test('history entries point at the game that earned them', () => {
+    const games = [game('mtg', 'modern', '1v1', [p(1, 'win'), p(2, 'loss')], { day: 1 })];
+    const { history } = computeBadges(games, 1);
+
+    assert.equal(find(history, 'firstWin').gameId, games[0].id);
+});
+
+test('commander win from the last seat of the pod', () => {
+    const seated = (seat) => ({ meta: { seat } });
+    const games = [
+        game('mtg', 'commander', 'ffa', [
+            p(1, 'win', seated(3)),
+            p(2, 'loss', seated(1)),
+            p(3, 'loss', seated(2)),
+            p(4, 'loss', seated(4)),
+        ]),
+        game('mtg', 'commander', 'ffa', [
+            p(1, 'win', seated(4)),
+            p(2, 'loss', seated(1)),
+            p(3, 'loss', seated(2)),
+            p(4, 'loss', seated(3)),
+        ]),
+    ];
+    const { earned } = computeBadges(games, 1);
+
+    assert.equal(find(earned, 'lastSeat').earnedAt, games[1].playedAt);
+});
+
+test('catan road and army, landslide; TI4 and Dune wins', () => {
+    const catan = (mine, theirs, meta = {}) =>
+        game('catan', 'standard', 'ffa', [
+            { ...p(1, 'win', { meta }), score: mine },
+            { ...p(2, 'loss'), score: theirs },
+        ]);
+    const games = [
+        catan(10, 9, { longestRoad: true }),
+        catan(10, 8, { longestRoad: true, largestArmy: true }),
+        catan(12, 9),
+        game('ti4', 'standard', 'ffa', [p(1, 'win'), p(2, 'loss')]),
+        ...['Paul Atreides', 'Feyd-Rautha', 'Paul Atreides', 'Gurney Halleck'].map((leader) =>
+            game('dune', 'uprising', 'ffa', [p(1, 'win', { meta: { leader } }), p(2, 'loss')])
+        ),
+        game('dune', 'uprising', 'teams', [p(1, 'win', { team: 1 }), p(2, 'loss', { team: 2 })]),
+    ];
+    const { earned, groups } = computeBadges(games, 1);
+
+    assert.equal(find(earned, 'roadAndArmy').earnedAt, games[1].playedAt);
+    assert.equal(find(earned, 'landslide').earnedAt, games[2].playedAt);
+    assert.equal(find(earned, 'ti4Wins').tier, 'bronze');
+    assert.equal(find(earned, 'duneLeaders').earnedAt, games[7].playedAt);
+    assert.ok(find(earned, 'duneTeamWin'));
+    assert.deepEqual(groups, ['general', 'boardgame']);
+});
+
+test('game-specific badges are only up next for games the player plays', () => {
+    const games = [game('catan', 'standard', 'ffa', [p(1, 'loss'), p(2, 'win')])];
+    const { next } = computeBadges(games, 1);
+
+    assert.ok(next.every((badge) => !['ti4Wins', 'duneLeaders'].includes(badge.id)));
+});
+
+test('tournament badges: first event, champion tiers, top cut and unbeaten Swiss', () => {
+    const event = (id, day, extra) => ({
+        id,
+        name: `Event ${id}`,
+        finishedAt: at(day),
+        entrants: [1, 2],
+        championId: null,
+        cut: [],
+        unbeaten: [],
+        ...extra,
+    });
+    const tournaments = [
+        event(1, 2, { cut: [1, 2], championId: 2 }),
+        event(2, 4, { championId: 1, unbeaten: [1] }),
+        event(3, 6, { championId: 1 }),
+        event(4, 8, { championId: 1, cut: [1] }),
+        event(5, 9, { entrants: [2], championId: 2 }),
+    ];
+    const games = [game('mtg', 'modern', '1v1', [p(1, 'win'), p(2, 'loss')], { day: 1 })];
+    const { earned, history, groups } = computeBadges(games, 1, { tournaments });
+
+    assert.equal(find(earned, 'firstTournament').earnedAt, at(2));
+    assert.equal(find(earned, 'topCut').earnedAt, at(2));
+    assert.equal(find(earned, 'unbeatenSwiss').earnedAt, at(4));
+    assert.equal(find(earned, 'champion').tier, 'silver');
+    assert.equal(find(earned, 'champion').context, 'Event 4');
+    assert.equal(find(history, 'champion', 'bronze').tournamentId, 2);
+    assert.ok(groups.includes('tournament'));
+});
+
+test('tournamentResult reads the champion, the cut and unbeaten Swiss players', () => {
+    const { tournamentResult } = require('../modules/scoreboard/scoreboard.badges');
+    const row = (playerId, rank, wins, losses, games, byes = 0) => ({
+        playerId,
+        rank,
+        wins,
+        losses,
+        games,
+        byes,
+    });
+    const table = (ids) => ({ participants: ids.map((playerId) => ({ playerId })) });
+    const detail = {
+        tournament: { id: 7, name: 'Cup', finishedAt: at(3) },
+        structure: { structure: 'swiss' },
+        bracket: { championId: 2 },
+        standings: [row(1, 1, 3, 0, 3), row(2, 2, 2, 1, 3), row(3, 3, 1, 2, 3), row(4, 4, 0, 3, 3)],
+        rounds: [
+            { round: 1, phase: 'swiss', games: [table([1, 2]), table([3, 4])] },
+            { round: 4, phase: 'cut', games: [table([1, 2])], byes: [] },
+        ],
+    };
+    const result = tournamentResult(detail);
+
+    assert.equal(result.championId, 2);
+    assert.deepEqual(result.cut.sort(), [1, 2]);
+    assert.deepEqual(result.unbeaten, [1]);
+    assert.deepEqual(result.entrants.sort(), [1, 2, 3, 4]);
+
+    const noCut = tournamentResult({ ...detail, rounds: detail.rounds.slice(0, 1) });
+    assert.equal(noCut.championId, 1);
+    assert.deepEqual(noCut.cut, []);
+});

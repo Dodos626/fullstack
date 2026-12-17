@@ -46,6 +46,18 @@
     font-variant-numeric: lining-nums tabular-nums;
 }
 
+/* Bracket of an elimination table: W-R2, L-R1, GF */
+.matchTag {
+    margin-top: 2px;
+    padding: 1px 5px;
+    border-radius: 6px;
+    background: var(--surface-solid);
+    color: var(--text);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
 .tablePlayers {
     min-width: 0;
 }
@@ -149,4 +161,228 @@
 
 .tbRow + .tbRow {
     border-top: 1px solid var(--border);
+}
+
+.tableNote {
+    flex-basis: 100%;
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-weight: 500;
+}
+
+.starts {
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    color: var(--accent-text);
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.liveScreen {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    justify-self: start;
+    min-height: var(--tap);
+    padding: 0 18px;
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--accent-text);
+    font-weight: 700;
+    text-decoration: none;
+    transition: border-color var(--fast) var(--ease);
+}
+
+.liveScreen:hover {
+    border-color: var(--accent);
+}
+
+.liveScreen:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.pods {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 8px;
+}
+
+.podCard {
+    display: grid;
+    gap: 6px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+}
+
+.podCard ol {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.podCard li {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+/* Player-reported results */
+.tableMine {
+    border-color: var(--accent);
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.tableReported {
+    border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
+}
+
+.tableDisputed {
+    border-color: var(--danger);
+    box-shadow: inset 3px 0 0 var(--danger);
+}
+
+.reportNote {
+    display: block;
+    margin-top: 2px;
+    color: var(--accent-text);
+    font-weight: 600;
+}
+
+.disputeNote {
+    display: block;
+    margin-top: 2px;
+    color: var(--danger-text);
+    font-weight: 600;
+}
+
+.disputed {
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: var(--danger);
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.yourTable {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--accent) 10%, var(--surface-solid));
+}
+
+.yourTableBody {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.yourTableLabel {
+    color: var(--accent-text);
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.yourTableAction {
+    grid-column: 1 / -1;
+    min-height: 48px;
+}
+
+.timeUpBanner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    background: var(--danger);
+    color: #fff;
+}
+
+.timeUpBanner > span {
+    display: grid;
+    gap: 2px;
+}
+
+.openSummary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color var(--fast) var(--ease);
+}
+
+.openSummary:hover {
+    border-color: var(--accent);
+}
+
+.openSummary > span:nth-child(2) {
+    flex: 1;
+}
+
+.openSummaryAlert {
+    border-color: var(--danger);
+    color: var(--danger-text);
+}
+
+.openSummaryAction {
+    color: var(--accent-text);
+    font-size: 0.85rem;
+    white-space: nowrap;
+}
+
+.reportCard {
+    display: grid;
+    gap: 6px;
+    padding: 16px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--surface-2);
+    text-align: center;
+}
+
+.reportResult {
+    color: var(--accent-text);
+    font-size: 1.25rem;
+}
+
+.disputeLine {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: var(--danger-text);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.reportActions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 8px;
 }

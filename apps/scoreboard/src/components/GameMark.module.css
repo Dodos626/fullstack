@@ -1,0 +1,42 @@
+.logo {
+    display: block;
+    flex: 0 1 auto;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.emblem {
+    display: block;
+    flex: 0 0 auto;
+    object-fit: contain;
+}
+
+/* Logos drawn for dark backgrounds (TI4, Dune) keep a dark backing on light themes. */
+.plate {
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: #0b0d12;
+}
+
+/* Black wordmarks and line art (MTG, Catan) get a light backing on dark themes. */
+.lightPlate {
+    padding: 3px 6px;
+    border-radius: 6px;
+    background: #f4ead2;
+}
+
+[data-theme='parchment'] .lightPlate {
+    padding: 0;
+    background: none;
+}
+
+.tinted {
+    display: inline-block;
+    flex: 0 0 auto;
+    background: currentColor;
+    mask-position: center;
+    mask-repeat: no-repeat;
+    mask-size: contain;
+}

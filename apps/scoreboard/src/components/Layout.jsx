@@ -5,7 +5,7 @@ import styles from './Layout.module.css';
 import { useI18n } from '../i18n/I18nContext';
 import { useAuth } from '../auth/AuthContext';
 import { useActions } from '../actions/ActionsContext';
-import { getPresentation } from '../games/presentation';
+import { GameMark } from './GameMark';
 import { Icon } from './Icon';
 import { OutboxBanner } from './OutboxBanner';
 import { TourLauncher } from '../tour/TourLauncher';
@@ -54,7 +54,7 @@ const OTHER_TABS = ['/players', '/manage', '/account', '/vs', '/combined'];
 const Sidebar = () => {
     const { t } = useI18n();
     const { canEdit, isAdmin } = useAuth();
-    const { club, leaderboards, canRecord, openRecord, openNew } = useActions();
+    const { club, leaderboards, openNew } = useActions();
     const live = (club.data?.tournaments || []).slice(0, SIDEBAR_LIVE);
     const moreLive = (club.data?.tournaments?.length || 0) - live.length;
     const link = ({ isActive }) => `${styles.navItem} ${isActive ? styles.navActive : ''}`;
@@ -65,18 +65,6 @@ const Sidebar = () => {
                 <Logo size={32} />
                 <span className="ellipsis">{t('appName')}</span>
             </NavLink>
-
-            {canRecord && (
-                <button
-                    type="button"
-                    className={styles.recordButton}
-                    onClick={() => openRecord()}
-                    data-tour="record"
-                >
-                    <Icon name="plus" size={20} strokeWidth={2.5} />
-                    {t('place.recordGame')}
-                </button>
-            )}
 
             <nav className={styles.navGroup}>
                 <NavLink to="/" end className={link} data-tour="club">
@@ -133,13 +121,9 @@ const Sidebar = () => {
                     {leaderboards
                         .filter((entry) => entry.active)
                         .map((entry) => {
-                            const presentation = getPresentation(entry.gameType);
                             return (
                                 <NavLink key={entry.id} to={`/${entry.slug}`} className={link}>
-                                    <Icon
-                                        name={presentation.icon}
-                                        style={{ color: presentation.accent }}
-                                    />
+                                    <GameMark gameType={entry.gameType} />
                                     <span className="ellipsis">{entry.name}</span>
                                 </NavLink>
                             );
@@ -199,7 +183,6 @@ const Sidebar = () => {
 const TabBar = ({ inClub }) => {
     const { t } = useI18n();
     const { canEdit, isAdmin } = useAuth();
-    const { canRecord, openRecord } = useActions();
     const tab = (to, id, icon, end, label = t(`nav.${id}`), marker = id) => (
         <NavLink
             key={id}
@@ -221,20 +204,6 @@ const TabBar = ({ inClub }) => {
         <nav className={styles.tabbar} aria-label={t('common.mainNav')}>
             {tab('/', 'club', 'trophy', true)}
             {tab('/players', 'players', 'users')}
-            {canRecord && (
-                <button
-                    type="button"
-                    className={styles.tabRecord}
-                    onClick={() => openRecord()}
-                    aria-label={t('place.recordGame')}
-                    data-tour="record"
-                >
-                    <span className={styles.tabRecordIcon}>
-                        <Icon name="plus" size={26} strokeWidth={2.6} />
-                    </span>
-                    <span>{t('nav.record')}</span>
-                </button>
-            )}
             {canEdit &&
                 (isAdmin
                     ? tab('/manage', 'manage', 'sliders')

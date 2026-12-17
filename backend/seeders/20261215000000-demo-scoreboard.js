@@ -29,17 +29,6 @@ const commanders = {
 
 const decks = ['Burn', 'Murktide', 'Amulet Titan', 'Living End', 'Yawgmoth', 'Rhinos'];
 const boardgames = [
-    { title: 'Catan', factions: ['Red', 'Blue', 'White', 'Orange'] },
-    {
-        title: 'Twilight Imperium (4th Edition)',
-        factions: [
-            'The Federation of Sol',
-            'The Emirates of Hacan',
-            'The Barony of Letnev',
-            'The Arborec',
-            'The Universities of Jol-Nar',
-        ],
-    },
     {
         title: 'Root',
         factions: ['Marquise de Cat', 'Eyrie Dynasties', 'Woodland Alliance', 'Vagabond'],
@@ -48,6 +37,22 @@ const boardgames = [
     { title: 'Terraforming Mars', factions: ['Ecoline', 'Tharsis Republic', 'Helion', 'Credicor'] },
 ];
 const brackets = ['2', '3', '3', '4'];
+const ti4Factions = [
+    'The Federation of Sol',
+    'The Emirates of Hacan',
+    'The Barony of Letnev',
+    'The Arborec',
+    'The Universities of Jol-Nar',
+    'The Nomad',
+];
+const duneLeaders = [
+    'Feyd-Rautha Harkonnen',
+    'Gurney Halleck',
+    'Lady Jessica',
+    "Muad'Dib",
+    'Princess Irulan',
+    'Staban Tuek',
+];
 const fabHeroes = [
     'Dorinthea Ironsong',
     'Katsu, the Wanderer',
@@ -179,70 +184,104 @@ module.exports = {
                 ...stamp,
             });
             const matchPoints = { win: 3, draw: 1, loss: 0, participation: 0 };
-            const [commander, fnm, draft, board, fabCc] = await insert('ScoreboardLeaderboards', [
-                leaderboard(
-                    place.id,
-                    'mtg-commander',
-                    'MTG Commander',
-                    'mtg',
-                    'commander',
-                    'ffa',
-                    ['mtg', 'casual'],
-                    {
-                        win: 3,
-                        draw: 1,
-                        loss: 0,
-                        participation: 1,
-                        placement: [3, 0, 0, 0],
-                    }
-                ),
-                leaderboard(
-                    place.id,
-                    'mtg-modern-fnm',
-                    'MTG Modern FNM',
-                    'mtg',
-                    'modern',
-                    '1v1',
-                    ['mtg', 'competitive'],
-                    matchPoints
-                ),
-                leaderboard(
-                    place.id,
-                    'mtg-draft',
-                    'MTG Draft',
-                    'mtg',
-                    'draft',
-                    '1v1',
-                    ['mtg', 'limited'],
-                    matchPoints
-                ),
-                leaderboard(
-                    place.id,
-                    'board-games',
-                    'Board games',
-                    'boardgame',
-                    'competitive',
-                    'ffa',
-                    ['boardgames'],
-                    {
-                        win: 3,
-                        draw: 1,
-                        loss: 0,
-                        participation: 0,
-                        placement: [3, 2, 1, 0],
-                    }
-                ),
-                leaderboard(
-                    place.id,
-                    'fab-classic-constructed',
-                    'FaB Classic Constructed',
-                    'fab',
-                    'cc',
-                    '1v1',
-                    ['fab', 'competitive'],
-                    matchPoints
-                ),
-            ]);
+            const placementPoints = { ...matchPoints, placement: [3, 2, 1, 0] };
+            const [commander, fnm, draft, board, fabCc, ti4, dune, catan] = await insert(
+                'ScoreboardLeaderboards',
+                [
+                    leaderboard(
+                        place.id,
+                        'mtg-commander',
+                        'MTG Commander',
+                        'mtg',
+                        'commander',
+                        'ffa',
+                        ['mtg', 'casual'],
+                        {
+                            win: 3,
+                            draw: 1,
+                            loss: 0,
+                            participation: 1,
+                            placement: [3, 0, 0, 0],
+                        }
+                    ),
+                    leaderboard(
+                        place.id,
+                        'mtg-modern-fnm',
+                        'MTG Modern FNM',
+                        'mtg',
+                        'modern',
+                        '1v1',
+                        ['mtg', 'competitive'],
+                        matchPoints
+                    ),
+                    leaderboard(
+                        place.id,
+                        'mtg-draft',
+                        'MTG Draft',
+                        'mtg',
+                        'draft',
+                        '1v1',
+                        ['mtg', 'limited'],
+                        matchPoints
+                    ),
+                    leaderboard(
+                        place.id,
+                        'board-games',
+                        'Board games',
+                        'boardgame',
+                        'competitive',
+                        'ffa',
+                        ['boardgames'],
+                        {
+                            win: 3,
+                            draw: 1,
+                            loss: 0,
+                            participation: 0,
+                            placement: [3, 2, 1, 0],
+                        }
+                    ),
+                    leaderboard(
+                        place.id,
+                        'fab-classic-constructed',
+                        'FaB Classic Constructed',
+                        'fab',
+                        'cc',
+                        '1v1',
+                        ['fab', 'competitive'],
+                        matchPoints
+                    ),
+                    leaderboard(
+                        place.id,
+                        'twilight-imperium',
+                        'Twilight Imperium',
+                        'ti4',
+                        'standard',
+                        'ffa',
+                        ['boardgames'],
+                        placementPoints
+                    ),
+                    leaderboard(
+                        place.id,
+                        'dune-uprising',
+                        'Dune: Imperium – Uprising',
+                        'dune',
+                        'uprising',
+                        'ffa',
+                        ['boardgames'],
+                        placementPoints
+                    ),
+                    leaderboard(
+                        place.id,
+                        'catan',
+                        'Catan',
+                        'catan',
+                        'standard',
+                        'ffa',
+                        ['boardgames'],
+                        placementPoints
+                    ),
+                ]
+            );
 
             const day = (offset, hour = 19) => {
                 const date = new Date(now);
@@ -301,6 +340,67 @@ module.exports = {
                         score: 12 - position * 2 - Math.floor(random() * 2),
                         meta: pool[position] ? { faction: pool[position] } : {},
                     }))
+                );
+            }
+
+            // Victory point games: places follow the points (TI4 and Dune never tie).
+            const scoredTable = (leaderboardId, offset, table, scores, metaFor, gameMeta) => {
+                const ranked = table
+                    .map((username, index) => ({ username, score: scores[index], index }))
+                    .sort((a, b) => b.score - a.score);
+                addGame(
+                    { leaderboardId, shape: 'ffa', playedAt: day(offset, 18), meta: gameMeta },
+                    ranked.map((entry) => {
+                        const placement =
+                            1 + ranked.filter((other) => other.score > entry.score).length;
+                        const firsts = ranked.filter((other) => other.score === ranked[0].score);
+                        return {
+                            playerId: ids[entry.username],
+                            placement,
+                            result: placement > 1 ? 'loss' : firsts.length > 1 ? 'draw' : 'win',
+                            score: entry.score,
+                            meta: metaFor(entry.index),
+                        };
+                    })
+                );
+            };
+            for (let index = 0; index < 4; index += 1) {
+                const table = shuffle(names).slice(0, 5);
+                const factions = shuffle(ti4Factions);
+                scoredTable(
+                    ti4.id,
+                    6 + index * 14,
+                    table,
+                    [10, 8, 7, 5, 3],
+                    (seat) => ({ faction: factions[seat] }),
+                    { vpTarget: '10', expansions: ['pok'] }
+                );
+            }
+            for (let index = 0; index < 6; index += 1) {
+                const table = shuffle(names).slice(0, 4);
+                const leaders = shuffle(duneLeaders);
+                scoredTable(
+                    dune.id,
+                    4 + index * 6,
+                    table,
+                    [11, 9, 8, 6],
+                    (seat) => ({ leader: leaders[seat] }),
+                    {}
+                );
+            }
+            for (let index = 0; index < 8; index += 1) {
+                const table = shuffle(names).slice(0, 3 + (index % 2));
+                const scores = [10, 8, index % 3 === 0 ? 8 : 7, 5].slice(0, table.length);
+                scoredTable(
+                    catan.id,
+                    1 + index * 5,
+                    table,
+                    scores,
+                    (seat) => ({
+                        ...(seat === 0 ? { longestRoad: true } : {}),
+                        ...(seat === 1 ? { largestArmy: true } : {}),
+                    }),
+                    { vpTarget: 10 }
                 );
             }
 

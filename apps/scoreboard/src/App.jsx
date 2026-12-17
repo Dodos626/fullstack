@@ -19,6 +19,8 @@ import { Rivalry, RivalryPicker } from './pages/Rivalry';
 import { Account } from './pages/Account';
 import { Manage } from './pages/Manage';
 import { NotFound } from './pages/NotFound';
+import { Challenge } from './pages/Challenge';
+import { BadgeCelebration } from './components/Badges';
 
 // Rarely opened pages load on demand (the live view also brings the QR code library).
 const LiveTournament = lazy(() =>
@@ -46,6 +48,7 @@ export const App = () => (
                     <ToastProvider>
                         <ConfirmProvider>
                             <BrowserRouter>
+                                <BadgeCelebration />
                                 <ErrorBoundary>
                                     <Routes>
                                         <Route
@@ -85,6 +88,7 @@ export const App = () => (
                                                 path="tournaments/:id"
                                                 element={<Tournament />}
                                             />
+                                            <Route path="challenges/:id" element={<Challenge />} />
                                             <Route path="account" element={<Account />} />
                                             <Route
                                                 path="manage"
