@@ -243,6 +243,20 @@ const buildRecords = (entrants, games, options) => {
         }
     }
 
+    // Rounds a late player missed and the organiser counted as losses: a 0-2 match loss
+    // with no opponent.
+    for (const [round, ids] of Object.entries(options.losses || {})) {
+        for (const id of ids) {
+            const record = records.get(id);
+            if (!record) continue;
+            record.losses += 1;
+            record.matches += 1;
+            record.points += Number(config.loss) || 0;
+            record.roundResults[Number(round)] = 'loss';
+            record.gamesPlayed += 2;
+        }
+    }
+
     for (const record of records.values()) {
         record.points = round4(record.points);
     }

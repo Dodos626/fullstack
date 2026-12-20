@@ -172,6 +172,8 @@ export const TourLauncher = ({ startPage, hintsOnly }) => {
                             me,
                             leaderboards: club.data?.leaderboards,
                             upcoming: club.data?.upcoming,
+                            tournaments: club.data?.tournaments,
+                            lastFinishedId: club.data?.lastFinishedId,
                         });
                         if (to) navigate(to);
                         if (note) toast(t(note));

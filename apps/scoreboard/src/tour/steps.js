@@ -53,7 +53,7 @@ export const TOURS = {
         steps: [{ id: 'undo', target: ['undo'] }],
     },
     tournament: {
-        version: 4,
+        version: 5,
         kind: 'hint',
         audience: 'member',
         // Only once the tournament is running, so every step has something to point at.
@@ -66,11 +66,14 @@ export const TOURS = {
             { id: 'colors', target: ['tournamentColors'] },
             { id: 'rounds', target: ['tournamentNext'] },
             { id: 'timer', target: ['tournamentTimer'] },
+            // Only while some table of the current round has no result.
+            { id: 'remind', target: ['tournamentRemind'] },
+            { id: 'late' },
             { id: 'menu', target: ['pageMenu'] },
         ],
     },
     account: {
-        version: 2,
+        version: 3,
         kind: 'hint',
         // Visitors come to Account to log in; they can still open it from Guides.
         audience: 'loggedIn',
@@ -80,6 +83,8 @@ export const TOURS = {
             { id: 'theme', target: ['theme'] },
             { id: 'background', target: ['background'] },
             { id: 'language', target: ['language'] },
+            // Only where the phone or browser supports notifications.
+            { id: 'notifications', target: ['notifications'] },
             { id: 'password', target: ['password'] },
             { id: 'guides', target: ['guides'] },
         ],
@@ -122,6 +127,13 @@ export const TOURS = {
             { id: 'more', target: ['homeMoreLive'] },
             { id: 'leaderboards', target: ['homeLeaderboards'] },
         ],
+    },
+    // A finished tournament with results.
+    finalResults: {
+        kind: 'hint',
+        audience: 'all',
+        requires: 'finalResults',
+        steps: [{ id: 'card', target: ['finalResults'] }],
     },
     // A draft tournament with sign-up open.
     signup: {

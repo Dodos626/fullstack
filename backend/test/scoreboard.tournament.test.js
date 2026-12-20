@@ -230,3 +230,40 @@ test('top cut brackets and pods', () => {
     );
     assert.equal(cutWinners([[2, 7]], finals), null);
 });
+
+test('late players: missed rounds count as losses or byes in records and standings', () => {
+    // Round 1: 1 beats 2, 3 beats 4. Player 5 joins late before round 2.
+    const games = [match(1, 1, 2), match(1, 3, 4)];
+    const asLoss = buildRecords(entrants(5), games, { scoring: 'mtr', losses: { 1: [5] } });
+    const late = asLoss.get(5);
+    assert.equal(late.losses, 1);
+    assert.equal(late.matches, 1);
+    assert.equal(late.points, 0);
+    assert.equal(late.byes, 0);
+    assert.deepEqual(late.opponents, []);
+    assert.equal(late.roundResults[1], 'loss');
+
+    const asBye = buildRecords(entrants(5), games, { scoring: 'mtr', byes: { 1: [5] } });
+    assert.equal(asBye.get(5).wins, 1);
+    assert.equal(asBye.get(5).points, 3);
+
+    const rows = computeTournamentStandings(entrants(5), games, {
+        scoring: 'mtr',
+        losses: { 1: [5] },
+    });
+    const place = (id) => rows.findIndex((row) => row.playerId === id);
+    // A missed round counted as a loss ranks with the round-1 losers, not above them.
+    assert.ok(place(5) > place(1) && place(5) > place(3));
+    assert.equal(rows.find((row) => row.playerId === 5).points, 0);
+});
+
+test('late players with a missed-round loss pair in round 2 like other losers', () => {
+    const games = [match(1, 1, 2), match(1, 3, 4)];
+    const records = buildRecords(entrants(5), games, { scoring: 'mtr', losses: { 1: [5] } });
+    const { tables, byes } = pairSwiss(records, { round: 2, seed: 9 });
+    // Five players: one bye, which goes to a 0-point player (2, 4 or the late player 5).
+    assert.equal(byes.length, 1);
+    assert.ok([2, 4, 5].includes(byes[0]));
+    const winners = tables.find((table) => table.includes(1));
+    assert.ok(winners.includes(3), 'the two round-1 winners meet');
+});

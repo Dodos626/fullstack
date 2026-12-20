@@ -16,6 +16,8 @@ const { assertReport, reportPayload } = require('../scoreboard.report');
 const { serializeGame, gameIncludes, audit, canManage, isScoreboardAdmin } = require('./shared');
 const { newBadgesForGame } = require('./badges.service');
 const { assertDeckSelection } = require('../scoreboard.decks');
+const { notifyTournament, roundTables } = require('./push.service');
+const { confirmMessages } = require('../scoreboard.notify');
 
 const loadGame = (id, options = {}) =>
     ScoreboardGame.findByPk(id, { include: gameIncludes(), ...options });
@@ -421,6 +423,7 @@ const reportSummary = (game) =>
 
 // A player at the table (or the organiser) reports the result; the table stays pending.
 const reportResult = async (req, id, input) => {
+    let reported = null;
     await sequelize.transaction(async (transaction) => {
         const context = await loadReportContext(req, id, transaction);
         const { game, playerId } = context;
@@ -455,7 +458,17 @@ const reportResult = async (req, id, input) => {
             summary: reportSummary(game),
             after: { report },
         });
+        reported = { tournamentId: game.tournamentId, gameId: game.id, playerId };
     });
+    // The other players at the table are asked to confirm.
+    if (reported?.tournamentId) {
+        notifyTournament(reported.tournamentId, async (tournament, entries) => {
+            const table = (await roundTables(tournament)).find(
+                (entry) => entry.id === reported.gameId
+            );
+            return table ? confirmMessages(tournament, entries, table, reported.playerId) : [];
+        });
+    }
     return getGameDetail(id);
 };
 

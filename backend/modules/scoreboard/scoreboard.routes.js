@@ -15,6 +15,7 @@ const tournaments = require('./services/tournaments.service');
 const players = require('./services/players.service');
 const challenges = require('./services/challenges.service');
 const decks = require('./services/decks.service');
+const push = require('./services/push.service');
 const {
     serializePlayer,
     MEMBER_ROLES,
@@ -281,6 +282,26 @@ router.get(
             .set('Content-Disposition', `attachment; filename="tournament-${id(req)}.ics"`)
             .send(ics);
     })
+);
+// Phone notifications for live tournaments.
+router.get(
+    '/push',
+    handle(() => push.pushConfig())
+);
+router.post(
+    '/push/subscriptions',
+    loggedIn,
+    handle((req) => push.subscribe(req.user, schemas.pushSubscriptionSchema.parse(req.body)))
+);
+router.delete(
+    '/push/subscriptions',
+    loggedIn,
+    handle((req) => push.unsubscribe(req.user, schemas.pushEndpointSchema.parse(req.body).endpoint))
+);
+router.post(
+    '/tournaments/:id/remind',
+    editor,
+    handle((req) => push.remindRound(req.user, id(req)))
 );
 // Players join and leave tournaments that are open for sign-up.
 router.post(

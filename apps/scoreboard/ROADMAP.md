@@ -204,22 +204,22 @@ merging duplicate players, player privacy, waitlists and tournament size limits.
 
 ### 0.0.9 — During the event
 
-- [ ] Late player
-    - [ ] Organiser adds a player after round 1 and chooses Bye or Loss for missed rounds
-    - [ ] Standings and tiebreakers count the missed rounds accordingly
-    - [ ] Not allowed in elimination brackets
-- [ ] Tournament notifications (live tournaments, active non-dropped players with a login only)
-    - [ ] New pairing: round, table and opponent
-    - [ ] 5 minutes left in the round
-    - [ ] Time's up: only players whose table has no result, with "Report your result"
-    - [ ] Confirm needed: the opponent reported a result
-    - [ ] Organiser "Remind" button on an unreported table, limited per table
-    - [ ] One on/off switch per device, asked when joining a tournament or opening your table
-    - [ ] iPhone: explain that notifications need the app on the home screen
-    - [ ] Backend: `web-push`, keys in production settings, round-clock timer, safe failures
-- [ ] Final results with prizes
-    - [ ] Organisers enter prizes per finishing place
-    - [ ] Final results card and shareable image for finished tournaments
+- [x] Late player
+    - [x] Organiser adds a player after round 1 and chooses Bye or Loss for missed rounds
+    - [x] Standings and tiebreakers count the missed rounds accordingly
+    - [x] Not allowed in elimination brackets
+- [x] Tournament notifications (live tournaments, active non-dropped players with a login only)
+    - [x] New pairing: round, table and opponent
+    - [x] 5 minutes left in the round
+    - [x] Time's up: only players whose table has no result, with "Report your result"
+    - [x] Confirm needed: the opponent reported a result
+    - [x] Organiser "Remind" button on the current round (every unreported table), once per table every 3 minutes
+    - [x] One on/off switch per device, asked when joining a tournament or opening your table
+    - [x] iPhone: explain that notifications need the app on the home screen
+    - [x] Backend: `web-push`, keys in production settings, round-clock timer, safe failures
+- [x] Final results with prizes
+    - [x] Organisers enter prizes per finishing place
+    - [x] Final results card and shareable image for finished tournaments
 
 ### 0.0.10 — Players and decks
 

@@ -11,6 +11,7 @@ import {
     roundRect,
     renderCard,
 } from './share';
+import { withPrizes } from './prizes';
 
 // Every image function takes an optional last `options` argument:
 //   { language: 'en' | 'el', formatLabel: string, subtitle: string }
@@ -61,6 +62,7 @@ const drawDivider = (ctx, x, y, width) => {
  * tournament: { name, startsAt, kind, status, currentRound }
  * standings: rows from GET /scoreboard/tournaments/:id (rank, player, wins, losses, draws, points)
  * leaderboard: { name, gameType, format }
+ * options.prizes: [{ place, prize }] shown under the winners' names
  */
 export const tournamentResultImage = (tournament, standings = [], leaderboard = {}, options) => {
     const language = pickLanguage(options);
@@ -98,6 +100,9 @@ export const tournamentResultImage = (tournament, standings = [], leaderboard = 
             drawDivider(ctx, x, y, contentWidth);
             y += 26;
 
+            const prizeOf = new Map(
+                withPrizes(standings, options?.prizes).map((row) => [row.playerId, row.prize])
+            );
             const rows = [...standings]
                 .filter((row) => !row.dropped || row.games)
                 .sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99))
@@ -130,12 +135,21 @@ export const tournamentResultImage = (tournament, standings = [], leaderboard = 
                 const mid = y + height / 2;
                 drawMedal(ctx, x + 56, mid, podium ? 32 : 26, rank);
                 const name = row.player?.displayName || row.player?.username || '';
-                drawText(ctx, name, x + 112, mid + 2, {
+                const prize = prizeOf.get(row.playerId);
+                drawText(ctx, name, x + 112, prize ? mid - 14 : mid + 2, {
                     font: font(podium ? 700 : 600, podium ? 42 : 36, FONTS.body),
                     color: COLORS.text,
                     baseline: 'middle',
                     maxWidth: contentWidth - 112 - 300,
                 });
+                if (prize) {
+                    drawText(ctx, prize, x + 112, mid + 26, {
+                        font: font(500, 26, FONTS.body),
+                        color: COLORS.goldText,
+                        baseline: 'middle',
+                        maxWidth: contentWidth - 112 - 300,
+                    });
+                }
                 drawText(
                     ctx,
                     `${row.wins ?? 0}–${row.losses ?? 0}–${row.draws ?? 0}`,

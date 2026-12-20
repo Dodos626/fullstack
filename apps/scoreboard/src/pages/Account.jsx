@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import styles from './pages.module.css';
 import {
@@ -25,6 +25,7 @@ import { guideDestination } from '../tour/destinations';
 import { useActions } from '../actions/ActionsContext';
 import { isPhone, isStandalone } from '../tour/install';
 import { LATEST_VERSION, RELEASES } from '../tour/releases';
+import { syncPushLanguage, usePush } from '../push/push';
 
 const ThemePicker = () => {
     const { t } = useI18n();
@@ -113,6 +114,46 @@ const Preferences = () => {
     );
 };
 
+// Phone notifications for live tournaments this player is in, switched per device.
+const Notifications = () => {
+    const { t, language } = useI18n();
+    const toast = useToast();
+    const { state, busy, toggle } = usePush(language);
+    useEffect(() => {
+        if (state === 'on') syncPushLanguage(language);
+    }, [state, language]);
+
+    if (state === 'loading' || state === 'unsupported' || state === 'off') {
+        return null;
+    }
+    const change = async () => {
+        try {
+            await toggle();
+        } catch (error) {
+            toast.error(error);
+        }
+    };
+
+    return (
+        <Card className="stack" data-tour="notifications">
+            <h2>{t('push.title')}</h2>
+            <p className="small muted">{t('push.body')}</p>
+            {state === 'needsInstall' && <p className="small">{t('push.needsInstall')}</p>}
+            {state === 'denied' && <p className="small">{t('push.denied')}</p>}
+            {(state === 'on' || state === 'available') && (
+                <Button
+                    variant={state === 'on' ? undefined : 'primary'}
+                    disabled={busy}
+                    onClick={change}
+                >
+                    {state === 'on' ? t('push.turnOff') : t('push.turnOn')}
+                </Button>
+            )}
+            {state === 'on' && <p className="small muted">{t('push.onHint')}</p>}
+        </Card>
+    );
+};
+
 // Shown to visitors: what the club is, how to get on the board, and a quick way to
 // find your own profile.
 export const Welcome = ({ compact }) => {
@@ -177,6 +218,8 @@ const Guides = () => {
             me,
             leaderboards: club.data?.leaderboards,
             upcoming: club.data?.upcoming,
+            tournaments: club.data?.tournaments,
+            lastFinishedId: club.data?.lastFinishedId,
         });
         return to ? go(ids, to) : later(ids, note);
     };
@@ -185,6 +228,11 @@ const Guides = () => {
         { id: 'decks', icon: 'cards', run: () => goTo(['decks'], 'my-decks') },
         { id: 'stats', icon: 'chart', run: () => goTo(['stats'], 'leaderboard-stats') },
         { id: 'signup', icon: 'userPlus', run: () => goTo(['signup'], 'open-signup') },
+        {
+            id: 'finalResults',
+            icon: 'award',
+            run: () => goTo(['finalResults'], 'last-finished'),
+        },
         { id: 'app', icon: 'compass', run: () => go([canEdit ? 'member' : 'visitor'], '/') },
         { id: 'account', icon: 'palette', run: () => go(['account']) },
         {
@@ -204,7 +252,7 @@ const Guides = () => {
         canEdit && {
             id: 'tournament',
             icon: 'flame',
-            run: () => later(['tournament'], 'auth.guides.tournamentNext'),
+            run: () => goTo(['tournament'], 'live-tournament'),
         },
         isPhone() &&
             !isStandalone() && {
@@ -508,6 +556,8 @@ export const Account = () => {
             ) : (
                 <LoginForm />
             )}
+
+            {isLoggedIn && me.player && <Notifications />}
 
             {isLoggedIn && canEdit && <PasswordForm username={me.player?.username || ''} />}
 

@@ -25,6 +25,11 @@ const envSchema = z.object({
     DB_NAME: z.string().min(1).default('app_db'),
     DB_TEST_NAME: z.string().min(1).default('app_db_test'),
     DB_SSL: booleanFromString,
+    // Phone notifications (Web Push). Without keys notifications are switched off, except in
+    // development, where temporary keys are generated at start-up.
+    VAPID_PUBLIC_KEY: z.string().optional(),
+    VAPID_PRIVATE_KEY: z.string().optional(),
+    VAPID_SUBJECT: z.string().default('mailto:admin@example.com'),
     CORS_ORIGINS: z
         .string()
         .default(

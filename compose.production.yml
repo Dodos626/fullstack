@@ -35,6 +35,9 @@ services:
             JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Set JWT_REFRESH_SECRET}
             ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
             ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+            VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+            VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+            VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:admin@example.com}
             APP_ROOT_DOMAIN: ${APP_DOMAIN:?Set APP_DOMAIN}
             COOKIE_DOMAIN: .${APP_DOMAIN}
             COOKIE_SECURE: 'true'

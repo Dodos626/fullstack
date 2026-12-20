@@ -13,6 +13,7 @@ module.exports = (sequelize, DataTypes) => {
     class ScoreboardAuditLog extends Model {}
     class ScoreboardChallenge extends Model {}
     class ScoreboardDeck extends Model {}
+    class ScoreboardPushSubscription extends Model {}
 
     ScoreboardPlace.init(
         {
@@ -169,6 +170,20 @@ module.exports = (sequelize, DataTypes) => {
         { sequelize, modelName: 'ScoreboardDeck', tableName: 'ScoreboardDecks' }
     );
 
+    ScoreboardPushSubscription.init(
+        {
+            userId: { type: DataTypes.INTEGER, allowNull: false },
+            endpoint: { type: DataTypes.TEXT, allowNull: false, unique: true },
+            keys: { type: DataTypes.JSONB, allowNull: false },
+            language: { type: DataTypes.STRING(5), allowNull: false, defaultValue: 'en' },
+        },
+        {
+            sequelize,
+            modelName: 'ScoreboardPushSubscription',
+            tableName: 'ScoreboardPushSubscriptions',
+        }
+    );
+
     ScoreboardPlace.hasMany(ScoreboardLeaderboard, { foreignKey: 'placeId', as: 'leaderboards' });
     ScoreboardLeaderboard.belongsTo(ScoreboardPlace, { foreignKey: 'placeId', as: 'place' });
 
@@ -213,6 +228,7 @@ module.exports = (sequelize, DataTypes) => {
 
     return {
         ScoreboardDeck,
+        ScoreboardPushSubscription,
         ScoreboardPlace,
         ScoreboardPlayer,
         ScoreboardLeaderboard,

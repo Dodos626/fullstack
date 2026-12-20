@@ -50,6 +50,44 @@ export const messages = {
             shortLink: 'Short link',
             shortLinkHint: 'Leave empty to generate from the name',
         },
+        prizes: {
+            title: 'Prizes',
+            hint: 'Write what each finishing place wins. Prizes show on the final results and the shared image.',
+            place: 'Place',
+            prize: 'Prize',
+            placeholder: 'e.g. 3 boosters',
+            add: 'Add a place',
+            duplicate: 'Each place can only have one prize.',
+            finalResults: 'Final results',
+            edit: 'Edit prizes',
+            addPrizes: 'Add prizes',
+        },
+        push: {
+            title: 'Notifications',
+            body: 'On this device: your table when a round is paired, 5 minutes left, time’s up and results to confirm. Only for tournaments you are playing in right now.',
+            turnOn: 'Turn on notifications',
+            turnOff: 'Turn off notifications',
+            onHint: 'Notifications are on for this device.',
+            denied: 'Notifications are blocked for this site. Allow them in your browser or phone settings, then come back.',
+            needsInstall:
+                'On iPhone, notifications work once the app is added to the home screen: Share → Add to Home Screen, then open it from there.',
+            prompt: 'Get your table and round time on this phone?',
+            notNow: 'Not now',
+            remind: 'Remind',
+            reminded: 'Reminder sent · tables without a result: {n}',
+            remindedNone: 'Every table without a result was reminded a moment ago.',
+            remindOff: 'Notifications are not set up on the server.',
+        },
+        late: {
+            missedRounds: 'Rounds already played count as',
+            hint: 'Players added now join from the next round. A bye counts like a won round; a loss gives no points.',
+            loss: 'Loss',
+            bye: 'Bye',
+            tag: 'from round {n}, earlier: {result}',
+            lossFor: 'Counted as a loss (joined late): {names}',
+            notAllowed:
+                'Players can no longer be added: this tournament’s schedule or bracket is fixed after round 1.',
+        },
         signup: {
             title: 'Sign-up',
             upcoming: 'Upcoming',
@@ -852,6 +890,12 @@ export const messages = {
                     body: 'Open a leaderboard to record a game or view standings. Use game filters to narrow the list. When no tournaments are live, this is the main content.',
                 },
             },
+            finalResults: {
+                card: {
+                    title: 'Final results',
+                    body: 'The podium and the prizes each place won. Share it as an image from here.',
+                },
+            },
             signup: {
                 panel: {
                     title: 'Join the tournament',
@@ -963,6 +1007,14 @@ export const messages = {
                     title: 'Round timer',
                     body: 'Start a countdown for the round. Everyone sees it here and on the TV view.',
                 },
+                remind: {
+                    title: 'Remind tables',
+                    body: 'Tables without a result get a notification on the players’ phones. Each table can be reminded once every three minutes.',
+                },
+                late: {
+                    title: 'Late players',
+                    body: 'After round 1 you can still add players from Manage entrants in the ⋯ menu. Choose whether the rounds they missed count as byes or losses. Brackets and fixed schedules can’t take late players.',
+                },
                 menu: {
                     title: 'More',
                     body: 'Players, the TV view, sharing the results and editing are in the ⋯ menu.',
@@ -984,6 +1036,10 @@ export const messages = {
                 language: {
                     title: 'Language',
                     body: 'Switch between Greek and English at any time.',
+                },
+                notifications: {
+                    title: 'Notifications',
+                    body: 'Turn them on to get your table, round time and results to confirm on this device, only while you play a tournament.',
                 },
                 password: {
                     title: 'Your password',
@@ -1088,6 +1144,22 @@ export const messages = {
                 upcomingHome: {
                     title: 'Upcoming tournaments',
                     body: 'Home lists tournaments in the next two weeks with the start time, how many signed up and your status. Join from the card and add events to your calendar.',
+                },
+                tournamentNotifications: {
+                    title: 'Tournament notifications',
+                    body: 'Turn on notifications in Account to get your table when a round is paired, 5 minutes left, time’s up and results to confirm. Only for tournaments you are playing right now. On iPhone, add the app to the home screen first.',
+                },
+                remindTables: {
+                    title: 'Remind tables',
+                    body: 'Organisers tap Remind on the current round to nudge every table that has no result yet.',
+                },
+                latePlayers: {
+                    title: 'Late players',
+                    body: 'Add a player after round 1 and choose whether the rounds they missed count as byes or losses. Standings count them that way.',
+                },
+                prizes: {
+                    title: 'Final results with prizes',
+                    body: 'Organisers write a prize for each place. Finished tournaments show the podium with prizes, and the shared image includes them.',
                 },
                 tournamentDetails: {
                     title: 'Tournament game details',
@@ -1256,6 +1328,9 @@ export const messages = {
                 app: 'Using the app',
                 signup: 'Signing up for tournaments',
                 signupNext: 'Open a tournament with sign-up open to start the guide.',
+                finalResults: 'Final results and prizes',
+                finalResultsNext:
+                    'Finish a tournament first; the guide shows on its final results.',
                 tournament: 'Running a tournament',
                 tournamentNext: 'Open one of your tournaments to start the guide',
                 account: 'Settings',
@@ -1560,6 +1635,44 @@ export const messages = {
             tagsHint: 'Χωρισμένες με κόμμα, π.χ. mtg, competitive',
             shortLink: 'Σύντομος σύνδεσμος',
             shortLinkHint: 'Κενό για αυτόματη δημιουργία από το όνομα',
+        },
+        prizes: {
+            title: 'Έπαθλα',
+            hint: 'Γράψε τι κερδίζει κάθε θέση. Τα έπαθλα φαίνονται στα τελικά αποτελέσματα και στην εικόνα κοινοποίησης.',
+            place: 'Θέση',
+            prize: 'Έπαθλο',
+            placeholder: 'π.χ. 3 booster',
+            add: 'Προσθήκη θέσης',
+            duplicate: 'Κάθε θέση μπορεί να έχει μόνο ένα έπαθλο.',
+            finalResults: 'Τελικά αποτελέσματα',
+            edit: 'Αλλαγή επάθλων',
+            addPrizes: 'Προσθήκη επάθλων',
+        },
+        push: {
+            title: 'Ειδοποιήσεις',
+            body: 'Σε αυτή τη συσκευή: το τραπέζι σου όταν βγαίνουν ζευγάρια, 5 λεπτά πριν το τέλος, λήξη χρόνου και αποτελέσματα προς επιβεβαίωση. Μόνο για τουρνουά που παίζεις αυτή τη στιγμή.',
+            turnOn: 'Ενεργοποίηση ειδοποιήσεων',
+            turnOff: 'Απενεργοποίηση ειδοποιήσεων',
+            onHint: 'Οι ειδοποιήσεις είναι ενεργές σε αυτή τη συσκευή.',
+            denied: 'Οι ειδοποιήσεις είναι μπλοκαρισμένες για αυτή τη σελίδα. Επίτρεψέ τες από τις ρυθμίσεις του browser ή του κινητού και ξαναδοκίμασε.',
+            needsInstall:
+                'Στο iPhone οι ειδοποιήσεις λειτουργούν όταν η εφαρμογή είναι στην αρχική οθόνη: Κοινοποίηση → Προσθήκη στην οθόνη Αφετηρίας, και άνοιξέ τη από εκεί.',
+            prompt: 'Να έρχεται το τραπέζι και ο χρόνος του γύρου σε αυτό το κινητό;',
+            notNow: 'Όχι τώρα',
+            remind: 'Υπενθύμιση',
+            reminded: 'Στάλθηκε υπενθύμιση · τραπέζια χωρίς αποτέλεσμα: {n}',
+            remindedNone: 'Όλα τα τραπέζια χωρίς αποτέλεσμα πήραν υπενθύμιση πριν λίγο.',
+            remindOff: 'Οι ειδοποιήσεις δεν έχουν ρυθμιστεί στον server.',
+        },
+        late: {
+            missedRounds: 'Οι γύροι που έχουν παιχτεί μετρούν ως',
+            hint: 'Όσοι προστίθενται τώρα παίζουν από τον επόμενο γύρο. Το bye μετρά σαν νίκη γύρου· η ήττα δεν δίνει πόντους.',
+            loss: 'Ήττα',
+            bye: 'Bye',
+            tag: 'από τον γύρο {n}, πριν: {result}',
+            lossFor: 'Μετρά ως ήττα (ήρθε αργότερα): {names}',
+            notAllowed:
+                'Δεν μπορούν πια να προστεθούν παίκτες: το πρόγραμμα ή το ταμπλό αυτού του τουρνουά είναι σταθερό μετά τον 1ο γύρο.',
         },
         signup: {
             title: 'Δηλώσεις συμμετοχής',
@@ -2406,6 +2519,12 @@ export const messages = {
                     body: 'Άνοιξε βαθμολογία για καταγραφή αγώνα ή κατάταξη. Χρησιμοποίησε τα φίλτρα παιχνιδιών. Χωρίς ζωντανά τουρνουά, οι βαθμολογίες εμφανίζονται πρώτες.',
                 },
             },
+            finalResults: {
+                card: {
+                    title: 'Τελικά αποτελέσματα',
+                    body: 'Το βάθρο και τα έπαθλα κάθε θέσης. Μοιράσου τα ως εικόνα από εδώ.',
+                },
+            },
             signup: {
                 panel: {
                     title: 'Δήλωσε συμμετοχή',
@@ -2509,6 +2628,14 @@ export const messages = {
                     title: 'Χρονόμετρο γύρου',
                     body: 'Ξεκίνα αντίστροφη μέτρηση για τον γύρο. Φαίνεται σε όλους εδώ και στην προβολή TV.',
                 },
+                remind: {
+                    title: 'Υπενθύμιση τραπεζιών',
+                    body: 'Τα τραπέζια χωρίς αποτέλεσμα παίρνουν ειδοποίηση στα κινητά των παικτών. Κάθε τραπέζι μπορεί να πάρει υπενθύμιση μία φορά κάθε τρία λεπτά.',
+                },
+                late: {
+                    title: 'Παίκτες που έρχονται αργότερα',
+                    body: 'Μετά τον 1ο γύρο μπορείς ακόμα να προσθέσεις παίκτες από τη Διαχείριση συμμετεχόντων στο μενού ⋯. Διάλεξε αν οι γύροι που έχασαν μετρούν ως bye ή ως ήττες. Τα ταμπλό και τα σταθερά προγράμματα δεν δέχονται νέους παίκτες.',
+                },
                 menu: {
                     title: 'Περισσότερα',
                     body: 'Παίκτες, προβολή TV, κοινοποίηση αποτελεσμάτων και επεξεργασία βρίσκονται στο μενού ⋯.',
@@ -2530,6 +2657,10 @@ export const messages = {
                 language: {
                     title: 'Γλώσσα',
                     body: 'Άλλαξε ανάμεσα σε Ελληνικά και Αγγλικά όποτε θέλεις.',
+                },
+                notifications: {
+                    title: 'Ειδοποιήσεις',
+                    body: 'Ενεργοποίησέ τες για να έρχεται το τραπέζι σου, ο χρόνος του γύρου και τα αποτελέσματα προς επιβεβαίωση σε αυτή τη συσκευή, μόνο όσο παίζεις σε τουρνουά.',
                 },
                 password: {
                     title: 'Ο κωδικός σου',
@@ -2634,6 +2765,22 @@ export const messages = {
                 upcomingHome: {
                     title: 'Επερχόμενα τουρνουά',
                     body: 'Η αρχική δείχνει τα τουρνουά των επόμενων δύο εβδομάδων με ώρα έναρξης, δηλωμένους και την κατάστασή σου. Δηλώσου από την κάρτα και πρόσθεσε το τουρνουά στο ημερολόγιο.',
+                },
+                tournamentNotifications: {
+                    title: 'Ειδοποιήσεις τουρνουά',
+                    body: 'Ενεργοποίησε τις ειδοποιήσεις στον Λογαριασμό για να έρχεται το τραπέζι σου όταν βγαίνουν ζευγάρια, 5 λεπτά πριν το τέλος, λήξη χρόνου και αποτελέσματα προς επιβεβαίωση. Μόνο για τουρνουά που παίζεις τώρα. Στο iPhone πρόσθεσε πρώτα την εφαρμογή στην αρχική οθόνη.',
+                },
+                remindTables: {
+                    title: 'Υπενθύμιση τραπεζιών',
+                    body: 'Οι διοργανωτές πατούν Υπενθύμιση στον τρέχοντα γύρο για να ειδοποιήσουν κάθε τραπέζι που δεν έχει ακόμα αποτέλεσμα.',
+                },
+                latePlayers: {
+                    title: 'Παίκτες που έρχονται αργότερα',
+                    body: 'Πρόσθεσε παίκτη μετά τον 1ο γύρο και διάλεξε αν οι γύροι που έχασε μετρούν ως bye ή ως ήττες. Η κατάταξη τους μετρά ανάλογα.',
+                },
+                prizes: {
+                    title: 'Τελικά αποτελέσματα με έπαθλα',
+                    body: 'Οι διοργανωτές γράφουν έπαθλο για κάθε θέση. Τα ολοκληρωμένα τουρνουά δείχνουν το βάθρο με τα έπαθλα, και η εικόνα κοινοποίησης τα περιλαμβάνει.',
                 },
                 tournamentDetails: {
                     title: 'Λεπτομέρειες αγώνων τουρνουά',
@@ -2803,6 +2950,9 @@ export const messages = {
                     'Άνοιξε την καρτέλα Στατιστικά μιας βαθμολογίας για να ξεκινήσει ο οδηγός.',
                 signup: 'Δηλώσεις σε τουρνουά',
                 signupNext: 'Άνοιξε ένα τουρνουά με ανοιχτές δηλώσεις για να ξεκινήσει ο οδηγός.',
+                finalResults: 'Τελικά αποτελέσματα και έπαθλα',
+                finalResultsNext:
+                    'Ολοκλήρωσε πρώτα ένα τουρνουά· ο οδηγός θα εμφανιστεί στα τελικά αποτελέσματα.',
                 tournament: 'Διεξαγωγή τουρνουά',
                 tournamentNext: 'Άνοιξε ένα από τα τουρνουά σου για να ξεκινήσει ο οδηγός',
                 account: 'Ρυθμίσεις',

@@ -30,6 +30,9 @@ import { EntrantsSheet } from '../forms/EntrantsSheet';
 import { SignupPanel } from '../components/SignupPanel';
 import { Icon } from '../components/Icon';
 import { MatchResultSheet } from '../forms/MatchResultSheet';
+import { PushPrompt } from '../push/PushPrompt';
+import { PrizesSheet } from '../forms/PrizesSheet';
+import { FinalResults } from '../components/FinalResults';
 import { MatchLine } from '../components/MatchLine';
 import { Bracket, StageFlow } from '../components/Bracket';
 import tstyles from './Tournament.module.css';
@@ -323,6 +326,33 @@ const PairingCard = ({ game, round, canEdit, playerId, live, tag, colors, onOpen
         <Link to={`/games/${game.id}`} id={`table-${game.id}`} className={classes}>
             {content}
         </Link>
+    );
+};
+
+// Organisers nudge every table of the current round that has no result yet. The server
+// limits each table to one reminder every few minutes.
+const RemindButton = ({ tournamentId }) => {
+    const { t } = useI18n();
+    const toast = useToast();
+    const [busy, setBusy] = useState(false);
+    const remind = async () => {
+        setBusy(true);
+        try {
+            const result = await api.post(`/scoreboard/tournaments/${tournamentId}/remind`);
+            if (!result.enabled) toast.error(t('push.remindOff'));
+            else if (!result.tables) toast(t('push.remindedNone'));
+            else toast(t('push.reminded', { n: result.tables }));
+        } catch (error) {
+            toast.error(error);
+        } finally {
+            setBusy(false);
+        }
+    };
+    return (
+        <Button size="small" onClick={remind} disabled={busy} data-tour="tournamentRemind">
+            <Icon name="bell" size={16} />
+            {t('push.remind')}
+        </Button>
     );
 };
 
@@ -680,6 +710,7 @@ export const Tournament = () => {
                             leaderboard,
                             {
                                 language,
+                                prizes: tournament.prizes,
                                 formatLabel:
                                     label(
                                         getFormat(leaderboard.gameType, leaderboard.format)?.name
@@ -720,6 +751,12 @@ export const Tournament = () => {
                                         icon: 'users',
                                         hidden: !canEdit,
                                         onClick: () => setSheet('entrants'),
+                                    },
+                                    {
+                                        label: t('prizes.title'),
+                                        icon: 'award',
+                                        hidden: !canEdit,
+                                        onClick: () => setSheet('prizes'),
                                     },
                                     {
                                         label: t('structure.repair'),
@@ -807,6 +844,15 @@ export const Tournament = () => {
                             {tournament.notes && <p className="muted">{tournament.notes}</p>}
                         </header>
 
+                        {tournament.status === 'finished' && (
+                            <FinalResults
+                                data={data}
+                                canEdit={canEdit}
+                                onShare={share}
+                                onEditPrizes={() => setSheet('prizes')}
+                            />
+                        )}
+
                         {tournament.status === 'live' && (
                             <RoundTimer tournament={tournament} serverTime={data.serverTime} />
                         )}
@@ -818,6 +864,10 @@ export const Tournament = () => {
                                 setBusy={setBusy}
                                 onChanged={state.setData}
                             />
+                        )}
+
+                        {tournament.status !== 'finished' && (data.signup.entered || myTable) && (
+                            <PushPrompt />
                         )}
 
                         {tournament.status !== 'finished' && <LiveScreenLink id={tournament.id} />}
@@ -900,6 +950,9 @@ export const Tournament = () => {
                                     const restNames = (round.rest || [])
                                         .map(nameOf)
                                         .filter(Boolean);
+                                    const lossNames = (round.losses || [])
+                                        .map(nameOf)
+                                        .filter(Boolean);
                                     const byeNames = round.byes
                                         .map(
                                             (playerId) =>
@@ -912,11 +965,25 @@ export const Tournament = () => {
                                             key={round.round}
                                             title={roundTitle(round, data, t)}
                                             action={
-                                                <span className="small muted">
-                                                    {t('structure.pairedTables', {
-                                                        done,
-                                                        total: round.games.length,
-                                                    })}
+                                                <span className="row" style={{ gap: 8 }}>
+                                                    <span className="small muted">
+                                                        {t('structure.pairedTables', {
+                                                            done,
+                                                            total: round.games.length,
+                                                        })}
+                                                    </span>
+                                                    {canEdit &&
+                                                        live &&
+                                                        round.round === tournament.currentRound &&
+                                                        round.games.some(
+                                                            (game) =>
+                                                                game.status !== 'completed' &&
+                                                                !reportOf(game)
+                                                        ) && (
+                                                            <RemindButton
+                                                                tournamentId={tournament.id}
+                                                            />
+                                                        )}
                                                 </span>
                                             }
                                         >
@@ -951,6 +1018,13 @@ export const Tournament = () => {
                                                 <p className="small muted">
                                                     {t('structure.byeFor', {
                                                         names: byeNames.join(', '),
+                                                    })}
+                                                </p>
+                                            )}
+                                            {lossNames.length > 0 && (
+                                                <p className="small muted">
+                                                    {t('late.lossFor', {
+                                                        names: lossNames.join(', '),
                                                     })}
                                                 </p>
                                             )}
@@ -1079,6 +1153,15 @@ export const Tournament = () => {
                                     allowPending
                                     onClose={() => setSheet(null)}
                                     onSaved={() => setSheet(null)}
+                                />
+                                <PrizesSheet
+                                    open={sheet === 'prizes'}
+                                    tournament={tournament}
+                                    onClose={() => setSheet(null)}
+                                    onSaved={(next) => {
+                                        state.setData(next);
+                                        setSheet(null);
+                                    }}
                                 />
                                 <EntrantsSheet
                                     open={sheet === 'entrants'}

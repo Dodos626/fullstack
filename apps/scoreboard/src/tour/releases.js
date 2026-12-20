@@ -92,6 +92,28 @@ export const RELEASES = [
             { id: 'upcomingHome', icon: 'calendar', guide: 'home', to: '/' },
         ],
     },
+    {
+        version: '0.0.9',
+        date: '2026-12-21',
+        items: [
+            { id: 'tournamentNotifications', icon: 'bell', guide: 'account', to: '/account' },
+            {
+                id: 'remindTables',
+                icon: 'bell',
+                audience: 'member',
+                guide: 'tournament',
+                to: 'live-tournament',
+            },
+            {
+                id: 'latePlayers',
+                icon: 'userPlus',
+                audience: 'member',
+                guide: 'tournament',
+                to: 'live-tournament',
+            },
+            { id: 'prizes', icon: 'award', guide: 'finalResults', to: 'last-finished' },
+        ],
+    },
 ];
 
 export const LATEST_VERSION = RELEASES[RELEASES.length - 1].version;

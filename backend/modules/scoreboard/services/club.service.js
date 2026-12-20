@@ -61,7 +61,7 @@ const getOverview = async (viewer) => {
     const ids = leaderboards.map((leaderboard) => leaderboard.id);
 
     const now = Date.now();
-    const [tournaments, drafts, self] = await Promise.all([
+    const [tournaments, drafts, self, lastFinished] = await Promise.all([
         ids.length
             ? ScoreboardTournament.findAll({
                   where: { leaderboardId: { [Op.in]: ids }, status: 'live' },
@@ -82,6 +82,14 @@ const getOverview = async (viewer) => {
               })
             : [],
         viewer ? ScoreboardPlayer.findOne({ where: { userId: viewer.id } }) : null,
+        // The latest finished tournament, for "Show me" links to final results.
+        ids.length
+            ? ScoreboardTournament.findOne({
+                  where: { leaderboardId: { [Op.in]: ids }, status: 'finished' },
+                  attributes: ['id'],
+                  order: [['finishedAt', 'DESC NULLS LAST']],
+              })
+            : null,
     ]);
     // Members see every draft; everyone else only those open for sign-up.
     const upcoming = drafts.filter((event) => isEditor(viewer) || isPublicDraft(event));
@@ -158,6 +166,7 @@ const getOverview = async (viewer) => {
                 slug: byId.get(tournament.leaderboardId)?.slug,
             },
         })),
+        lastFinishedId: lastFinished?.id ?? null,
         upcoming: upcoming.map((event) => {
             const players = entries.filter((entry) => entry.tournamentId === event.id);
             const leaderboard = byId.get(event.leaderboardId);

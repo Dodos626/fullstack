@@ -130,6 +130,19 @@ const signupSchema = z.object({
     closesAt: z.coerce.date().nullable().optional(),
 });
 
+// Prizes per finishing place, e.g. [{ place: 1, prize: 'Booster box' }]. One per place.
+const prizesSchema = z
+    .array(
+        z.object({
+            place: z.coerce.number().int().min(1).max(64),
+            prize: z.string().trim().min(1).max(80),
+        })
+    )
+    .max(16)
+    .refine((list) => new Set(list.map((entry) => entry.place)).size === list.length, {
+        message: 'Each place can only have one prize',
+    });
+
 const tournamentCreateSchema = z.object({
     leaderboardId: id,
     name: z.string().trim().min(2).max(120),
@@ -157,6 +170,7 @@ const tournamentCreateSchema = z.object({
         .optional(),
     roundMinutes: z.coerce.number().int().min(0).max(600).nullable().optional(),
     signup: signupSchema.optional(),
+    prizes: prizesSchema.optional(),
 });
 
 const tournamentUpdateSchema = z.object({
@@ -186,6 +200,7 @@ const tournamentUpdateSchema = z.object({
         .nullable()
         .optional(),
     defaultRoundMinutes: z.coerce.number().int().min(0).max(600).nullable().optional(),
+    prizes: prizesSchema.optional(),
 });
 
 const tournamentEntriesSchema = z.object({
@@ -193,6 +208,17 @@ const tournamentEntriesSchema = z.object({
     remove: z.array(id).max(256).default([]),
     drop: z.array(id).max(256).default([]),
     undrop: z.array(id).max(256).default([]),
+    // Players added after round 1: how the rounds they missed count.
+    lateResult: z.enum(['bye', 'loss']).optional(),
+});
+
+// A browser's push subscription (PushSubscription.toJSON()).
+const pushEndpointSchema = z.object({
+    endpoint: z.string().url().startsWith('https://').max(2000),
+});
+const pushSubscriptionSchema = pushEndpointSchema.extend({
+    keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
+    language: z.enum(['en', 'el']).default('en'),
 });
 
 const accountSchema = z.object({
@@ -288,6 +314,8 @@ module.exports = {
     tournamentCreateSchema,
     tournamentUpdateSchema,
     tournamentEntriesSchema,
+    pushEndpointSchema,
+    pushSubscriptionSchema,
     accountSchema,
     passwordChangeSchema,
     standingsQuerySchema,

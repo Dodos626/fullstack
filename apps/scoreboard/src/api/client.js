@@ -275,7 +275,7 @@ export const api = {
     post: (path, body) => mutate(post(path, body ?? {})),
     put: (path, body) => mutate(request(path, { method: 'PUT', body })),
     patch: (path, body) => mutate(request(path, { method: 'PATCH', body })),
-    delete: (path) => mutate(request(path, { method: 'DELETE' })),
+    delete: (path, body) => mutate(request(path, { method: 'DELETE', body })),
 };
 
 export { requestRefresh, setAccessToken, setSessionLostHandler, rawRequest };

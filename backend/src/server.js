@@ -5,6 +5,7 @@ const { env } = require('../config/env');
 const { sequelize } = require('../models');
 const { initializeGameFinder } = require('../modules/gamefinder');
 const { gameFinderCatalog } = require('../modules/gamefinder/catalog/gamefinderCatalog.service');
+const { startClock } = require('../modules/scoreboard/services/push.service');
 
 const startServer = async () => {
     try {
@@ -24,6 +25,8 @@ const startServer = async () => {
         });
 
         initializeGameFinder(io);
+        // Scoreboard: "5 minutes left" and "time's up" notifications for running rounds.
+        startClock();
 
         httpServer.listen(env.PORT, () => {
             console.log(`Server running on port ${env.PORT}`);

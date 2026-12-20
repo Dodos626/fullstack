@@ -57,6 +57,8 @@ const {
     loadStatGames,
 } = require('./shared');
 const { getClub } = require('./club.service');
+const { notifyTournament, roundTables } = require('./push.service');
+const { pairedMessages } = require('../scoreboard.notify');
 
 // Tournament configuration lives in `meta`:
 //   structure: 'swiss' | 'draft' | 'pods' | 'tables' | 'manual'
@@ -126,15 +128,32 @@ const pointsOf = (config) => {
 const scoringOptions = (config) => ({
     scoring: config.scoring,
     points: pointsOf(config),
-    byes: byesOf(config),
+    byes: perRound(config, 'byes'),
+    losses: perRound(config, 'losses'),
 });
 
-const byesOf = (config) =>
+// { [round]: [playerId] } for a list kept on each round's pairing: `byes`, or `losses`
+// (rounds a late player missed, counted as losses by the organiser).
+const perRound = (config, key) =>
     Object.fromEntries(
         Object.entries(config.pairings)
-            .filter(([, round]) => round.byes?.length)
-            .map(([round, entry]) => [round, entry.byes])
+            .filter(([, round]) => round[key]?.length)
+            .map(([round, entry]) => [round, entry[key]])
     );
+
+// Whether players can still join after round 1, and which rounds they missed. Fixed
+// schedules (round robin, draft pods, brackets) and top cuts can't take late players.
+const lateEntry = (tournament, config) => {
+    const paired = Object.keys(config.pairings)
+        .map(Number)
+        .sort((a, b) => a - b);
+    if (!paired.length || config.structure === 'manual') return { late: false, rounds: [] };
+    const fixed =
+        ['roundrobin', 'draft'].includes(config.structure) ||
+        isElimination(config.structure) ||
+        paired.some((round) => config.pairings[round].phase !== 'swiss');
+    return { late: true, allowed: !fixed, rounds: paired };
+};
 
 // Board game tables: the game's preliminary rounds (or one round per 4 players, up to 3),
 // then a final table once there are enough players for two full tables.
@@ -214,7 +233,10 @@ const serializeTournament = (tournament) => ({
     notes: tournament.notes,
     createdById: tournament.createdById ?? null,
     signup: signupOf(tournament),
+    prizes: tournament.meta?.prizes || [],
 });
+
+const sortPrizes = (prizes) => [...prizes].sort((a, b) => a.place - b.place);
 
 const signupMeta = (signup) => ({
     open: signup.open,
@@ -397,6 +419,7 @@ const getTournament = async (id, viewer) => {
                 ...serializePlayer(entry.player, { viewer }),
                 dropped: entry.dropped,
                 selfSignup: Boolean(entry.meta?.selfSignup),
+                late: entry.meta?.late || null,
             }))
             .sort((a, b) => a.displayName.localeCompare(b.displayName)),
         // The viewer's own sign-up: whether they're in, and why they can't join or leave.
@@ -419,6 +442,10 @@ const getTournament = async (id, viewer) => {
             draftPods: config.pods || null,
             bracketSeeds: undefined,
             byes: config.pairings[tournament.currentRound]?.byes || [],
+            // Whether organisers can still add players, and must choose bye or loss.
+            lateEntry: (({ late, allowed }) => ({ late, allowed: Boolean(allowed) }))(
+                lateEntry(tournament, config)
+            ),
             currentPhase: config.pairings[tournament.currentRound]?.phase || null,
             paired: Boolean(config.pairings[tournament.currentRound]),
         },
@@ -428,6 +455,7 @@ const getTournament = async (id, viewer) => {
                 round,
                 phase: config.pairings[round]?.phase || 'swiss',
                 byes: config.pairings[round]?.byes || [],
+                losses: config.pairings[round]?.losses || [],
                 // Round robin: who sits out; elimination: the bracket match of each table.
                 ...(config.pairings[round]?.rest ? { rest: config.pairings[round].rest } : {}),
                 ...(config.pairings[round]?.matches
@@ -563,6 +591,7 @@ const createTournament = async (req, input) => {
                     cut: input.cut ?? kind?.cut ?? null,
                     roundMinutes: input.roundMinutes ?? kind?.roundMinutes ?? null,
                     ...(input.signup ? { signup: signupMeta(input.signup) } : {}),
+                    ...(input.prizes?.length ? { prizes: sortPrizes(input.prizes) } : {}),
                     pairings: {},
                     phase: 'swiss',
                 },
@@ -624,6 +653,7 @@ const updateTournament = async (req, id, input) => {
             'bestOf',
             'elim',
             'signup',
+            'prizes',
         ];
         for (const key of metaKeys) {
             delete changes[key];
@@ -656,6 +686,7 @@ const updateTournament = async (req, id, input) => {
                 meta.roundMinutes = input.defaultRoundMinutes;
             }
             if (input.signup !== undefined) meta.signup = signupMeta(input.signup);
+            if (input.prizes !== undefined) meta.prizes = sortPrizes(input.prizes);
             changes.meta = meta;
         }
 
@@ -718,6 +749,7 @@ const updateEntries = async (req, id, input) => {
         }
 
         assertCanManage(req.user, tournament, 'this tournament');
+        const config = configOf(tournament, tournament.leaderboard);
 
         if (input.add.length) {
             const found = await ScoreboardPlayer.count({
@@ -727,10 +759,59 @@ const updateEntries = async (req, id, input) => {
             if (found !== new Set(input.add).size) {
                 throw new HttpError(400, 'One or more players do not exist');
             }
+            const existing = new Set(
+                (
+                    await ScoreboardTournamentPlayer.findAll({
+                        where: { tournamentId: id, playerId: { [Op.in]: input.add } },
+                        attributes: ['playerId'],
+                        transaction,
+                    })
+                ).map((entry) => entry.playerId)
+            );
+            const added = [...new Set(input.add)].filter((playerId) => !existing.has(playerId));
+
+            // After round 1 the organiser decides how the missed rounds count.
+            const late = lateEntry(tournament, config);
+            if (late.late && added.length) {
+                if (!late.allowed) {
+                    throw new HttpError(
+                        409,
+                        'Players can no longer join this tournament: its schedule or bracket is fixed'
+                    );
+                }
+                if (!input.lateResult) {
+                    throw new HttpError(
+                        400,
+                        'Choose whether the missed rounds count as byes or losses'
+                    );
+                }
+                const key = input.lateResult === 'bye' ? 'byes' : 'losses';
+                const pairings = { ...config.pairings };
+                for (const round of late.rounds) {
+                    pairings[round] = {
+                        ...pairings[round],
+                        [key]: [...new Set([...(pairings[round][key] || []), ...added])],
+                    };
+                }
+                await tournament.update(
+                    { meta: { ...tournament.meta, pairings } },
+                    { transaction }
+                );
+            }
 
             await ScoreboardTournamentPlayer.bulkCreate(
-                [...new Set(input.add)].map((playerId) => ({ tournamentId: id, playerId })),
-                { transaction, ignoreDuplicates: true }
+                added.map((playerId) => ({
+                    tournamentId: id,
+                    playerId,
+                    ...(late.late
+                        ? {
+                              meta: {
+                                  late: { from: late.rounds.at(-1) + 1, missed: input.lateResult },
+                              },
+                          }
+                        : {}),
+                })),
+                { transaction }
             );
         }
 
@@ -758,6 +839,35 @@ const updateEntries = async (req, id, input) => {
                 where: { tournamentId: id, playerId: { [Op.in]: input.remove } },
                 transaction,
             });
+            // A late player removed again takes their missed-round byes and losses along.
+            const removed = new Set(input.remove);
+            const lists = (round) => [round.byes || [], round.losses || []];
+            if (
+                Object.values(config.pairings).some((round) =>
+                    lists(round).some((list) => list.some((playerId) => removed.has(playerId)))
+                )
+            ) {
+                const pairings = Object.fromEntries(
+                    Object.entries(config.pairings).map(([round, entry]) => [
+                        round,
+                        {
+                            ...entry,
+                            byes: (entry.byes || []).filter((playerId) => !removed.has(playerId)),
+                            ...(entry.losses
+                                ? {
+                                      losses: entry.losses.filter(
+                                          (playerId) => !removed.has(playerId)
+                                      ),
+                                  }
+                                : {}),
+                        },
+                    ])
+                );
+                await tournament.update(
+                    { meta: { ...tournament.meta, pairings } },
+                    { transaction }
+                );
+            }
         }
 
         if (input.drop.length) {
@@ -1131,6 +1241,17 @@ const pairNextRound = async (req, id) => {
         });
     });
 
+    // Everyone seated (and on a bye) hears about the new round once it is saved.
+    notifyTournament(id, async (tournament, entries) => {
+        const pairing = tournament.meta?.pairings?.[tournament.currentRound];
+        return pairedMessages(
+            tournament,
+            entries,
+            tournament.currentRound,
+            await roundTables(tournament),
+            pairing?.byes || []
+        );
+    });
     return getTournament(id, req.user);
 };
 
