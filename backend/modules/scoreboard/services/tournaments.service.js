@@ -41,6 +41,7 @@ const {
     eliminationBracket,
 } = require('./brackets.service');
 const { HttpError, notFound } = require('../scoreboard.errors');
+const { signupOf, signupBlock, isPublicDraft, tournamentIcs } = require('../scoreboard.signup');
 const {
     playerAttributes,
     isEditor,
@@ -55,6 +56,7 @@ const {
     plain,
     loadStatGames,
 } = require('./shared');
+const { getClub } = require('./club.service');
 
 // Tournament configuration lives in `meta`:
 //   structure: 'swiss' | 'draft' | 'pods' | 'tables' | 'manual'
@@ -211,6 +213,12 @@ const serializeTournament = (tournament) => ({
     finishedAt: tournament.finishedAt,
     notes: tournament.notes,
     createdById: tournament.createdById ?? null,
+    signup: signupOf(tournament),
+});
+
+const signupMeta = (signup) => ({
+    open: signup.open,
+    closesAt: signup.open && signup.closesAt ? new Date(signup.closesAt).toISOString() : null,
 });
 
 const assertKind = (leaderboard, kind) => {
@@ -255,10 +263,15 @@ const getTournament = async (id, viewer) => {
 
     if (
         !tournament ||
-        (!isEditor(viewer) && (tournament.status === 'draft' || !tournament.leaderboard.active))
+        (!isEditor(viewer) &&
+            ((tournament.status === 'draft' && !isPublicDraft(tournament)) ||
+                !tournament.leaderboard.active))
     ) {
         throw notFound('Tournament');
     }
+    const self = viewer
+        ? await ScoreboardPlayer.findOne({ where: { userId: viewer.id }, attributes: ['id'] })
+        : null;
 
     const games = await ScoreboardGame.findAll({
         where: { tournamentId: tournament.id },
@@ -383,8 +396,15 @@ const getTournament = async (id, viewer) => {
             .map((entry) => ({
                 ...serializePlayer(entry.player, { viewer }),
                 dropped: entry.dropped,
+                selfSignup: Boolean(entry.meta?.selfSignup),
             }))
             .sort((a, b) => a.displayName.localeCompare(b.displayName)),
+        // The viewer's own sign-up: whether they're in, and why they can't join or leave.
+        signup: {
+            ...signupOf(tournament),
+            entered: Boolean(self && tournament.entries.some((e) => e.playerId === self.id)),
+            blocked: viewer ? signupBlock(tournament, { player: self }) : 'login',
+        },
         standings: (await attachPlayers(standings, { viewer })).map((row) => ({
             ...row,
             dropped: dropped.has(row.playerId),
@@ -542,6 +562,7 @@ const createTournament = async (req, input) => {
                     rounds: input.rounds ?? kind?.rounds ?? null,
                     cut: input.cut ?? kind?.cut ?? null,
                     roundMinutes: input.roundMinutes ?? kind?.roundMinutes ?? null,
+                    ...(input.signup ? { signup: signupMeta(input.signup) } : {}),
                     pairings: {},
                     phase: 'swiss',
                 },
@@ -602,6 +623,7 @@ const updateTournament = async (req, id, input) => {
             'defaultRoundMinutes',
             'bestOf',
             'elim',
+            'signup',
         ];
         for (const key of metaKeys) {
             delete changes[key];
@@ -633,6 +655,7 @@ const updateTournament = async (req, id, input) => {
             if (input.defaultRoundMinutes !== undefined) {
                 meta.roundMinutes = input.defaultRoundMinutes;
             }
+            if (input.signup !== undefined) meta.signup = signupMeta(input.signup);
             changes.meta = meta;
         }
 
@@ -1170,7 +1193,87 @@ const unpairRound = async (req, id) => {
     return getTournament(id, req.user);
 };
 
+const SIGNUP_ERRORS = {
+    started: [409, 'Sign-up has closed: the tournament has started'],
+    closed: [409, 'Sign-up is closed for this tournament'],
+    deadline: [409, 'The sign-up deadline has passed'],
+    noPlayer: [403, 'Your login is not linked to a player profile'],
+};
+
+// A logged-in player joins or leaves a draft tournament that is open for sign-up.
+const setOwnEntry = async (req, id, join) => {
+    await sequelize.transaction(async (transaction) => {
+        const tournament = await ScoreboardTournament.findByPk(id, {
+            include: [{ model: ScoreboardLeaderboard, as: 'leaderboard' }],
+            transaction,
+            lock: { level: transaction.LOCK.UPDATE, of: ScoreboardTournament },
+        });
+        if (
+            !tournament ||
+            !tournament.leaderboard.active ||
+            (tournament.status === 'draft' && !isPublicDraft(tournament) && !isEditor(req.user))
+        ) {
+            throw notFound('Tournament');
+        }
+        const player = await ScoreboardPlayer.findOne({
+            where: { userId: req.user.id },
+            transaction,
+        });
+        const blocked = signupBlock(tournament, { player });
+        if (blocked) throw new HttpError(...SIGNUP_ERRORS[blocked]);
+
+        const where = { tournamentId: tournament.id, playerId: player.id };
+        const entry = await ScoreboardTournamentPlayer.findOne({ where, transaction });
+        if (join) {
+            if (entry) return;
+            await ScoreboardTournamentPlayer.create(
+                { ...where, meta: { selfSignup: true, signedUpAt: new Date().toISOString() } },
+                { transaction }
+            );
+        } else {
+            if (!entry) return;
+            await entry.destroy({ transaction });
+        }
+        await audit(req, transaction, {
+            action: join ? 'join' : 'leave',
+            entityType: 'tournament-entries',
+            entityId: tournament.id,
+            placeId: tournament.leaderboard.placeId,
+            summary: `${`${player.firstName} ${player.lastName}`.trim()} · ${tournament.name}`,
+            after: { playerId: player.id, joined: join },
+        });
+    });
+    return getTournament(id, req.user);
+};
+
+// "Add to calendar": the event as an .ics file, for anyone who can see the tournament.
+const tournamentCalendar = async (id, viewer, appOrigin) => {
+    const tournament = await ScoreboardTournament.findByPk(id, {
+        include: [{ model: ScoreboardLeaderboard, as: 'leaderboard' }],
+    });
+    if (
+        !tournament ||
+        (!isEditor(viewer) &&
+            ((tournament.status === 'draft' && !isPublicDraft(tournament)) ||
+                !tournament.leaderboard.active))
+    ) {
+        throw notFound('Tournament');
+    }
+    const club = await getClub();
+    return tournamentIcs({
+        id: tournament.id,
+        name: tournament.name,
+        startsAt: tournament.startsAt,
+        notes: [tournament.leaderboard.name, tournament.notes].filter(Boolean).join('\n'),
+        location: club.location,
+        url: appOrigin ? `${appOrigin}/tournaments/${tournament.id}` : null,
+    });
+};
+
 module.exports = {
+    tournamentCalendar,
+    joinTournament: (req, id) => setOwnEntry(req, id, true),
+    leaveTournament: (req, id) => setOwnEntry(req, id, false),
     pairNextRound,
     unpairRound,
     getTournament,

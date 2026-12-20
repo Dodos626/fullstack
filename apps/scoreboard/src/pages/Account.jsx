@@ -176,6 +176,7 @@ const Guides = () => {
         const { to, note } = guideDestination(target, {
             me,
             leaderboards: club.data?.leaderboards,
+            upcoming: club.data?.upcoming,
         });
         return to ? go(ids, to) : later(ids, note);
     };
@@ -183,6 +184,7 @@ const Guides = () => {
         { id: 'home', icon: 'trophy', run: () => go(['home'], '/') },
         { id: 'decks', icon: 'cards', run: () => goTo(['decks'], 'my-decks') },
         { id: 'stats', icon: 'chart', run: () => goTo(['stats'], 'leaderboard-stats') },
+        { id: 'signup', icon: 'userPlus', run: () => goTo(['signup'], 'open-signup') },
         { id: 'app', icon: 'compass', run: () => go([canEdit ? 'member' : 'visitor'], '/') },
         { id: 'account', icon: 'palette', run: () => go(['account']) },
         {

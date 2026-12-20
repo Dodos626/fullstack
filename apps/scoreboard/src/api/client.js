@@ -1,5 +1,9 @@
 const API_BASE = (import.meta.env.VITE_API_URL || 'http://lvh.me:5050/api').replace(/\/$/, '');
 
+// A public calendar file for a tournament (plain link, no login needed).
+export const calendarUrl = (tournamentId) =>
+    `${API_BASE}/scoreboard/tournaments/${tournamentId}/calendar.ics`;
+
 let accessToken = null;
 let refreshPromise = null;
 

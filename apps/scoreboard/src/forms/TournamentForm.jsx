@@ -21,6 +21,10 @@ import { useApi } from '../hooks/useApi';
 import { whenOpen } from './whenOpen';
 import { Icon } from '../components/Icon';
 import { GameMark } from '../components/GameMark';
+import { toLocalInput } from './record/state';
+
+// datetime-local value ('2026-12-24T18:00', local time) to an ISO date, or null when empty.
+const fromLocalInput = (value) => (value ? new Date(value).toISOString() : null);
 
 // Picks the leaderboard first when the form is opened from the sidebar or menu.
 const LeaderboardStep = ({ leaderboards, onPick }) => {
@@ -121,6 +125,11 @@ const TournamentFields = ({
                   rounds: structure?.rounds ?? '',
                   cut: structure?.cut ?? '',
                   roundMinutes: structure?.roundMinutes ?? '',
+                  startsAt: toLocalInput(tournament.startsAt),
+                  signupOpen: Boolean(tournament.signup?.open),
+                  signupClosesAt: tournament.signup?.closesAt
+                      ? toLocalInput(tournament.signup.closesAt)
+                      : '',
               }
             : {
                   name: `${leaderboard.name} · ${formatDate(new Date())}`,
@@ -138,8 +147,17 @@ const TournamentFields = ({
                       ? leaderboard.defaultShape
                       : rules.shapes?.[0] || null,
                   ...defaultsFor(kinds[0]?.id),
+                  startsAt: toLocalInput(new Date()),
+                  signupOpen: false,
+                  signupClosesAt: '',
               }
     );
+    // Start time and sign-up only matter before the tournament starts.
+    const beforeStart = !tournament || tournament.status === 'draft';
+    const signup = {
+        open: form.signupOpen,
+        closesAt: form.signupOpen ? fromLocalInput(form.signupClosesAt) : null,
+    };
     const tableSize =
         format?.tournament?.table?.[form.shape || leaderboard?.defaultShape]?.size ||
         format?.tournament?.table?.ffa?.size;
@@ -164,6 +182,9 @@ const TournamentFields = ({
                   rounds: config.rounds,
                   cut: config.cut,
                   defaultRoundMinutes: numberOrNull(form.roundMinutes),
+                  ...(beforeStart
+                      ? { startsAt: fromLocalInput(form.startsAt) || undefined, signup }
+                      : {}),
               })
             : await api.post('/scoreboard/tournaments', {
                   leaderboardId: leaderboard.id,
@@ -174,6 +195,8 @@ const TournamentFields = ({
                   ...config,
                   ...(form.structure === 'tables' && form.shape ? { shape: form.shape } : {}),
                   roundMinutes: numberOrNull(form.roundMinutes),
+                  startsAt: fromLocalInput(form.startsAt) || undefined,
+                  signup,
               });
         toast(t('common.saved'));
         onSaved?.(saved);
@@ -254,12 +277,19 @@ const TournamentFields = ({
                 : null;
     const fieldLimit =
         form.structure === 'roundrobin' ? 32 : elimination(form.structure) ? 64 : null;
+    const deadlineLate =
+        form.signupOpen &&
+        form.signupClosesAt &&
+        form.startsAt &&
+        new Date(form.signupClosesAt) > new Date(form.startsAt);
     const blocked =
         step.id === 'type' && nameMissing
             ? t('tournament.nameNeeded')
-            : step.id === 'players' && fieldLimit && form.players.length > fieldLimit
-              ? t('elim.tooMany', { n: fieldLimit })
-              : null;
+            : step.id === 'recap' && deadlineLate
+              ? t('signup.deadlineAfterStart')
+              : step.id === 'players' && fieldLimit && form.players.length > fieldLimit
+                ? t('elim.tooMany', { n: fieldLimit })
+                : null;
     const rulesLine = [
         t(`structure.kind.${form.structure}`),
         form.structure === 'tables' && tableSize ? t('structure.tableOf', { n: tableSize }) : null,
@@ -665,9 +695,52 @@ const TournamentFields = ({
                             {!tournament && (
                                 <span className="small muted">
                                     {t('tournament.entrantsCount', { n: form.players.length })}
+                                    {form.signupOpen ? ` · ${t('signup.openShort')}` : ''}
                                 </span>
                             )}
                         </div>
+                        {beforeStart && (
+                            <div className="stack" data-tour="signupSettings">
+                                <Field label={t('signup.startsAt')}>
+                                    <Input
+                                        type="datetime-local"
+                                        value={form.startsAt}
+                                        onChange={(event) =>
+                                            setForm({ ...form, startsAt: event.target.value })
+                                        }
+                                    />
+                                </Field>
+                                <Field label={t('signup.title')} hint={t('signup.settingHint')}>
+                                    <Segmented
+                                        label={t('signup.title')}
+                                        value={form.signupOpen}
+                                        onChange={(signupOpen) => setForm({ ...form, signupOpen })}
+                                        options={[
+                                            { value: false, label: t('signup.closedOption') },
+                                            { value: true, label: t('signup.openOption') },
+                                        ]}
+                                    />
+                                </Field>
+                                {form.signupOpen && (
+                                    <Field
+                                        label={t('signup.deadline')}
+                                        hint={t('signup.deadlineHint')}
+                                    >
+                                        <Input
+                                            type="datetime-local"
+                                            value={form.signupClosesAt}
+                                            max={form.startsAt || undefined}
+                                            onChange={(event) =>
+                                                setForm({
+                                                    ...form,
+                                                    signupClosesAt: event.target.value,
+                                                })
+                                            }
+                                        />
+                                    </Field>
+                                )}
+                            </div>
+                        )}
                         <Field label={t('common.notes')}>
                             <Textarea
                                 value={form.notes}

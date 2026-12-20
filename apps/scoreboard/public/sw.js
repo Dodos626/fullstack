@@ -1,7 +1,7 @@
 // Hand-written service worker: app shell offline, hashed assets cache-first,
 // public scoreboard API reads network-first so the last loaded pages work offline.
 // Matches the app version (src/tour/releases.js); a new value clears old caches.
-const VERSION = '0.0.7';
+const VERSION = '0.0.8';
 const SHELL_CACHE = `scoreboard-shell-${VERSION}`;
 const ASSET_CACHE = `scoreboard-assets-${VERSION}`;
 const API_CACHE = `scoreboard-api-${VERSION}`;

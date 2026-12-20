@@ -124,6 +124,12 @@ const elimSchema = z.object({
     reset: z.boolean().optional(),
 });
 
+// Self sign-up: open or closed, with an optional deadline.
+const signupSchema = z.object({
+    open: z.boolean(),
+    closesAt: z.coerce.date().nullable().optional(),
+});
+
 const tournamentCreateSchema = z.object({
     leaderboardId: id,
     name: z.string().trim().min(2).max(120),
@@ -150,10 +156,13 @@ const tournamentCreateSchema = z.object({
         .nullable()
         .optional(),
     roundMinutes: z.coerce.number().int().min(0).max(600).nullable().optional(),
+    signup: signupSchema.optional(),
 });
 
 const tournamentUpdateSchema = z.object({
     name: z.string().trim().min(2).max(120).optional(),
+    startsAt: z.coerce.date().optional(),
+    signup: signupSchema.optional(),
     kind: z.string().trim().min(1).max(40).optional(),
     notes: optionalText(2000),
     status: z.enum(['draft', 'live', 'finished']).optional(),

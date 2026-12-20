@@ -3,6 +3,7 @@ const { z } = require('zod');
 const { optionalAuth, requireRoles } = require('../../middleware/optionalAuth.middleware');
 const { successResponse, errorResponse } = require('../../utils/apiResponse.utils');
 const { HttpError } = require('./scoreboard.errors');
+const { env } = require('../../config/env');
 const { listGames, tournamentRulesFor, SHAPES } = require('./games');
 const { ScoreboardPlayer } = require('../../models');
 const schemas = require('./scoreboard.schemas');
@@ -28,12 +29,22 @@ const router = express.Router();
 const editor = requireRoles(...MEMBER_ROLES);
 const admin = requireRoles(...ADMIN_ROLES);
 const idParam = z.coerce.number().int().positive();
+// The scoreboard app's address (for links in calendar files), from the allowed origins.
+const SCOREBOARD_ORIGIN =
+    env.CORS_ORIGINS.find((origin) => new URL(origin).hostname.startsWith('scoreboard.')) || null;
+// Any logged-in user: player reports and tournament sign-up.
+const loggedIn = (req, res, next) =>
+    req.user
+        ? next()
+        : res.status(401).json({ success: false, message: 'Authentication required' });
 
 const handle =
     (fn, { status = 200, message = 'OK' } = {}) =>
     async (req, res, next) => {
         try {
             const data = await fn(req, res);
+            // Handlers that send a file (calendar) answer themselves.
+            if (res.headersSent) return undefined;
             return successResponse(res, data ?? null, message, status);
         } catch (error) {
             if (error instanceof HttpError) {
@@ -230,10 +241,6 @@ router.put(
     handle((req) => games.updateGame(req, id(req), schemas.gameUpdateSchema.parse(req.body)))
 );
 // Players report their own tournament table; another player at it confirms or disputes.
-const loggedIn = (req, res, next) =>
-    req.user
-        ? next()
-        : res.status(401).json({ success: false, message: 'Authentication required' });
 router.post(
     '/games/:id/report',
     loggedIn,
@@ -265,6 +272,26 @@ router.delete(
 router.get(
     '/tournaments/:id',
     handle((req) => tournaments.getTournament(id(req), req.user))
+);
+router.get(
+    '/tournaments/:id/calendar.ics',
+    handle(async (req, res) => {
+        const ics = await tournaments.tournamentCalendar(id(req), req.user, SCOREBOARD_ORIGIN);
+        res.set('Content-Type', 'text/calendar; charset=utf-8')
+            .set('Content-Disposition', `attachment; filename="tournament-${id(req)}.ics"`)
+            .send(ics);
+    })
+);
+// Players join and leave tournaments that are open for sign-up.
+router.post(
+    '/tournaments/:id/signup',
+    loggedIn,
+    handle((req) => tournaments.joinTournament(req, id(req)), { message: 'Joined' })
+);
+router.delete(
+    '/tournaments/:id/signup',
+    loggedIn,
+    handle((req) => tournaments.leaveTournament(req, id(req)), { message: 'Left' })
 );
 router.post(
     '/tournaments',

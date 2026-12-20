@@ -84,6 +84,14 @@ export const RELEASES = [
             { id: 'deckHistoryFixes', icon: 'cards', guide: 'decks', to: 'my-decks' },
         ],
     },
+    {
+        version: '0.0.8',
+        date: '2026-12-21',
+        items: [
+            { id: 'selfSignup', icon: 'userPlus', guide: 'signup', to: 'open-signup' },
+            { id: 'upcomingHome', icon: 'calendar', guide: 'home', to: '/' },
+        ],
+    },
 ];
 
 export const LATEST_VERSION = RELEASES[RELEASES.length - 1].version;

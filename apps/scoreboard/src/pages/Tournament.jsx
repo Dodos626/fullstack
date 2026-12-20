@@ -27,6 +27,7 @@ import { usePageLeaderboard } from '../actions/ActionsContext';
 import { RecordGameSheet } from '../forms/RecordGameSheet';
 import { TournamentForm } from '../forms/TournamentForm';
 import { EntrantsSheet } from '../forms/EntrantsSheet';
+import { SignupPanel } from '../components/SignupPanel';
 import { Icon } from '../components/Icon';
 import { MatchResultSheet } from '../forms/MatchResultSheet';
 import { MatchLine } from '../components/MatchLine';
@@ -808,6 +809,15 @@ export const Tournament = () => {
 
                         {tournament.status === 'live' && (
                             <RoundTimer tournament={tournament} serverTime={data.serverTime} />
+                        )}
+
+                        {(data.signup.open || data.signup.entered) && (
+                            <SignupPanel
+                                data={data}
+                                busy={busy}
+                                setBusy={setBusy}
+                                onChanged={state.setData}
+                            />
                         )}
 
                         {tournament.status !== 'finished' && <LiveScreenLink id={tournament.id} />}

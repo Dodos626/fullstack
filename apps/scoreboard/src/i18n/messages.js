@@ -50,6 +50,38 @@ export const messages = {
             shortLink: 'Short link',
             shortLinkHint: 'Leave empty to generate from the name',
         },
+        signup: {
+            title: 'Sign-up',
+            upcoming: 'Upcoming',
+            startsAt: 'Starts',
+            settingHint:
+                'When open, players with a login can join or leave on their own until round 1 is paired. Add guests yourself.',
+            openOption: 'Open',
+            closedOption: 'Organiser only',
+            openShort: 'Sign-up open',
+            closedShort: 'Sign-up closed',
+            deadline: 'Sign-up closes (optional)',
+            deadlineHint: 'Leave empty to keep sign-up open until round 1 is paired.',
+            deadlineAfterStart: 'Sign-up must close before the tournament starts',
+            openTitle: 'Sign-up is open',
+            closedTitle: 'Sign-up is closed',
+            closesAt: 'Closes {when}',
+            join: 'Join',
+            leave: 'Leave',
+            joined: 'You’re in',
+            left: 'You left the tournament',
+            youreIn: 'You’re in',
+            signedUp: { one: '1 player signed up', other: '{n} players signed up' },
+            selfTag: 'signed up',
+            addToCalendar: 'Add to calendar',
+            loginToJoin: 'Log in to join',
+            blocked: {
+                started: 'The tournament has started.',
+                closed: 'Sign-up is closed. Ask the organiser to add you.',
+                deadline: 'The sign-up deadline has passed. Ask the organiser to add you.',
+                noPlayer: 'Your login isn’t linked to a player yet. Ask an admin.',
+            },
+        },
         home: {
             noLive: 'No tournaments are live right now.',
             tonight: 'Tonight · play again',
@@ -807,6 +839,10 @@ export const messages = {
                     title: 'What is happening now',
                     body: 'Only live tournaments appear here, up to three at first. Logged-in players see their table, opponents and reporting status; organisers can go straight to reviewing results.',
                 },
+                upcoming: {
+                    title: 'Coming up',
+                    body: 'Tournaments in the next two weeks. See how many have signed up, join with one tap when sign-up is open, and add the event to your calendar.',
+                },
                 more: {
                     title: 'More live events',
                     body: 'This button shows how many other tournaments are happening. Expand the list, then use Show fewer to collapse it.',
@@ -814,6 +850,16 @@ export const messages = {
                 leaderboards: {
                     title: 'Choose your game',
                     body: 'Open a leaderboard to record a game or view standings. Use game filters to narrow the list. When no tournaments are live, this is the main content.',
+                },
+            },
+            signup: {
+                panel: {
+                    title: 'Join the tournament',
+                    body: 'When the organiser opens sign-up, tap Join. You can leave again until round 1 is paired or the deadline passes. Guests without a login are added by the organiser.',
+                },
+                join: {
+                    title: 'One tap',
+                    body: 'Join or leave here. Add to calendar saves the date and time on your phone.',
                 },
             },
             decks: {
@@ -893,6 +939,10 @@ export const messages = {
                 },
             },
             tournament: {
+                signup: {
+                    title: 'Let players sign up',
+                    body: 'Set the start time and open sign-up in the last step when creating or editing a tournament. Players join themselves; you add guests and can still remove anyone before round 1.',
+                },
                 colors: {
                     title: 'Colours carry between rounds',
                     body: 'Magic 1v1 tables start with each player’s colours from their latest confirmed earlier round in this tournament that has colours. Change them in Details; the next round uses the new colours. Past results keep their recorded colours.',
@@ -1031,6 +1081,14 @@ export const messages = {
             versions: 'Versions',
             show: 'Show me',
             items: {
+                selfSignup: {
+                    title: 'Sign up yourself',
+                    body: 'Organisers can open sign-up with an optional deadline. Players with a login tap Join or Leave until round 1 is paired; guests are still added by the organiser.',
+                },
+                upcomingHome: {
+                    title: 'Upcoming tournaments',
+                    body: 'Home lists tournaments in the next two weeks with the start time, how many signed up and your status. Join from the card and add events to your calendar.',
+                },
                 tournamentDetails: {
                     title: 'Tournament game details',
                     body: 'Add decks, heroes and other details after Magic and Flesh and Blood tournament results, including player reports.',
@@ -1196,6 +1254,8 @@ export const messages = {
                 decksNext: 'Open a player profile and choose Decks to start the guide.',
                 statsNext: 'Open a leaderboard’s Stats tab to start the guide.',
                 app: 'Using the app',
+                signup: 'Signing up for tournaments',
+                signupNext: 'Open a tournament with sign-up open to start the guide.',
                 tournament: 'Running a tournament',
                 tournamentNext: 'Open one of your tournaments to start the guide',
                 account: 'Settings',
@@ -1500,6 +1560,39 @@ export const messages = {
             tagsHint: 'Χωρισμένες με κόμμα, π.χ. mtg, competitive',
             shortLink: 'Σύντομος σύνδεσμος',
             shortLinkHint: 'Κενό για αυτόματη δημιουργία από το όνομα',
+        },
+        signup: {
+            title: 'Δηλώσεις συμμετοχής',
+            upcoming: 'Επερχόμενα',
+            startsAt: 'Έναρξη',
+            settingHint:
+                'Όταν είναι ανοιχτές, οι παίκτες με λογαριασμό δηλώνουν ή αποσύρονται μόνοι τους μέχρι το ζευγάρωμα του 1ου γύρου. Τους καλεσμένους τους προσθέτεις εσύ.',
+            openOption: 'Ανοιχτές',
+            closedOption: 'Μόνο ο διοργανωτής',
+            openShort: 'Ανοιχτές δηλώσεις',
+            closedShort: 'Κλειστές δηλώσεις',
+            deadline: 'Λήξη δηλώσεων (προαιρετικά)',
+            deadlineHint: 'Άφησέ το κενό για να μένουν ανοιχτές μέχρι το ζευγάρωμα του 1ου γύρου.',
+            deadlineAfterStart: 'Οι δηλώσεις πρέπει να κλείνουν πριν ξεκινήσει το τουρνουά',
+            openTitle: 'Οι δηλώσεις είναι ανοιχτές',
+            closedTitle: 'Οι δηλώσεις έκλεισαν',
+            closesAt: 'Κλείνουν {when}',
+            join: 'Δήλωση',
+            leave: 'Αποχώρηση',
+            joined: 'Δηλώθηκες',
+            left: 'Αποχώρησες από το τουρνουά',
+            youreIn: 'Είσαι μέσα',
+            signedUp: { one: '1 παίκτης δηλωμένος', other: '{n} παίκτες δηλωμένοι' },
+            selfTag: 'αυτοδήλωση',
+            addToCalendar: 'Προσθήκη στο ημερολόγιο',
+            loginToJoin: 'Συνδέσου για να δηλωθείς',
+            blocked: {
+                started: 'Το τουρνουά έχει ξεκινήσει.',
+                closed: 'Οι δηλώσεις είναι κλειστές. Ζήτα από τον διοργανωτή να σε προσθέσει.',
+                deadline: 'Η προθεσμία δηλώσεων έληξε. Ζήτα από τον διοργανωτή να σε προσθέσει.',
+                noPlayer:
+                    'Ο λογαριασμός σου δεν έχει συνδεθεί ακόμα με παίκτη. Ζήτα από έναν διαχειριστή.',
+            },
         },
         home: {
             tonight: 'Απόψε · ξανά',
@@ -2300,6 +2393,10 @@ export const messages = {
                     title: 'Τι συμβαίνει τώρα',
                     body: 'Εδώ εμφανίζονται έως τρία ζωντανά τουρνουά. Οι συνδεδεμένοι παίκτες βλέπουν τραπέζι, αντιπάλους και κατάσταση αποτελέσματος· οι διοργανωτές πηγαίνουν κατευθείαν στον έλεγχο αποτελεσμάτων.',
                 },
+                upcoming: {
+                    title: 'Έρχονται',
+                    body: 'Τα τουρνουά των επόμενων δύο εβδομάδων. Δες πόσοι έχουν δηλωθεί, δηλώσου με ένα πάτημα όταν οι δηλώσεις είναι ανοιχτές και πρόσθεσέ το στο ημερολόγιό σου.',
+                },
                 more: {
                     title: 'Περισσότερα τουρνουά',
                     body: 'Το κουμπί δείχνει πόσα ακόμα τουρνουά διεξάγονται. Άνοιξε τη λίστα και πάτησε Λιγότερα για να τη μαζέψεις.',
@@ -2307,6 +2404,16 @@ export const messages = {
                 leaderboards: {
                     title: 'Διάλεξε παιχνίδι',
                     body: 'Άνοιξε βαθμολογία για καταγραφή αγώνα ή κατάταξη. Χρησιμοποίησε τα φίλτρα παιχνιδιών. Χωρίς ζωντανά τουρνουά, οι βαθμολογίες εμφανίζονται πρώτες.',
+                },
+            },
+            signup: {
+                panel: {
+                    title: 'Δήλωσε συμμετοχή',
+                    body: 'Όταν ο διοργανωτής ανοίξει τις δηλώσεις, πάτα Δήλωση. Μπορείς να αποσυρθείς μέχρι το ζευγάρωμα του 1ου γύρου ή τη λήξη της προθεσμίας. Τους καλεσμένους χωρίς λογαριασμό τους προσθέτει ο διοργανωτής.',
+                },
+                join: {
+                    title: 'Με ένα πάτημα',
+                    body: 'Δήλωση ή αποχώρηση από εδώ. Η Προσθήκη στο ημερολόγιο αποθηκεύει ημέρα και ώρα στο κινητό σου.',
                 },
             },
             decks: {
@@ -2381,6 +2488,10 @@ export const messages = {
                 action: {
                     title: 'Το τουρνουά σου',
                     body: 'Αυτό το κουμπί δείχνει πάντα το επόμενο βήμα: έναρξη, ζευγάρια γύρου, νέο τραπέζι ή λήξη.',
+                },
+                signup: {
+                    title: 'Άφησε τους παίκτες να δηλωθούν',
+                    body: 'Όρισε ώρα έναρξης και άνοιξε τις δηλώσεις στο τελευταίο βήμα της δημιουργίας ή επεξεργασίας. Οι παίκτες δηλώνονται μόνοι τους· εσύ προσθέτεις τους καλεσμένους και μπορείς να αφαιρέσεις όποιον θες πριν τον 1ο γύρο.',
                 },
                 colors: {
                     title: 'Χρώματα από γύρο σε γύρο',
@@ -2516,6 +2627,14 @@ export const messages = {
             versions: 'Εκδόσεις',
             show: 'Δείξε μου',
             items: {
+                selfSignup: {
+                    title: 'Δήλωσε μόνος σου',
+                    body: 'Οι διοργανωτές ανοίγουν δηλώσεις με προαιρετική προθεσμία. Οι παίκτες με λογαριασμό πατούν Δήλωση ή Αποχώρηση μέχρι το ζευγάρωμα του 1ου γύρου· τους καλεσμένους τους προσθέτει ο διοργανωτής.',
+                },
+                upcomingHome: {
+                    title: 'Επερχόμενα τουρνουά',
+                    body: 'Η αρχική δείχνει τα τουρνουά των επόμενων δύο εβδομάδων με ώρα έναρξης, δηλωμένους και την κατάστασή σου. Δηλώσου από την κάρτα και πρόσθεσε το τουρνουά στο ημερολόγιο.',
+                },
                 tournamentDetails: {
                     title: 'Λεπτομέρειες αγώνων τουρνουά',
                     body: 'Πρόσθεσε τράπουλες, ήρωες και άλλες λεπτομέρειες μετά τα αποτελέσματα τουρνουά Magic και Flesh and Blood, και στις αναφορές παικτών.',
@@ -2682,6 +2801,8 @@ export const messages = {
                 decksNext: 'Άνοιξε προφίλ παίκτη και επίλεξε Τράπουλες για να ξεκινήσει ο οδηγός.',
                 statsNext:
                     'Άνοιξε την καρτέλα Στατιστικά μιας βαθμολογίας για να ξεκινήσει ο οδηγός.',
+                signup: 'Δηλώσεις σε τουρνουά',
+                signupNext: 'Άνοιξε ένα τουρνουά με ανοιχτές δηλώσεις για να ξεκινήσει ο οδηγός.',
                 tournament: 'Διεξαγωγή τουρνουά',
                 tournamentNext: 'Άνοιξε ένα από τα τουρνουά σου για να ξεκινήσει ο οδηγός',
                 account: 'Ρυθμίσεις',

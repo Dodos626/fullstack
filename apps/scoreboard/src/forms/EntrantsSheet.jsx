@@ -32,7 +32,15 @@ export const EntrantsSheet = ({ open, data, onClose, onChanged }) => {
                                 className={`${dstyles.listItem} ${entry.dropped ? dstyles.dropped : ''}`}
                             >
                                 <Avatar player={entry} />
-                                <span className="grow ellipsis">{entry.displayName}</span>
+                                <span className="grow ellipsis">
+                                    {entry.displayName}
+                                    {entry.selfSignup && (
+                                        <span className="small muted">
+                                            {' '}
+                                            · {t('signup.selfTag')}
+                                        </span>
+                                    )}
+                                </span>
                                 <Button
                                     size="small"
                                     onClick={() =>

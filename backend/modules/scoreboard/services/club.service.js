@@ -6,8 +6,14 @@ const {
     ScoreboardTournament,
     ScoreboardGame,
     ScoreboardPlayer,
+    ScoreboardTournamentPlayer,
 } = require('../../../models');
 const { isEditor, serializeLeaderboard, audit, plain, canManage } = require('./shared');
+const { signupOf, signupBlock, isPublicDraft } = require('../scoreboard.signup');
+
+// Upcoming: draft tournaments from earlier today up to two weeks ahead.
+const UPCOMING_DAYS = 14;
+const UPCOMING_GRACE_HOURS = 12;
 
 // The app serves a single club. Its row lives in ScoreboardPlaces so the schema can
 // grow back into several clubs later; nothing outside this file needs to know that.
@@ -54,15 +60,37 @@ const getOverview = async (viewer) => {
     });
     const ids = leaderboards.map((leaderboard) => leaderboard.id);
 
-    const [tournaments, self] = await Promise.all([
+    const now = Date.now();
+    const [tournaments, drafts, self] = await Promise.all([
         ids.length
             ? ScoreboardTournament.findAll({
                   where: { leaderboardId: { [Op.in]: ids }, status: 'live' },
                   order: [['startsAt', 'DESC']],
               })
             : [],
+        ids.length
+            ? ScoreboardTournament.findAll({
+                  where: {
+                      leaderboardId: { [Op.in]: ids },
+                      status: 'draft',
+                      startsAt: {
+                          [Op.gte]: new Date(now - UPCOMING_GRACE_HOURS * 3_600_000),
+                          [Op.lte]: new Date(now + UPCOMING_DAYS * 86_400_000),
+                      },
+                  },
+                  order: [['startsAt', 'ASC']],
+              })
+            : [],
         viewer ? ScoreboardPlayer.findOne({ where: { userId: viewer.id } }) : null,
     ]);
+    // Members see every draft; everyone else only those open for sign-up.
+    const upcoming = drafts.filter((event) => isEditor(viewer) || isPublicDraft(event));
+    const entries = upcoming.length
+        ? await ScoreboardTournamentPlayer.findAll({
+              where: { tournamentId: { [Op.in]: upcoming.map((event) => event.id) } },
+              attributes: ['tournamentId', 'playerId'],
+          })
+        : [];
     const byId = new Map(leaderboards.map((entry) => [entry.id, entry]));
     const tables =
         self && tournaments.length
@@ -130,6 +158,29 @@ const getOverview = async (viewer) => {
                 slug: byId.get(tournament.leaderboardId)?.slug,
             },
         })),
+        upcoming: upcoming.map((event) => {
+            const players = entries.filter((entry) => entry.tournamentId === event.id);
+            const leaderboard = byId.get(event.leaderboardId);
+            return {
+                id: event.id,
+                name: event.name,
+                kind: event.kind,
+                startsAt: event.startsAt,
+                entrants: players.length,
+                leaderboard: {
+                    id: event.leaderboardId,
+                    name: leaderboard?.name,
+                    slug: leaderboard?.slug,
+                    gameType: leaderboard?.gameType,
+                    format: leaderboard?.format,
+                },
+                signup: {
+                    ...signupOf(event),
+                    entered: Boolean(self && players.some((entry) => entry.playerId === self.id)),
+                    blocked: viewer ? signupBlock(event, { player: self }) : 'login',
+                },
+            };
+        }),
     };
 };
 

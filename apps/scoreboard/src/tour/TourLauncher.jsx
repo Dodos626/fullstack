@@ -171,6 +171,7 @@ export const TourLauncher = ({ startPage, hintsOnly }) => {
                         const { to, note } = guideDestination(item.to, {
                             me,
                             leaderboards: club.data?.leaderboards,
+                            upcoming: club.data?.upcoming,
                         });
                         if (to) navigate(to);
                         if (note) toast(t(note));

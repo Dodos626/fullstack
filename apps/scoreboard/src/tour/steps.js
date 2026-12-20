@@ -53,12 +53,13 @@ export const TOURS = {
         steps: [{ id: 'undo', target: ['undo'] }],
     },
     tournament: {
-        version: 3,
+        version: 4,
         kind: 'hint',
         audience: 'member',
         // Only once the tournament is running, so every step has something to point at.
         requires: 'tournamentTimer',
         steps: [
+            { id: 'signup' },
             { id: 'action', target: ['tournamentAction'] },
             { id: 'tables', target: ['tournamentTable'] },
             // Only Magic 1v1 tables carry this marker.
@@ -111,13 +112,25 @@ export const TOURS = {
         steps: [{ id: 'picker', target: ['rivalryPicker'] }],
     },
     home: {
+        version: 2,
         kind: 'hint',
         audience: 'all',
         requires: 'homeLeaderboards',
         steps: [
             { id: 'live', target: ['homeLive'] },
+            { id: 'upcoming', target: ['homeUpcoming'] },
             { id: 'more', target: ['homeMoreLive'] },
             { id: 'leaderboards', target: ['homeLeaderboards'] },
+        ],
+    },
+    // A draft tournament with sign-up open.
+    signup: {
+        kind: 'hint',
+        audience: 'all',
+        requires: 'signupPanel',
+        steps: [
+            { id: 'panel', target: ['signupPanel'] },
+            { id: 'join', target: ['signupJoin'] },
         ],
     },
     decks: {

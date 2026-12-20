@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import styles from './pages.module.css';
 import {
     Badge,
@@ -21,8 +22,55 @@ import { useTitle } from '../hooks/useTitle';
 import { useGames } from '../games/GamesContext';
 import { GameMark } from '../components/GameMark';
 import { useSearchParam } from '../hooks/useSearchParam';
+import { CalendarLink, SignupButton } from '../components/SignupPanel';
 
 const HOME_LIVE = 3;
+
+// A tournament coming up: when, what, how many signed up, and Join / Leave.
+// The list refreshes on its own after Join / Leave (every view reloads after a change).
+const UpcomingCard = ({ event }) => {
+    const { t, formatDate } = useI18n();
+    const [busy, setBusy] = useState(false);
+    return (
+        <Card className="stack" style={{ gap: 8 }}>
+            <Link to={`/tournaments/${event.id}`} className="spread" style={{ color: 'inherit' }}>
+                <span className="grow" style={{ minWidth: 0 }}>
+                    <strong className="ellipsis" style={{ display: 'block' }}>
+                        {event.name}
+                    </strong>
+                    <span className="small muted">
+                        {formatDate(event.startsAt, {
+                            weekday: 'short',
+                            day: 'numeric',
+                            month: 'short',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                        })}
+                        {' · '}
+                        {event.leaderboard.name}
+                    </span>
+                </span>
+                <GameMark gameType={event.leaderboard.gameType} size={24} />
+            </Link>
+            <span className="small">
+                {t('signup.signedUp', { n: event.entrants })}
+                {event.signup.entered ? ` · ${t('signup.youreIn')}` : ''}
+                {!event.signup.open ? ` · ${t('signup.closedShort')}` : ''}
+            </span>
+            {event.signup.open && (
+                <div className="row-wrap" style={{ alignItems: 'center' }}>
+                    <SignupButton
+                        tournamentId={event.id}
+                        signup={event.signup}
+                        busy={busy}
+                        setBusy={setBusy}
+                    />
+                    <CalendarLink tournamentId={event.id} />
+                </div>
+            )}
+        </Card>
+    );
+};
 
 const LeaderboardCard = ({ leaderboard }) => {
     const { t, label } = useI18n();
@@ -198,6 +246,15 @@ export const Home = () => {
                                                   })}
                                         </Button>
                                     )}
+                                </div>
+                            </Section>
+                        )}
+                        {data.upcoming?.length > 0 && (
+                            <Section title={t('signup.upcoming')}>
+                                <div className="stack" data-tour="homeUpcoming">
+                                    {data.upcoming.map((event) => (
+                                        <UpcomingCard key={event.id} event={event} />
+                                    ))}
                                 </div>
                             </Section>
                         )}

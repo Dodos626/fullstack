@@ -174,31 +174,88 @@ Config is stored in `ScoreboardTournaments.meta` (structure, scoring, rounds, cu
 - [x] In-app confirm dialog instead of `window.confirm`; Back never leaves the app
 - [x] Any change refreshes open screens in the background (`api` mutations bump a data version)
 
-## Phase 2 — Running events (next)
+## Road to 0.1.0 (current)
 
-- [ ] Round robin generator for small groups
-- [ ] Players can report their own table result; a member confirms it
+Each release: confirm the version with the owner, release notes and guides in English and
+Greek, version in `package.json`, `package-lock.json`, `public/sw.js` and `releases.js`,
+backend tests, code review, phone browser check in both languages, then deploy.
+
+Out of scope for now: seasons (archive leaderboards manually), check-in, printing,
+merging duplicate players, player privacy, waitlists and tournament size limits.
+
+### 0.0.8 — Getting to the event
+
+- [x] Self sign-up
+    - [x] Organisers mark a draft tournament "Open for sign-up", with an optional deadline
+    - [x] Players with a login and a player profile can Join / Leave until round 1 is paired
+    - [x] Guests (player profiles without a login) are added by organisers as today
+    - [x] Sign-ups record when the player joined and that they joined themselves
+    - [x] Joins and leaves go into the audit log
+    - [x] Clear reason when a player can't join (closed, deadline passed, no player profile)
+    - [x] Entrant list marks who signed up themselves
+- [x] Upcoming on home
+    - [x] Draft tournaments starting within 14 days, between Live and Leaderboards
+    - [x] Date and time, format, number signed up, your status, Join button
+    - [x] Hidden when nothing is scheduled
+    - [x] Add to calendar (.ics download)
+- [x] Guides: update the home guide, add a sign-up guide (replayable, linked from What's new)
+- [x] Tests: closed sign-up, deadline, started event, login without player, form settings,
+      calendar file; join/leave, upcoming list and audit checked through the API and browser
+
+### 0.0.9 — During the event
+
+- [ ] Late player
+    - [ ] Organiser adds a player after round 1 and chooses Bye or Loss for missed rounds
+    - [ ] Standings and tiebreakers count the missed rounds accordingly
+    - [ ] Not allowed in elimination brackets
+- [ ] Tournament notifications (live tournaments, active non-dropped players with a login only)
+    - [ ] New pairing: round, table and opponent
+    - [ ] 5 minutes left in the round
+    - [ ] Time's up: only players whose table has no result, with "Report your result"
+    - [ ] Confirm needed: the opponent reported a result
+    - [ ] Organiser "Remind" button on an unreported table, limited per table
+    - [ ] One on/off switch per device, asked when joining a tournament or opening your table
+    - [ ] iPhone: explain that notifications need the app on the home screen
+    - [ ] Backend: `web-push`, keys in production settings, round-clock timer, safe failures
+- [ ] Final results with prizes
+    - [ ] Organisers enter prizes per finishing place
+    - [ ] Final results card and shareable image for finished tournaments
+
+### 0.0.10 — Players and decks
+
+- [ ] Deck page: match history, results over time, best and worst matchups
+- [ ] Saved decks for more games: constructed Magic (name and colours), board-game factions
+      or leaders; one shared deck definition per game
+- [ ] Optional decklist link (Moxfield, Archidekt, Fabrary, …), no card import
+- [ ] Attendance badges: first event, weekly streaks, 10 / 25 / 50 events
+- [ ] Player of the month: 1 point per event + 1 point per match win; ties by win rate, then
+      matches played; at least 2 events in the month
+
+### 0.1.0 — Club operations and polish
+
+- [ ] CSV export: leaderboard standings, leaderboard games, tournament standings and
+      results; members and admins only; same visibility rules as the app
+- [ ] Undo from the audit log: restore deleted games, players, leaderboards and challenges,
+      undo game edits; blocked with a clear message when something newer depends on it
+- [ ] Fix the cut-off "Compare with another player" button on phones
+- [ ] Small UX polish from the 0.0.7 review
+- [ ] Re-review every guide, What's new and Account → Versions
+- [ ] Full event night tested on a phone in English and Greek
+
+### Later (not planned yet)
+
 - [ ] Real-time updates over the existing Socket.IO server instead of polling
-
-## Phase 3 — Richer stats and games
-
-- [ ] League (replaces seasons): to be designed with the club
-
-- [ ] Win rate per commander, per colour identity, per archetype, across the whole site
-- [ ] Rating (Elo/Glicko for 1v1, multiplayer TrueSkill-style for pods) computed from stored results
-- [ ] MTG: how the game was won (combat, commander damage, combo, alt-win), turn order / who went first, saved decks per player
-- [ ] FaB: who went first, life remaining, matchup table (hero vs hero)
-- [ ] Board game catalog: more titles and covers (BoardGameGeek needs an approved app and token)
-- [ ] More games through the registry: Pokémon TCG, Lorcana, Warhammer, chess
+- [ ] Win rate per commander, colour identity and archetype across the whole site
+- [ ] Rating (Elo/Glicko for 1v1, TrueSkill-style for pods) from stored results
+- [ ] MTG: how the game was won, turn order / who went first
+- [ ] FaB: who went first, life remaining, hero vs hero matchup table
+- [ ] More board game titles and covers; more games (Pokémon TCG, Lorcana, Warhammer, chess)
 - [ ] "Leaderboard of leaderboards": most active player, most wins across the club
-
-## Phase 4 — Community and polish
-
-- [ ] CSV export of a leaderboard or a tournament
 - [ ] Players claim their profile and edit their own name/photo
-- [ ] Event calendar and sign-ups for upcoming tournaments
-- [ ] Undo for recent changes from the activity log
 - [ ] Database-backed API tests and browser tests for the main flows
+
+Done since the earlier plan: round robin, player result reports with confirmation, saved decks
+per player (0.0.7).
 
 ## Adding a new game
 
