@@ -1,11 +1,17 @@
 const { pointsFor } = require('./scoreboard.results');
+const { monthOf, nightOf, lastMonths } = require('./scoreboard.time');
+const {
+    RESULT_CODE,
+    rate,
+    byPlayedAt,
+    opponentsOf,
+    tally,
+    longestRun,
+    trailingRun,
+} = require('./scoreboard.util');
 
 // All functions take plain completed games shaped as
 // { id, shape, playedAt, meta, pointsConfig, participants: [{ playerId, team, placement, result, meta }] }
-
-const RESULT_CODE = { win: 'W', draw: 'D', loss: 'L' };
-
-const byPlayedAt = (a, b) => new Date(a.playedAt) - new Date(b.playedAt) || a.id - b.id;
 
 const emptyRow = (playerId) => ({
     playerId,
@@ -25,26 +31,11 @@ const emptyRow = (playerId) => ({
 });
 
 const streakFromResults = (results) => {
-    if (results.length === 0) {
-        return { streak: null, bestWinStreak: 0 };
-    }
-
-    let best = 0;
-    let run = 0;
-
-    for (const result of results) {
-        run = result === 'win' ? run + 1 : 0;
-        best = Math.max(best, run);
-    }
-
-    const last = results.at(-1);
-    let count = 0;
-
-    for (let index = results.length - 1; index >= 0 && results[index] === last; index -= 1) {
-        count += 1;
-    }
-
-    return { streak: { type: RESULT_CODE[last], count }, bestWinStreak: best };
+    const last = trailingRun(results);
+    return {
+        streak: last ? { type: RESULT_CODE[last.value], count: last.count } : null,
+        bestWinStreak: longestRun(results, 'win'),
+    };
 };
 
 const computeStandings = (games) => {
@@ -58,10 +49,7 @@ const computeStandings = (games) => {
             }
 
             const row = rows.get(participant.playerId) || emptyRow(participant.playerId);
-            row.games += 1;
-            row.wins += participant.result === 'win' ? 1 : 0;
-            row.draws += participant.result === 'draw' ? 1 : 0;
-            row.losses += participant.result === 'loss' ? 1 : 0;
+            tally(row, participant.result);
             row.points += pointsFor(game.pointsConfig, game.shape, participant);
             row.lastPlayedAt = game.playedAt;
             if (Number.isFinite(participant.score)) {
@@ -80,7 +68,7 @@ const computeStandings = (games) => {
         const results = history.get(row.playerId);
         return {
             ...row,
-            winRate: row.games ? Math.round((row.wins / row.games) * 1000) / 10 : 0,
+            winRate: rate(row.wins, row.games),
             averageScore: row.scoredGames
                 ? Math.round((row.totalScore / row.scoredGames) * 10) / 10
                 : null,
@@ -109,15 +97,6 @@ const computeStandings = (games) => {
 
     return standings;
 };
-
-const opponentsOf = (game, participant) =>
-    game.participants.filter((other) => {
-        if (other.playerId === participant.playerId || !other.result) {
-            return false;
-        }
-
-        return game.shape !== 'teams' || other.team !== participant.team;
-    });
 
 const computeHeadToHead = (games, playerId) => {
     const records = new Map();
@@ -158,64 +137,6 @@ const computeHeadToHead = (games, playerId) => {
     return [...records.values()].sort((a, b) => b.games - a.games || b.wins - a.wins);
 };
 
-const addValueStat = (stats, key, value, won) => {
-    const values = Array.isArray(value) ? value : [value];
-    const bucket = stats[key] || new Map();
-
-    for (const entry of values) {
-        if (entry === undefined || entry === null || entry === '') {
-            continue;
-        }
-
-        const id = typeof entry === 'string' ? entry.trim() : String(entry);
-        const current = bucket.get(id.toLowerCase()) || { value: id, games: 0, wins: 0 };
-        current.games += 1;
-        current.wins += won ? 1 : 0;
-        bucket.set(id.toLowerCase(), current);
-    }
-
-    stats[key] = bucket;
-};
-
-const computeFieldStats = (
-    games,
-    { gameFieldKeys = [], participantFieldKeys = [], playerId } = {}
-) => {
-    const stats = {};
-
-    for (const game of games) {
-        const participants = game.participants.filter(
-            (participant) =>
-                participant.result && (playerId === undefined || participant.playerId === playerId)
-        );
-
-        for (const participant of participants) {
-            const won = participant.result === 'win';
-
-            for (const key of participantFieldKeys) {
-                addValueStat(stats, key, participant.meta?.[key], won);
-            }
-
-            for (const key of gameFieldKeys) {
-                addValueStat(stats, key, game.meta?.[key], won);
-            }
-        }
-    }
-
-    return Object.fromEntries(
-        Object.entries(stats).map(([key, bucket]) => [
-            key,
-            [...bucket.values()]
-                .map((entry) => ({
-                    ...entry,
-                    winRate: Math.round((entry.wins / entry.games) * 1000) / 10,
-                }))
-                .sort((a, b) => b.games - a.games || b.wins - a.wins)
-                .slice(0, 25),
-        ])
-    );
-};
-
 // Distinct values of each game field with how many games used them, grouped
 // case-insensitively like the filter itself, most used first.
 const computeFilterOptions = (games, keys = []) =>
@@ -241,32 +162,10 @@ const computeFilterOptions = (games, keys = []) =>
         })
     );
 
-const rate = (wins, games) => (games ? Math.round((wins / games) * 1000) / 10 : 0);
 const average = (values) =>
     values.length
         ? Math.round((values.reduce((sum, value) => sum + value, 0) / values.length) * 100) / 100
         : null;
-const monthKey = (date) => new Date(date).toISOString().slice(0, 7);
-
-const lastMonths = (count, now = new Date()) => {
-    const months = [];
-    const cursor = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-    for (let index = 0; index < count; index += 1) {
-        months.unshift(cursor.toISOString().slice(0, 7));
-        cursor.setUTCMonth(cursor.getUTCMonth() - 1);
-    }
-    return months;
-};
-
-const longestRun = (results, type) => {
-    let best = 0;
-    let run = 0;
-    for (const result of results) {
-        run = result === type ? run + 1 : 0;
-        best = Math.max(best, run);
-    }
-    return best;
-};
 
 // Who finished ahead of whom when two players met as opponents.
 const meetingOutcome = (a, b) => {
@@ -326,10 +225,7 @@ const computeRivalry = (games, a, b, { gameFieldKeys = [], participantFieldKeys 
         const teammates = game.shape === 'coop' || (game.shape === 'teams' && pa.team === pb.team);
 
         if (teammates) {
-            together.games += 1;
-            together.wins += pa.result === 'win' ? 1 : 0;
-            together.losses += pa.result === 'loss' ? 1 : 0;
-            together.draws += pa.result === 'draw' ? 1 : 0;
+            tally(together, pa.result);
             continue;
         }
 
@@ -379,15 +275,7 @@ const computeRivalry = (games, a, b, { gameFieldKeys = [], participantFieldKeys 
         });
     }
 
-    const lastOutcome = outcomes.at(-1);
-    let currentCount = 0;
-    for (
-        let index = outcomes.length - 1;
-        index >= 0 && outcomes[index] === lastOutcome;
-        index -= 1
-    ) {
-        currentCount += 1;
-    }
+    const current = trailingRun(outcomes);
 
     return {
         record: {
@@ -397,7 +285,7 @@ const computeRivalry = (games, a, b, { gameFieldKeys = [], participantFieldKeys 
         },
         gameWins: { a: aGameWins.count, b: bGameWins.count },
         together: { ...together, winRate: rate(together.wins, together.games) },
-        streak: lastOutcome ? { holder: lastOutcome, count: currentCount } : null,
+        streak: current ? { holder: current.value, count: current.count } : null,
         longestStreak: { a: longestRun(outcomes, 'a'), b: longestRun(outcomes, 'b') },
         averagePlacement: { a: average(aPlacements), b: average(bPlacements) },
         byLeaderboard: [...byLeaderboard.values()].sort((x, y) => y.games - x.games),
@@ -441,14 +329,12 @@ const computePlayerInsights = (games, playerId, { now = new Date() } = {}) => {
         const won = self.result === 'win';
         const points = pointsFor(game.pointsConfig, game.shape, self);
         results.push(self.result);
-        days.add(new Date(game.playedAt).toISOString().slice(0, 10));
+        days.add(nightOf(game.playedAt));
 
-        const shape = byShape[game.shape] || { games: 0, wins: 0, draws: 0, losses: 0 };
-        shape.games += 1;
-        shape.wins += won ? 1 : 0;
-        shape.draws += self.result === 'draw' ? 1 : 0;
-        shape.losses += self.result === 'loss' ? 1 : 0;
-        byShape[game.shape] = shape;
+        byShape[game.shape] = tally(
+            byShape[game.shape] || { games: 0, wins: 0, draws: 0, losses: 0 },
+            self.result
+        );
 
         const gameType = game.leaderboard?.gameType;
         if (gameType) {
@@ -469,7 +355,7 @@ const computePlayerInsights = (games, playerId, { now = new Date() } = {}) => {
             placements[self.placement] = (placements[self.placement] || 0) + 1;
         }
 
-        const month = monthly.get(monthKey(game.playedAt));
+        const month = monthly.get(monthOf(game.playedAt));
         if (month) {
             month.games += 1;
             month.wins += won ? 1 : 0;
@@ -511,9 +397,7 @@ const computePlayerInsights = (games, playerId, { now = new Date() } = {}) => {
         })),
         pointsTimeline: pointsTimeline.slice(-60),
         daysPlayed: days.size,
-        firstPlayedAt:
-            ordered.find((game) => game.participants.some((entry) => entry.playerId === playerId))
-                ?.playedAt || null,
+        firstPlayedAt: pointsTimeline[0]?.playedAt || null,
     };
 };
 
@@ -541,10 +425,11 @@ const computeLeaderboardInsights = (games, { numericKeys = [], now = new Date() 
     const pairs = new Map();
     const sizes = [];
     const numeric = Object.fromEntries(numericKeys.map((key) => [key, []]));
-    const firstPlaceDistribution = {};
+    // Free-for-all games per table size.
+    const podSizes = {};
 
     for (const game of games) {
-        const month = monthly.get(monthKey(game.playedAt));
+        const month = monthly.get(monthOf(game.playedAt));
         if (month) {
             month.games += 1;
         }
@@ -584,7 +469,7 @@ const computeLeaderboardInsights = (games, { numericKeys = [], now = new Date() 
 
         if (game.shape === 'ffa') {
             const size = game.participants.length;
-            firstPlaceDistribution[size] = (firstPlaceDistribution[size] || 0) + 1;
+            podSizes[size] = (podSizes[size] || 0) + 1;
         }
     }
 
@@ -610,7 +495,7 @@ const computeLeaderboardInsights = (games, { numericKeys = [], now = new Date() 
                     y.games - x.games || Math.abs(x.aWins - x.bWins) - Math.abs(y.aWins - y.bWins)
             )
             .slice(0, 8),
-        podSizes: firstPlaceDistribution,
+        podSizes,
     };
 };
 
@@ -705,7 +590,11 @@ const valuesOf = (raw) =>
 //   seats:      win rate by seat / turn order, where seats were recorded
 //   tableSizes: win rate of a seat at each table size (free-for-all)
 //   players:    each player's most played and best value per field
-const computeBreakdowns = (games, { participantFieldKeys = [], gameFieldKeys = [] } = {}) => {
+// With `playerId`, only that player's own results count.
+const computeBreakdowns = (
+    games,
+    { participantFieldKeys = [], gameFieldKeys = [], playerId } = {}
+) => {
     const fields = Object.fromEntries(
         [...participantFieldKeys, ...gameFieldKeys].map((key) => [key, new Map()])
     );
@@ -726,7 +615,11 @@ const computeBreakdowns = (games, { participantFieldKeys = [], gameFieldKeys = [
 
     for (const game of games) {
         const players = game.participants.filter((entry) => entry.result);
-        for (const participant of players) {
+        const counted =
+            playerId === undefined
+                ? players
+                : players.filter((entry) => entry.playerId === playerId);
+        for (const participant of counted) {
             for (const key of participantFieldKeys) {
                 add(fields[key], participant.meta?.[key], game, participant);
                 const picks = playerPicks.get(participant.playerId) || {};
@@ -746,7 +639,7 @@ const computeBreakdowns = (games, { participantFieldKeys = [], gameFieldKeys = [
         }
 
         // Value vs value records, from both sides, for 1v1 games.
-        if (game.shape === '1v1' && players.length === 2) {
+        if (playerId === undefined && game.shape === '1v1' && players.length === 2) {
             const [a, b] = players;
             for (const key of participantFieldKeys) {
                 const left =
@@ -769,11 +662,7 @@ const computeBreakdowns = (games, { participantFieldKeys = [], gameFieldKeys = [
                                 draws: 0,
                                 losses: 0,
                             };
-                            record.games += 1;
-                            record.wins += self.result === 'win' ? 1 : 0;
-                            record.draws += self.result === 'draw' ? 1 : 0;
-                            record.losses += self.result === 'loss' ? 1 : 0;
-                            matchups[key].set(id, record);
+                            matchups[key].set(id, tally(record, self.result));
                         }
                     }
                 }
@@ -822,11 +711,41 @@ const computeBreakdowns = (games, { participantFieldKeys = [], gameFieldKeys = [
     };
 };
 
+// Win rates per stat field value (the `stats` of leaderboards, profiles and combined
+// standings): the field rows of computeBreakdowns, most played first.
+// Every requested key is listed (empty when unused) once any result was counted.
+const fieldStatsOf = (
+    breakdowns,
+    games,
+    { participantFieldKeys = [], gameFieldKeys = [], playerId } = {}
+) => {
+    const counted = games.some((game) =>
+        game.participants.some(
+            (entry) => entry.result && (playerId === undefined || entry.playerId === playerId)
+        )
+    );
+    return Object.fromEntries(
+        (counted ? [...new Set([...participantFieldKeys, ...gameFieldKeys])] : []).map((key) => [
+            key,
+            (breakdowns.fields[key] || []).slice(0, 25).map(({ value, wins, winRate, ...row }) => ({
+                value,
+                games: row.games,
+                wins,
+                winRate,
+            })),
+        ])
+    );
+};
+
+const computeFieldStats = (games, options = {}) =>
+    fieldStatsOf(computeBreakdowns(games, options), games, options);
+
 module.exports = {
     computeBreakdowns,
     computeStandings,
     computeHeadToHead,
     computeFieldStats,
+    fieldStatsOf,
     computeFilterOptions,
     streakFromResults,
     computeRivalry,

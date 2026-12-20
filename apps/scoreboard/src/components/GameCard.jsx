@@ -19,15 +19,15 @@ const groupByTeam = (participants) => {
 };
 
 // A participant's place marker: team, placement, or nothing for co-op games.
-export const placeLabel = (game, entry) =>
+export const placeLabel = (game, entry, t) =>
     game.shape === 'coop'
         ? ''
         : game.shape === 'teams'
-          ? `T${entry.team}`
+          ? t('game.teamShort', { n: entry.team })
           : (entry.placement ?? '·');
 
 const Versus = ({ game, participantFields }) => {
-    const { label } = useI18n();
+    const { t, label } = useI18n();
     const [a, b] = game.participants;
     const hasScore = a.score !== null && a.score !== undefined;
     const side = (entry) => (
@@ -47,7 +47,7 @@ const Versus = ({ game, participantFields }) => {
             {side(a)}
             <span className={styles.versusScore}>
                 {game.status !== 'completed'
-                    ? 'vs'
+                    ? t('game.vs')
                     : hasScore
                       ? `${a.score}–${b.score}`
                       : a.result === 'draw'
@@ -76,7 +76,7 @@ const Lineup = ({ game, participantFields }) => {
                     key={entry.playerId}
                     className={`${styles.lineupRow} ${entry.result === 'win' ? styles.lineupWinner : ''}`}
                 >
-                    <span className={styles.lineupPlace}>{placeLabel(game, entry)}</span>
+                    <span className={styles.lineupPlace}>{placeLabel(game, entry, t)}</span>
                     <span className="grow">
                         <span className={styles.title}>{entry.player?.displayName}</span>
                         <span className={styles.lineupMeta}>

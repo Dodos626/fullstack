@@ -4,7 +4,7 @@
 // (en and el). Keep package.json's "version" the same as the latest entry.
 //
 // Returning users see one pop-up with every version newer than the one they last saw;
-// new users start at the latest version. Account → About lists every version.
+// new users start at the latest version. Account → Versions lists every version.
 //
 // item: { id, icon, audience?: 'all' | 'member' | 'admin', guide?: tour id from steps.js,
 //         to?: path to open for "Show me", phone?: only on phones }
@@ -122,6 +122,16 @@ export const RELEASES = [
             { id: 'moreDecks', icon: 'layers', guide: 'decks', to: 'my-decks' },
             { id: 'attendanceBadges', icon: 'award' },
             { id: 'playerOfMonth', icon: 'crown', guide: 'home', to: '/' },
+        ],
+    },
+    {
+        version: '0.0.11',
+        date: '2026-12-20',
+        items: [
+            { id: 'fixesTournaments', icon: 'trophy' },
+            { id: 'fasterOffline', icon: 'zap' },
+            { id: 'clubTime', icon: 'calendar' },
+            { id: 'smoother', icon: 'check' },
         ],
     },
 ];

@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import styles from './Sheet.module.css';
 import { useI18n } from '../i18n/I18nContext';
 import { Icon } from './Icon';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 
 // Bottom sheet on phones, centered dialog on wider screens.
 // `confirmClose` (a message) asks before closing by backdrop, Escape or the close button,
@@ -10,6 +11,7 @@ import { Icon } from './Icon';
 export const Sheet = ({ open, title, onClose, children, footer, confirmClose }) => {
     const { t } = useI18n();
     const panel = useRef(null);
+    const titleId = useId();
     const [asking, setAsking] = useState(false);
     const requestClose = () => (confirmClose ? setAsking(true) : onClose());
     // Escape dismisses the inner discard prompt first; otherwise it asks to close.
@@ -19,12 +21,13 @@ export const Sheet = ({ open, title, onClose, children, footer, confirmClose }) 
         closeRef.current = onEscape;
     });
 
+    useFocusTrap(panel, open);
+
     useEffect(() => {
         if (!open) {
             return undefined;
         }
 
-        const previous = document.activeElement;
         const onKey = (event) => {
             if (event.key === 'Escape') {
                 closeRef.current();
@@ -32,12 +35,10 @@ export const Sheet = ({ open, title, onClose, children, footer, confirmClose }) 
         };
         document.addEventListener('keydown', onKey);
         document.body.style.overflow = 'hidden';
-        panel.current?.focus();
 
         return () => {
             document.removeEventListener('keydown', onKey);
             document.body.style.overflow = '';
-            previous?.focus?.();
         };
     }, [open]);
 
@@ -52,13 +53,13 @@ export const Sheet = ({ open, title, onClose, children, footer, confirmClose }) 
                 className={styles.panel}
                 role="dialog"
                 aria-modal="true"
-                aria-label={title}
+                aria-labelledby={titleId}
                 tabIndex={-1}
                 onClick={(event) => event.stopPropagation()}
             >
                 <div className={styles.handle} aria-hidden="true" />
                 <header className={styles.header}>
-                    <h2>{title}</h2>
+                    <h2 id={titleId}>{title}</h2>
                     <button
                         type="button"
                         className={styles.close}
@@ -74,9 +75,9 @@ export const Sheet = ({ open, title, onClose, children, footer, confirmClose }) 
                     <div
                         className={styles.confirm}
                         role="alertdialog"
-                        aria-label={confirmClose.title}
+                        aria-labelledby={`${titleId}-confirm`}
                     >
-                        <strong>{confirmClose.title}</strong>
+                        <strong id={`${titleId}-confirm`}>{confirmClose.title}</strong>
                         <span className="small muted">{confirmClose.body}</span>
                         <div className={styles.confirmActions}>
                             <button

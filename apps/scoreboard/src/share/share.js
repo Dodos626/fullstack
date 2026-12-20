@@ -33,11 +33,12 @@ const FONT_FACES = [
     `800 40px ${FONTS.heading}`,
     `700 40px ${FONTS.display}`,
     `400 40px ${FONTS.body}`,
+    `500 40px ${FONTS.body}`,
     `600 40px ${FONTS.body}`,
     `700 40px ${FONTS.body}`,
 ];
 
-// Loads Latin and Greek subsets of the page fonts before drawing.
+// Loads the Latin and Greek subsets (self-hosted, see main.jsx) of every weight drawn.
 const loadFonts = async () => {
     if (!document.fonts) {
         return;

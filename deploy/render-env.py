@@ -4,8 +4,16 @@ import os
 
 
 def quote(value):
-    # Compose single-quoted values preserve $, #, spaces, and embedded newlines.
-    return "'" + value.replace("'", "\\'") + "'"
+    # Compose dotenv: single quotes can't hold a trailing backslash or a quote, so use double
+    # quotes and escape what Compose interprets there (backslash, quote, $ and newlines).
+    escaped = (
+        value.replace("\\", "\\\\")
+        .replace('"', '\\"')
+        .replace("$", "\\$")
+        .replace("\n", "\\n")
+        .replace("\r", "\\r")
+    )
+    return f'"{escaped}"'
 
 
 for name in ("APP_DOMAIN", "DB_PASSWORD", "JWT_ACCESS_SECRET", "JWT_REFRESH_SECRET"):

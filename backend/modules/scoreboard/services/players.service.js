@@ -27,6 +27,7 @@ const {
     tournamentFinish,
     summarizeTournaments,
 } = require('../scoreboard.summary');
+const { yearOf, yearRange } = require('../scoreboard.time');
 const { HttpError, notFound } = require('../scoreboard.errors');
 const {
     isEditor,
@@ -35,7 +36,6 @@ const {
     serializePlayer,
     serializeGame,
     gameIncludes,
-    loadStatGames,
     matchesFilter,
     attachPlayers,
     audit,
@@ -44,8 +44,23 @@ const {
 } = require('./shared');
 const { statFieldKeys } = require('./leaderboards.service');
 const { getTournament } = require('./tournaments.service');
-const { loadTournamentResults } = require('./badges.service');
+const { badgeContext } = require('./badges.service');
 const { completedChallenges } = require('./challenges.service');
+const {
+    loadTimeline,
+    visibleLeaderboardIds,
+    visibleGames,
+    gamesOf,
+} = require('./timeline.service');
+
+// The visible leaderboards among the given games', in id order.
+const leaderboardsOf = (timeline, games, viewer) => {
+    const visible = visibleLeaderboardIds(viewer, timeline.leaderboards);
+    const ids = new Set(games.map((game) => game.leaderboardId));
+    return [...timeline.leaderboards.values()].filter(
+        (leaderboard) => ids.has(leaderboard.id) && visible.has(leaderboard.id)
+    );
+};
 
 const searchPlayers = async (viewer, { q }) => {
     const where = {};
@@ -152,36 +167,31 @@ const getPlayerProfile = async (username, viewer) => {
         throw notFound('Player');
     }
 
-    const allGames = await loadStatGames({}, { participantWhere: player.id });
-    const leaderboardIds = [...new Set(allGames.map((game) => game.leaderboardId))];
-    const leaderboards = leaderboardIds.length
-        ? await ScoreboardLeaderboard.findAll({
-              where: { id: { [Op.in]: leaderboardIds } },
-          })
-        : [];
-    const visible = leaderboards.filter((leaderboard) => isEditor(viewer) || leaderboard.active);
+    const context = await badgeContext(viewer);
+    const { timeline } = context;
+    const allGames = gamesOf(timeline.games, player.id);
+    const visible = leaderboardsOf(timeline, allGames, viewer);
     const visibleIds = new Set(visible.map((leaderboard) => leaderboard.id));
     const games = allGames.filter((game) => visibleIds.has(game.leaderboardId));
 
-    const perLeaderboard = await Promise.all(
-        visible.map(async (leaderboard) => {
-            const leaderboardGames = await loadStatGames({ leaderboardId: leaderboard.id });
-            const standings = computeStandings(leaderboardGames);
-            const row = standings.find((entry) => entry.playerId === player.id);
-            return {
-                leaderboard: {
-                    id: leaderboard.id,
-                    slug: leaderboard.slug,
-                    name: leaderboard.name,
-                    gameType: leaderboard.gameType,
-                    format: leaderboard.format,
-                },
-                rank: row?.rank ?? null,
-                of: standings.length,
-                ...(row || {}),
-            };
-        })
-    );
+    const perLeaderboard = visible.map((leaderboard) => {
+        const standings = computeStandings(
+            timeline.games.filter((game) => game.leaderboardId === leaderboard.id)
+        );
+        const row = standings.find((entry) => entry.playerId === player.id);
+        return {
+            leaderboard: {
+                id: leaderboard.id,
+                slug: leaderboard.slug,
+                name: leaderboard.name,
+                gameType: leaderboard.gameType,
+                format: leaderboard.format,
+            },
+            rank: row?.rank ?? null,
+            of: standings.length,
+            ...(row || {}),
+        };
+    });
 
     const overall = computeStandings(games).find((row) => row.playerId === player.id) || null;
     const headToHead = computeHeadToHead(games, player.id);
@@ -204,15 +214,10 @@ const getPlayerProfile = async (username, viewer) => {
           })
         : [];
 
-    const clubGames = await loadVisibleGames(viewer);
-
     return {
         player: serializePlayer(player, { viewer }),
         overall,
-        badges: computeBadges(games, player.id, {
-            allGames: clubGames,
-            tournaments: await loadTournamentResults(viewer),
-        }),
+        badges: computeBadges(allGames, player.id, context),
         challenges: await completedChallenges(player.id, viewer),
         leaderboards: perLeaderboard.sort((a, b) => (b.games || 0) - (a.games || 0)),
         headToHead: withPlayers,
@@ -244,17 +249,9 @@ const getRivalry = async (usernameA, usernameB, viewer, query) => {
         throw new HttpError(400, 'Pick two different players');
     }
 
-    const gamesA = await loadStatGames({}, { participantWhere: a.id });
-    const shared = gamesA.filter((game) =>
-        game.participants.some((entry) => entry.playerId === b.id)
-    );
-    const leaderboardIds = [...new Set(shared.map((game) => game.leaderboardId))];
-    const leaderboards = leaderboardIds.length
-        ? await ScoreboardLeaderboard.findAll({
-              where: { id: { [Op.in]: leaderboardIds } },
-          })
-        : [];
-    const visible = leaderboards.filter((leaderboard) => isEditor(viewer) || leaderboard.active);
+    const timeline = await loadTimeline();
+    const shared = gamesOf(gamesOf(timeline.games, a.id), b.id);
+    const visible = leaderboardsOf(timeline, shared, viewer);
     const visibleIds = new Set(visible.map((leaderboard) => leaderboard.id));
     const scoped = shared.filter((game) => visibleIds.has(game.leaderboardId));
     const filtered = scoped.filter(
@@ -560,21 +557,7 @@ const listAudit = async ({ page, pageSize }) => {
     };
 };
 
-// Every completed game on leaderboards the viewer can see (club-wide context for badges).
-const loadVisibleGames = async (viewer) => {
-    const games = await loadStatGames({});
-    if (isEditor(viewer)) {
-        return games;
-    }
-    const active = await ScoreboardLeaderboard.findAll({
-        where: { active: true },
-        attributes: ['id'],
-    });
-    const ids = new Set(active.map((leaderboard) => leaderboard.id));
-    return games.filter((game) => ids.has(game.leaderboardId));
-};
-
-// Tournaments the player entered that started in `year`; finished ones are placed.
+// Tournaments the player entered that started in the club year `year`; finished ones are placed.
 const yearTournaments = async (player, viewer, year) => {
     const entries = await ScoreboardTournamentPlayer.findAll({
         where: { playerId: player.id },
@@ -585,20 +568,19 @@ const yearTournaments = async (player, viewer, year) => {
         ? await ScoreboardTournament.findAll({
               where: {
                   id: { [Op.in]: ids },
-                  startsAt: {
-                      [Op.gte]: new Date(Date.UTC(year, 0, 1)),
-                      [Op.lt]: new Date(Date.UTC(year + 1, 0, 1)),
-                  },
+                  startsAt: { [Op.gte]: yearRange(year).from, [Op.lt]: yearRange(year).to },
                   ...(isEditor(viewer) ? {} : { status: { [Op.ne]: 'draft' } }),
               },
               include: [
                   { model: ScoreboardLeaderboard, as: 'leaderboard', attributes: ['active'] },
               ],
-              attributes: ['id', 'name', 'status'],
+              attributes: ['id', 'name', 'status', 'startsAt'],
           })
         : [];
     const visible = tournaments.filter(
-        (tournament) => isEditor(viewer) || tournament.leaderboard?.active
+        (tournament) =>
+            (isEditor(viewer) || tournament.leaderboard?.active) &&
+            yearOf(tournament.startsAt) === year
     );
     const events = await Promise.all(
         visible.map(async (tournament) => {
@@ -619,16 +601,15 @@ const yearTournaments = async (player, viewer, year) => {
 // Year in review for one player; `year` defaults to the latest year with games.
 const getPlayerSummary = async (username, viewer, { year } = {}) => {
     const player = await findPlayer(username);
-    const clubGames = await loadVisibleGames(viewer);
-    const games = clubGames.filter((game) =>
-        game.participants.some((entry) => entry.playerId === player.id)
-    );
+    const context = await badgeContext(viewer);
+    const ownGames = gamesOf(context.allGames, player.id);
+    const games = gamesOf(visibleGames(context.timeline, viewer), player.id);
     const years = yearsPlayed(games, player.id);
-    const currentYear = new Date().getUTCFullYear();
+    const currentYear = yearOf(new Date());
     const selected = year || (years.includes(currentYear) ? currentYear : years[0] || currentYear);
     const summary = computeSummary(games, player.id, selected, {
-        allGames: clubGames,
-        tournaments: await loadTournamentResults(viewer),
+        ...context,
+        badgeGames: ownGames,
     });
     const rivalIds = [
         summary.mostPlayedOpponent,

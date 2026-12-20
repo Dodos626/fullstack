@@ -5,6 +5,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { useAuth } from '../auth/AuthContext';
 import { Icon, Medal } from './Icon';
 import { HotStreak } from './HotStreak';
+import { firstNameOf } from '../games/players';
 
 const record = (row) => `${row.wins}-${row.losses}-${row.draws}`;
 
@@ -210,11 +211,11 @@ export const Standings = ({
                                 ? t('quick.behindPlace', {
                                       n: mine.rank - ahead.rank,
                                       rank: mine.rank - ahead.rank,
-                                      name: ahead.player?.firstName || ahead.player?.displayName,
+                                      name: firstNameOf(ahead.player),
                                   })
                                 : t(casual ? 'leaderboard.behindWins' : 'quick.behind', {
                                       n: ahead.points - mine.points,
-                                      name: ahead.player?.firstName || ahead.player?.displayName,
+                                      name: firstNameOf(ahead.player),
                                   })
                             : (!usesPlaces && mineIndex === 0) || (usesPlaces && mine.rank === 1)
                               ? t('quick.leading')

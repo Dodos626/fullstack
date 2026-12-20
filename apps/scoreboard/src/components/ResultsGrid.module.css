@@ -160,9 +160,6 @@ a.cell:focus-visible {
     .rowName {
         max-width: 50px;
         padding-right: 6px;
-    }
-
-    .rowName {
         font-size: 0;
     }
 

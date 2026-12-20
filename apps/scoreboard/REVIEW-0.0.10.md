@@ -1,5 +1,7 @@
 # Scoreboard review (after 0.0.10)
 
+**Status:** fixed in 0.0.11, except the items listed under "Still open" at the end.
+
 Four read-only reviews of the 0.0.9 snapshot (backend tournaments, backend stats/players, app,
 i18n/tour/PWA/deploy), checked against the code. Size: backend ~12.4k lines, app ~28.8k
 (including 3.2k of translations and ~6.7k of CSS), tests ~3.2k.
@@ -118,3 +120,12 @@ playedAt)`. Still missing: `Tournaments(leaderboardId)` and `AuditLogs(createdAt
 2. **0.1.0 (as planned) + cleanup:** CSV export, undo; split `Tournament.jsx`; dead keys/CSS;
    stats helpers; `vite-plugin-pwa` + fonts; club timeline cache; Athens time everywhere;
    security headers.
+
+## Still open after 0.0.11
+
+- Pairings still live in the tournament's `meta` JSON (now always changed under a row lock).
+- `withRankChange` and the home "today" use rolling 12-hour windows rather than club nights.
+- The club-games cache checks a fingerprint (4 small queries) on every request; switch to a
+  short interval or explicit invalidation if history grows a lot.
+- A rotated push subscription is saved again only when Account is opened.
+- `badges.count` (Greek only) and `game.points` (English only) are plural in one language.

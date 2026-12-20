@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Fragment, lazy, Suspense } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { I18nProvider } from './i18n/I18nContext';
 import { ThemeProvider } from './theme/ThemeContext';
 import { AuthProvider, useAuth } from './auth/AuthContext';
@@ -10,28 +10,32 @@ import { Layout } from './components/Layout';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Home } from './pages/Home';
 import { Leaderboard } from './pages/Leaderboard';
-import { Combined } from './pages/Combined';
-import { Tournament } from './pages/Tournament';
-import { GameDetail } from './pages/GameDetail';
 import { Players } from './pages/Players';
-import { PlayerProfile } from './pages/PlayerProfile';
-import { Rivalry, RivalryPicker } from './pages/Rivalry';
-import { Account } from './pages/Account';
-import { Manage } from './pages/Manage';
 import { NotFound } from './pages/NotFound';
-import { Challenge } from './pages/Challenge';
 import { BadgeCelebration } from './components/Badges';
 
-// Rarely opened pages load on demand (the live view also brings the QR code library).
-const LiveTournament = lazy(() =>
-    import('./pages/LiveTournament').then((module) => ({ default: module.LiveTournament }))
-);
-const Summary = lazy(() =>
-    import('./pages/Summary').then((module) => ({ default: module.Summary }))
-);
-const DeckPage = lazy(() =>
-    import('./pages/DeckPage').then((module) => ({ default: module.DeckPage }))
-);
+// Pages other than the home, leaderboard and players lists load on demand (Layout shows a
+// spinner meanwhile; the live view also brings the QR code library).
+const page = (load, name) => lazy(() => load().then((module) => ({ default: module[name] })));
+const LiveTournament = page(() => import('./pages/LiveTournament'), 'LiveTournament');
+const Summary = page(() => import('./pages/Summary'), 'Summary');
+const DeckPage = page(() => import('./pages/DeckPage'), 'DeckPage');
+const Tournament = page(() => import('./pages/tournament/Tournament'), 'Tournament');
+const PlayerProfile = page(() => import('./pages/PlayerProfile'), 'PlayerProfile');
+const Rivalry = page(() => import('./pages/Rivalry'), 'Rivalry');
+const RivalryPicker = page(() => import('./pages/Rivalry'), 'RivalryPicker');
+const Account = page(() => import('./pages/Account'), 'Account');
+const Manage = page(() => import('./pages/Manage'), 'Manage');
+const GameDetail = page(() => import('./pages/GameDetail'), 'GameDetail');
+const Challenge = page(() => import('./pages/Challenge'), 'Challenge');
+const Combined = page(() => import('./pages/Combined'), 'Combined');
+
+// Remounts the page when its route params change, so no state carries over from the
+// previous tournament, player or game.
+const Keyed = ({ children }) => {
+    const params = useParams();
+    return <Fragment key={JSON.stringify(params)}>{children}</Fragment>;
+};
 
 const EditorOnly = ({ children }) => {
     const { loading, canEdit } = useAuth();
@@ -74,32 +78,61 @@ export const App = () => (
                                             <Route
                                                 path="players/:username/summary"
                                                 element={
-                                                    <Suspense fallback={<Spinner />}>
+                                                    <Keyed>
                                                         <Summary />
-                                                    </Suspense>
+                                                    </Keyed>
                                                 }
                                             />
                                             <Route
                                                 path="players/:username/decks/:deckId"
                                                 element={
-                                                    <Suspense fallback={<Spinner />}>
+                                                    <Keyed>
                                                         <DeckPage />
-                                                    </Suspense>
+                                                    </Keyed>
                                                 }
                                             />
                                             <Route
                                                 path="players/:username"
-                                                element={<PlayerProfile />}
+                                                element={
+                                                    <Keyed>
+                                                        <PlayerProfile />
+                                                    </Keyed>
+                                                }
                                             />
                                             <Route path="vs" element={<RivalryPicker />} />
                                             <Route path="vs/:a" element={<RivalryPicker />} />
-                                            <Route path="vs/:a/:b" element={<Rivalry />} />
-                                            <Route path="games/:id" element={<GameDetail />} />
+                                            <Route
+                                                path="vs/:a/:b"
+                                                element={
+                                                    <Keyed>
+                                                        <Rivalry />
+                                                    </Keyed>
+                                                }
+                                            />
+                                            <Route
+                                                path="games/:id"
+                                                element={
+                                                    <Keyed>
+                                                        <GameDetail />
+                                                    </Keyed>
+                                                }
+                                            />
                                             <Route
                                                 path="tournaments/:id"
-                                                element={<Tournament />}
+                                                element={
+                                                    <Keyed>
+                                                        <Tournament />
+                                                    </Keyed>
+                                                }
                                             />
-                                            <Route path="challenges/:id" element={<Challenge />} />
+                                            <Route
+                                                path="challenges/:id"
+                                                element={
+                                                    <Keyed>
+                                                        <Challenge />
+                                                    </Keyed>
+                                                }
+                                            />
                                             <Route path="account" element={<Account />} />
                                             <Route
                                                 path="manage"
@@ -112,7 +145,11 @@ export const App = () => (
                                             <Route path="combined" element={<Combined />} />
                                             <Route
                                                 path=":leaderboardSlug"
-                                                element={<Leaderboard />}
+                                                element={
+                                                    <Keyed>
+                                                        <Leaderboard />
+                                                    </Keyed>
+                                                }
                                             />
                                             <Route path="*" element={<NotFound />} />
                                         </Route>

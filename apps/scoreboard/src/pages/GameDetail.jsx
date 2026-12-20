@@ -182,7 +182,7 @@ export const GameDetail = () => {
                                                         fontWeight: 800,
                                                     }}
                                                 >
-                                                    {placeLabel(game, entry)}
+                                                    {placeLabel(game, entry, t)}
                                                 </span>
                                                 <Avatar player={entry.player} />
                                             </>

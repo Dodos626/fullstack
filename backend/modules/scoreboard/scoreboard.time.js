@@ -17,6 +17,12 @@ const nightOf = (date) =>
 // "2026-12" for the month of that game night.
 const monthOf = (date) => nightOf(date).slice(0, 7);
 
+// 2026 for the year of that game night (New Year's night belongs to the old year).
+const yearOf = (date) => Number(nightOf(date).slice(0, 4));
+
+// 0 = Sunday … 6 = Saturday, for a night such as "2026-12-20".
+const weekdayOf = (night) => new Date(`${night}T00:00:00Z`).getUTCDay();
+
 // Monday of the week of a night, as a day number since 1970, so consecutive weeks differ by 7.
 const weekOf = (night) => {
     const days = Math.floor(Date.parse(`${night}T00:00:00Z`) / 86_400_000);
@@ -47,9 +53,24 @@ const monthRange = (month) => {
     };
 };
 
+// Same for a club year; filter the results with yearOf.
+const yearRange = (year) => ({
+    from: new Date(Date.UTC(year, 0, 1) - 6 * 3_600_000),
+    to: new Date(Date.UTC(year + 1, 0, 1) + (NIGHT_OFFSET_HOURS + 3) * 3_600_000),
+});
+
 const previousMonth = (month) => {
     const [year, number] = month.split('-').map(Number);
     return number === 1 ? `${year - 1}-12` : `${year}-${String(number - 1).padStart(2, '0')}`;
+};
+
+// The last `count` club months up to the one `now` is in, oldest first.
+const lastMonths = (count, now = new Date()) => {
+    const months = [monthOf(now)];
+    while (months.length < count) {
+        months.unshift(previousMonth(months[0]));
+    }
+    return months;
 };
 
 module.exports = {
@@ -57,8 +78,12 @@ module.exports = {
     NIGHT_OFFSET_HOURS,
     nightOf,
     monthOf,
+    yearOf,
+    weekdayOf,
     weekOf,
     longestWeekStreak,
     monthRange,
+    yearRange,
     previousMonth,
+    lastMonths,
 };

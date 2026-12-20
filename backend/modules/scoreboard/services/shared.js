@@ -1,4 +1,4 @@
-const { Op } = require('sequelize');
+const { Op, literal } = require('sequelize');
 const {
     ScoreboardAuditLog,
     ScoreboardGame,
@@ -187,9 +187,24 @@ const matchesFilter = (game, filterKey, filterValue) => {
 };
 
 // Loads completed games as plain stat inputs with their leaderboard's points configuration.
+// `participantWhere` (a player id) keeps only games that player took part in.
 const loadStatGames = async (where, { participantWhere } = {}) => {
+    const playerId = Number(participantWhere);
     const games = await ScoreboardGame.findAll({
-        where: { ...where, status: 'completed' },
+        where: {
+            ...where,
+            status: 'completed',
+            ...(participantWhere
+                ? {
+                      [Op.and]: [
+                          ...(where?.[Op.and] || []),
+                          literal(
+                              `"ScoreboardGame"."id" IN (SELECT "gameId" FROM "ScoreboardGameParticipants" WHERE "playerId" = ${playerId})`
+                          ),
+                      ],
+                  }
+                : {}),
+        },
         attributes: ['id', 'leaderboardId', 'tournamentId', 'shape', 'playedAt', 'meta'],
         include: [
             {
@@ -211,11 +226,6 @@ const loadStatGames = async (where, { participantWhere } = {}) => {
 
     return games
         .map((game) => game.get({ plain: true }))
-        .filter(
-            (game) =>
-                !participantWhere ||
-                game.participants.some((participant) => participant.playerId === participantWhere)
-        )
         .map((game) => ({
             ...game,
             mode: game.leaderboard.mode || 'competitive',

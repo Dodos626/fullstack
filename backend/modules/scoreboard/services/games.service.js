@@ -13,7 +13,16 @@ const { normalizeResults, placeByScore, validateLineup } = require('../scoreboar
 const { bestOfFor, resolveMatch } = require('../scoreboard.match');
 const { HttpError, notFound } = require('../scoreboard.errors');
 const { assertReport, reportPayload } = require('../scoreboard.report');
-const { serializeGame, gameIncludes, audit, canManage, isScoreboardAdmin } = require('./shared');
+const {
+    serializeGame,
+    gameIncludes,
+    audit,
+    canManage,
+    isEditor,
+    isScoreboardAdmin,
+} = require('./shared');
+const { canSee } = require('../scoreboard.signup');
+const { isPairedTable, withoutSeated } = require('../scoreboard.rounds');
 const { newBadgesForGame } = require('./badges.service');
 const { assertDeckSelection } = require('../scoreboard.decks');
 const { notifyTournament, roundTables } = require('./push.service');
@@ -22,15 +31,27 @@ const { confirmMessages } = require('../scoreboard.notify');
 const loadGame = (id, options = {}) =>
     ScoreboardGame.findByPk(id, { include: gameIncludes(), ...options });
 
-const getGameDetail = async (id) => {
-    const game = await loadGame(id);
-
-    if (!game) {
+// Games on hidden leaderboards, and tables of private draft tournaments, are for
+// members only.
+const getGameDetail = async (id, viewer) => {
+    const game = await loadGame(id, {
+        include: gameIncludes().map((include) =>
+            include.as === 'leaderboard'
+                ? { ...include, attributes: [...include.attributes, 'active'] }
+                : include.association === 'tournament'
+                  ? { ...include, attributes: [...include.attributes, 'status', 'meta'] }
+                  : include
+        ),
+    });
+    if (!game || !canSee(game.tournament || {}, game.leaderboard, isEditor(viewer))) {
         throw notFound('Game');
     }
 
     return serializeGame(game);
 };
+
+// The saved game, for whoever just changed it.
+const savedGame = async (id) => serializeGame(await loadGame(id));
 
 // Validates and normalizes a game payload against its leaderboard and the game definition.
 const prepareGame = async (
@@ -214,6 +235,29 @@ const assertGameAccess = async (user, game, transaction) => {
     throw new HttpError(403, 'Only an admin or the person who recorded this game can change it');
 };
 
+// Tables created by pairing an automatic tournament stay in their round until it is
+// unpaired: the next round is paired from them.
+const assertNotPaired = (tournament, game) => {
+    const meta = tournament?.meta || {};
+    if ((meta.structure || 'manual') !== 'manual' && isPairedTable(meta.pairings, game)) {
+        throw new HttpError(
+            409,
+            'Unpair the round first: this table was paired automatically and must stay in its round'
+        );
+    }
+};
+
+// A late player seated by hand plays that round instead of their missed-round bye or loss.
+const clearLateSeat = async (tournament, round, participants, transaction) => {
+    const ids = participants.map((participant) => participant.playerId);
+    if (!tournament || !withoutSeated(tournament.meta?.pairings, round, ids)) return;
+    await tournament.reload({ transaction, lock: transaction.LOCK.UPDATE });
+    const pairings = withoutSeated(tournament.meta?.pairings, round, ids);
+    if (pairings) {
+        await tournament.update({ meta: { ...tournament.meta, pairings } }, { transaction });
+    }
+};
+
 const auditSnapshot = (game, participants) => ({
     shape: game.shape,
     status: game.status,
@@ -231,7 +275,22 @@ const auditSnapshot = (game, participants) => ({
     })),
 });
 
+// Offline saves are retried with the same Idempotency-Key; a key already used by this user
+// returns the game it created.
+const clientKeyOf = (req) => {
+    const key = req.get?.('Idempotency-Key');
+    return typeof key === 'string' && /^[\w-]{8,64}$/.test(key) ? key : null;
+};
+
 const createGame = async (req, input) => {
+    const clientKey = clientKeyOf(req);
+    if (clientKey) {
+        const existing = await ScoreboardGame.findOne({
+            where: { createdById: req.user.id, meta: { clientKey } },
+            attributes: ['id'],
+        });
+        if (existing) return savedGame(existing.id);
+    }
     const id = await sequelize.transaction(async (transaction) => {
         const leaderboard = await ScoreboardLeaderboard.findByPk(input.leaderboardId, {
             transaction,
@@ -250,17 +309,19 @@ const createGame = async (req, input) => {
             throw new HttpError(403, 'Only an admin or the tournament organiser can add tables');
         }
         const prepared = await prepareGame(leaderboard, input, transaction, { tournament });
+        const round = input.round ?? (tournament ? tournament.currentRound || 1 : null);
+        await clearLateSeat(tournament, round, prepared.participants, transaction);
         const game = await ScoreboardGame.create(
             {
                 leaderboardId: leaderboard.id,
                 tournamentId: tournament?.id ?? null,
-                round: input.round ?? (tournament ? tournament.currentRound || 1 : null),
+                round,
                 tableNumber: input.tableNumber ?? null,
                 shape: input.shape,
                 status: input.status,
                 playedAt: input.playedAt || new Date(),
                 notes: input.notes ?? null,
-                meta: prepared.meta,
+                meta: clientKey ? { ...prepared.meta, clientKey } : prepared.meta,
                 createdById: req.user.id,
             },
             { transaction }
@@ -280,7 +341,7 @@ const createGame = async (req, input) => {
         return game.id;
     });
 
-    return withNewBadges(await getGameDetail(id), req.user);
+    return withNewBadges(await savedGame(id), req.user);
 };
 
 // A completed game comes back with the badges each player earned with it.
@@ -316,7 +377,7 @@ const updateGame = async (req, id, input) => {
     });
 
     // Badges are announced once, when the result goes in.
-    const saved = await getGameDetail(id);
+    const saved = await savedGame(id);
     return wasCompleted ? saved : withNewBadges(saved, req.user);
 };
 
@@ -335,12 +396,17 @@ const writeGame = async (req, game, input, transaction, { action = 'update', ext
     if (extraMeta) {
         Object.assign(prepared.meta, extraMeta);
     }
+    const round = input.round === undefined ? game.round : input.round;
+    if (round !== game.round) {
+        assertNotPaired(tournament, game);
+    }
+    await clearLateSeat(tournament, round, prepared.participants, transaction);
 
     await game.update(
         {
             shape: input.shape,
             status: input.status,
-            round: input.round === undefined ? game.round : input.round,
+            round,
             tableNumber: input.tableNumber === undefined ? game.tableNumber : input.tableNumber,
             playedAt: input.playedAt || game.playedAt,
             notes: input.notes === undefined ? game.notes : input.notes,
@@ -379,6 +445,12 @@ const deleteGame = async (req, id) =>
         }
 
         await assertGameAccess(req.user, game, transaction);
+        if (game.tournamentId) {
+            assertNotPaired(
+                await ScoreboardTournament.findByPk(game.tournamentId, { transaction }),
+                game
+            );
+        }
         await audit(req, transaction, {
             action: 'delete',
             entityType: 'game',
@@ -391,6 +463,8 @@ const deleteGame = async (req, id) =>
     });
 
 // Loads a tournament table with what deciding who may report it needs.
+// The game row stays locked until the transaction ends, so two players can't confirm (or
+// report over) the same table at once.
 const loadReportContext = async (req, id, transaction) => {
     const game = await ScoreboardGame.findByPk(id, {
         include: [
@@ -398,6 +472,7 @@ const loadReportContext = async (req, id, transaction) => {
             { model: ScoreboardLeaderboard, as: 'leaderboard' },
         ],
         transaction,
+        lock: { level: transaction.LOCK.UPDATE, of: ScoreboardGame },
     });
     if (!game) {
         throw notFound('Game');
@@ -469,7 +544,7 @@ const reportResult = async (req, id, input) => {
             return table ? confirmMessages(tournament, entries, table, reported.playerId) : [];
         });
     }
-    return getGameDetail(id);
+    return savedGame(id);
 };
 
 // Another player at the table (or the organiser) accepts the report: it is saved as the
@@ -489,7 +564,7 @@ const confirmReport = async (req, id) => {
             },
         });
     });
-    return getGameDetail(id);
+    return savedGame(id);
 };
 
 const disputeReport = async (req, id, input) => {
@@ -516,7 +591,7 @@ const disputeReport = async (req, id, input) => {
             after: { disputed },
         });
     });
-    return getGameDetail(id);
+    return savedGame(id);
 };
 
 module.exports = {

@@ -84,6 +84,7 @@ export const messages = {
             reminded: 'Reminder sent · tables without a result: {n}',
             remindedNone: 'Every table without a result was reminded a moment ago.',
             remindOff: 'Notifications are not set up on the server.',
+            unavailable: 'Notifications are not available on this device.',
         },
         late: {
             missedRounds: 'Rounds already played count as',
@@ -128,29 +129,12 @@ export const messages = {
             },
         },
         home: {
-            noLive: 'No tournaments are live right now.',
-            tonight: 'Tonight · play again',
             moreLive: 'Show {n} more',
             moreHappening: {
                 one: '1 more tournament happening · load more',
                 other: '{n} more tournaments happening · load more',
             },
             fewerLive: 'Show fewer',
-            firstRun: 'Set up your first leaderboard',
-            firstRunHint:
-                'Tap one to create it with the usual points. You can change everything later.',
-            presets: {
-                commander: 'MTG Commander',
-                mtgDuel: 'MTG 1v1',
-                fnm: 'MTG FNM (Modern)',
-                fab: 'Flesh and Blood',
-                ti4: 'Twilight Imperium',
-                dune: 'Dune: Imperium – Uprising',
-                catan: 'Catan',
-                boardgames: 'Board games',
-            },
-            customLeaderboard: 'Custom leaderboard',
-            presetCreated: '{name} leaderboard created',
         },
         decks: {
             recordedSelection:
@@ -310,11 +294,6 @@ export const messages = {
             dropdowns: 'Pick places (ties)',
             winnerOnly: 'Winner only',
             reset: 'Start over',
-            tieWithPrevious: 'Tie with previous',
-            details: 'Commanders, turns and notes',
-            detailsDuel: 'Mana colours and decks',
-            detailsGeneric: 'More details',
-            prefilled: 'Filled in from their last game',
             undo: 'Undo',
             rematch: 'Rematch',
             undone: 'Game removed',
@@ -338,7 +317,6 @@ export const messages = {
             findYourself: 'Find yourself',
             membersLogin: 'Members log in to record games.',
             noGamesYet: 'No games yet — play one and ask a member to record it.',
-            firstGame: 'First game recorded — welcome, {name}!',
         },
         badges: {
             title: 'Badges',
@@ -523,10 +501,7 @@ export const messages = {
             years: 'Year',
             games: 'Games',
             record: '{wins}W · {losses}L · {draws}D',
-            gamesLine: '{wins} wins · {losses} losses{draws}',
-            drawsPart: { one: ' · 1 draw', other: ' · {n} draws' },
             winRate: 'Win rate',
-            winsOf: '{wins} of {games} won',
             days: 'Game days',
             hours: { one: '1 hour of play', other: '{n} hours of play' },
             streak: 'Best win streak',
@@ -612,7 +587,6 @@ export const messages = {
                 cedh: 'cEDH: win 5 · draw 1 each · loss 0',
                 placement: 'Casual: 4 / 3 / 2 / 1 by place',
                 vp: 'Victory points: points by place, then total VP and VP share',
-                vpPoints: 'Victory points: {points} by place, then total VP and VP share',
             },
             scoringShort: {
                 mtr: 'MTR points',
@@ -797,6 +771,7 @@ export const messages = {
             recorded: 'Game saved',
             deleted: 'Game deleted',
             vs: 'vs',
+            teamShort: 'T{n}',
         },
         tournament: {
             pickLeaderboard: 'Which leaderboard is this tournament for?',
@@ -1006,12 +981,6 @@ export const messages = {
                     body: 'Undo removes the game you just saved. Rematch opens a new game with the same players and decks.',
                 },
             },
-            tonight: {
-                tonight: {
-                    title: 'Play again',
-                    body: 'Tables played tonight show here. Tap one to record the next game with the same players.',
-                },
-            },
             tournament: {
                 signup: {
                     title: 'Let players sign up',
@@ -1206,6 +1175,22 @@ export const messages = {
                 playerOfMonth: {
                     title: 'Player of the month',
                     body: 'Home shows last month’s winner and this month’s race: one point per event night and per match win, at least two nights.',
+                },
+                fixesTournaments: {
+                    title: 'Fairer tournament results',
+                    body: 'Players waiting in a top cut no longer get a free win in the standings. A top cut shrinks to fit when players drop. Paired tables stay in their round, and settings that would break pairings are locked once round 1 is paired.',
+                },
+                fasterOffline: {
+                    title: 'Faster and works offline',
+                    body: 'Profiles and badges load much faster. The app now works offline from the first visit and updates itself cleanly after a release. Pages load only when you open them.',
+                },
+                clubTime: {
+                    title: 'Club nights everywhere',
+                    body: 'Stats, the year review and challenges now count days and months in club time, so a game night past midnight stays on the same night. Badges are the same for everyone who views them.',
+                },
+                smoother: {
+                    title: 'Smoother everyday use',
+                    body: 'Moving between tournaments or players no longer flashes the previous one. Offline saves are never recorded twice. Dialogs, tabs and menus work with a keyboard and screen readers, and the Greek wording is more consistent.',
                 },
                 tournamentDetails: {
                     title: 'Tournament game details',
@@ -1500,7 +1485,6 @@ export const messages = {
             losersFinal: 'Losers final',
             grandFinal: 'Grand final',
             grandFinalReset: 'Grand final reset',
-            thirdPlaceShort: '3rd place',
             tagFinal: 'Final',
             tagThird: '3rd',
             section: {
@@ -1558,7 +1542,6 @@ export const messages = {
             distinct: { one: '1 different', other: '{n} different' },
             noData: 'Not enough games recorded with this detail yet.',
             sort: 'Sort',
-            all: 'All',
         },
         stats: {
             rivals: 'Rivals',
@@ -1612,15 +1595,6 @@ export const messages = {
             toConfirm: '{name} reported a result · please confirm',
             timeUp: 'Time’s up — report your result',
             timeUpHint: 'Finish the current game, then send the result from here.',
-            countUnreported: { one: '1 table not reported', other: '{n} tables not reported' },
-            countWaiting: {
-                one: '1 waiting for confirmation',
-                other: '{n} waiting for confirmation',
-            },
-            countDisputed: { one: '1 disputed', other: '{n} disputed' },
-            showOpen: 'Show them',
-            showAll: 'Show all',
-            noOpenTables: 'No open tables remain in this round.',
             seatWins: 'Seat {seat} · {name} wins',
         },
         time: {
@@ -1716,6 +1690,7 @@ export const messages = {
             reminded: 'Στάλθηκε υπενθύμιση · τραπέζια χωρίς αποτέλεσμα: {n}',
             remindedNone: 'Όλα τα τραπέζια χωρίς αποτέλεσμα πήραν υπενθύμιση πριν λίγο.',
             remindOff: 'Οι ειδοποιήσεις δεν έχουν ρυθμιστεί στον server.',
+            unavailable: 'Οι ειδοποιήσεις δεν είναι διαθέσιμες σε αυτή τη συσκευή.',
         },
         late: {
             missedRounds: 'Οι γύροι που έχουν παιχτεί μετρούν ως',
@@ -1761,29 +1736,12 @@ export const messages = {
             },
         },
         home: {
-            tonight: 'Απόψε · ξανά',
-            noLive: 'Δεν υπάρχει ζωντανό τουρνουά αυτή τη στιγμή.',
             moreLive: 'Δείξε {n} ακόμα',
             moreHappening: {
                 one: '1 ακόμα τουρνουά σε εξέλιξη · εμφάνιση περισσότερων',
                 other: '{n} ακόμα τουρνουά σε εξέλιξη · εμφάνιση περισσότερων',
             },
             fewerLive: 'Λιγότερα',
-            firstRun: 'Φτιάξε την πρώτη σου βαθμολογία',
-            firstRunHint:
-                'Πάτα μία για να δημιουργηθεί με τους συνηθισμένους πόντους. Όλα αλλάζουν αργότερα.',
-            presets: {
-                commander: 'MTG Commander',
-                mtgDuel: 'MTG 1v1',
-                fnm: 'MTG FNM (Modern)',
-                fab: 'Flesh and Blood',
-                ti4: 'Twilight Imperium',
-                dune: 'Dune: Imperium – Uprising',
-                catan: 'Κατάν',
-                boardgames: 'Επιτραπέζια',
-            },
-            customLeaderboard: 'Δική σου βαθμολογία',
-            presetCreated: 'Δημιουργήθηκε η βαθμολογία {name}',
         },
         decks: {
             another: 'Άλλα στοιχεία…',
@@ -1955,11 +1913,6 @@ export const messages = {
             dropdowns: 'Επιλογή θέσεων (ισοβαθμίες)',
             winnerOnly: 'Μόνο νικητής',
             reset: 'Από την αρχή',
-            tieWithPrevious: 'Ισοβαθμία με τον προηγούμενο',
-            details: 'Commanders, γύροι και σημειώσεις',
-            detailsDuel: 'Χρώματα mana και τράπουλες',
-            detailsGeneric: 'Περισσότερα στοιχεία',
-            prefilled: 'Από το τελευταίο του παιχνίδι',
             undo: 'Αναίρεση',
             rematch: 'Ρεβάνς',
             undone: 'Το παιχνίδι αφαιρέθηκε',
@@ -1984,7 +1937,6 @@ export const messages = {
             membersLogin: 'Τα μέλη συνδέονται για να καταγράφουν παιχνίδια.',
             noGamesYet:
                 'Κανένα παιχνίδι ακόμα — παίξε ένα και ζήτα από ένα μέλος να το καταγράψει.',
-            firstGame: 'Πρώτο παιχνίδι — καλώς ήρθες, {name}!',
         },
         badges: {
             title: 'Διακρίσεις',
@@ -2119,8 +2071,8 @@ export const messages = {
             target: 'Πόσα',
             game: 'Παιχνίδι',
             anyGame: 'Οποιοδήποτε παιχνίδι',
-            leaderboard: 'Κατάταξη',
-            anyLeaderboard: 'Οποιαδήποτε κατάταξη',
+            leaderboard: 'Βαθμολογία',
+            anyLeaderboard: 'Οποιαδήποτε βαθμολογία',
             starts: 'Αρχίζει',
             ends: 'Λήγει',
             description: 'Περιγραφή',
@@ -2190,10 +2142,7 @@ export const messages = {
             years: 'Χρονιά',
             games: 'Παιχνίδια',
             record: '{wins}Ν · {losses}Η · {draws}Ι',
-            gamesLine: '{wins} νίκες · {losses} ήττες{draws}',
-            drawsPart: { one: ' · 1 ισοπαλία', other: ' · {n} ισοπαλίες' },
             winRate: 'Ποσοστό νικών',
-            winsOf: '{wins} νίκες σε {games}',
             days: 'Μέρες παιχνιδιού',
             hours: { one: '1 ώρα παιχνιδιού', other: '{n} ώρες παιχνιδιού' },
             streak: 'Καλύτερο σερί',
@@ -2238,7 +2187,7 @@ export const messages = {
                 other: '{n} τραπέζια παίζουν ακόμα. Πάτα ένα τραπέζι για το αποτέλεσμα.',
             },
             format: 'Δομή',
-            chooses: 'Ο/Η {name} διαλέγει play ή draw',
+            chooses: '{name}: διαλέγει play ή draw',
             startAndPair: 'Έναρξη · ζευγάρια 1ου γύρου',
             topTen: 'Top 10 (οι 2 πρώτοι στον τελικό)',
             roundsAuto: 'γύροι ανάλογα με τους παίκτες',
@@ -2279,7 +2228,6 @@ export const messages = {
                 cedh: 'cEDH: νίκη 5 · ισοπαλία 1 στον καθένα · ήττα 0',
                 placement: 'Χαλαρό: 4 / 3 / 2 / 1 ανά θέση',
                 vp: 'Πόντοι νίκης: πόντοι ανά θέση, μετά σύνολο ΠΝ και ποσοστό ΠΝ',
-                vpPoints: 'Πόντοι νίκης: {points} ανά θέση, μετά σύνολο ΠΝ και ποσοστό ΠΝ',
             },
             scoringShort: {
                 mtr: 'πόντοι MTR',
@@ -2305,7 +2253,7 @@ export const messages = {
             planNoCut: '{rounds} γύροι · χωρίς cut',
             pairRound: 'Ζευγάρωμα γύρου {n}',
             startCut: 'Έναρξη top {n}',
-            nextCutRound: 'Επόμενος γύρος playoff',
+            nextCutRound: 'Επόμενος γύρος πλέι-οφ',
             repair: 'Νέο ζευγάρωμα γύρου',
             swissRound: 'Γύρος {n} από {total}',
             playoff: 'Top {n}',
@@ -2465,6 +2413,7 @@ export const messages = {
             recorded: 'Το παιχνίδι αποθηκεύτηκε',
             deleted: 'Το παιχνίδι διαγράφηκε',
             vs: 'vs',
+            teamShort: 'Ο{n}',
         },
         tournament: {
             pickLeaderboard: 'Για ποια βαθμολογία είναι το τουρνουά;',
@@ -2570,7 +2519,7 @@ export const messages = {
             tip: 'Συμβουλή',
             action: { install: 'Εγκατάσταση' },
             recordTip:
-                'Διάλεξε παίκτες, βάλε το αποτέλεσμα, επίλεξε προαιρετικά αποθηκευμένες τράπουλες ή άλλες λεπτομέρειες και έλεγξε πριν αποθηκεύσεις.',
+                'Διάλεξε παίκτες, βάλε το αποτέλεσμα, πρόσθεσε προαιρετικά αποθηκευμένες τράπουλες ή άλλες λεπτομέρειες και έλεγξε πριν αποθηκεύσεις.',
             home: {
                 live: {
                     title: 'Τι συμβαίνει τώρα',
@@ -2628,7 +2577,7 @@ export const messages = {
                 },
                 history: {
                     title: 'Διατήρηση ιστορικού',
-                    body: 'Η επεξεργασία και αρχειοθέτηση κρατούν τους παλιούς αγώνες. Στη ρεβάνς μεταφέρονται λεπτομέρειες ως μη αποθηκευμένη επιλογή: επίλεξε ξανά αποθηκευμένη τράπουλα. Τα στατιστικά μετρούν μόνο ορατούς αγώνες.',
+                    body: 'Η επεξεργασία και αρχειοθέτηση κρατούν τους παλιούς αγώνες. Στη ρεβάνς μεταφέρονται λεπτομέρειες ως μη αποθηκευμένη επιλογή: διάλεξε ξανά αποθηκευμένη τράπουλα. Τα στατιστικά μετρούν μόνο ορατούς αγώνες.',
                 },
             },
             stats: {
@@ -2638,7 +2587,7 @@ export const messages = {
                 },
                 more: {
                     title: 'Περισσότερα όταν χρειάζονται',
-                    body: 'Επίλεξε commander, ήρωα ή άλλη καρτέλα για ανάλυση. Το Περισσότερα στατιστικά ανοίγει αναλυτικούς αριθμούς. Το ίδιο ισχύει για τα γραφήματα στο προφίλ.',
+                    body: 'Διάλεξε commander, ήρωα ή άλλη καρτέλα για ανάλυση. Το Περισσότερα στατιστικά ανοίγει αναλυτικούς αριθμούς. Το ίδιο ισχύει για τα γραφήματα στο προφίλ.',
                 },
             },
             visitor: {
@@ -2675,12 +2624,6 @@ export const messages = {
                     body: 'Η Αναίρεση σβήνει το παιχνίδι που μόλις αποθήκευσες. Η Ρεβάνς ανοίγει νέο παιχνίδι με τους ίδιους παίκτες και τράπουλες.',
                 },
             },
-            tonight: {
-                tonight: {
-                    title: 'Παίξτε ξανά',
-                    body: 'Εδώ εμφανίζονται τα τραπέζια που έπαιξαν απόψε. Πάτησε ένα για να καταγράψεις το επόμενο παιχνίδι με τους ίδιους παίκτες.',
-                },
-            },
             tournament: {
                 action: {
                     title: 'Το τουρνουά σου',
@@ -2696,7 +2639,7 @@ export const messages = {
                 },
                 tables: {
                     title: 'Καταχώριση αποτελεσμάτων',
-                    body: 'Πάτησε τραπέζι, βάλε αποτέλεσμα, επίλεξε προαιρετικά τράπουλες και έλεγξε τη σύνοψη. Οι καταχωρίσεις διοργανωτών μετρούν αμέσως· οι αναφορές παικτών μετά την επιβεβαίωση.',
+                    body: 'Πάτησε τραπέζι, βάλε αποτέλεσμα, διάλεξε προαιρετικά τράπουλες και έλεγξε τη σύνοψη. Οι καταχωρίσεις διοργανωτών μετρούν αμέσως· οι αναφορές παικτών μετά την επιβεβαίωση.',
                 },
                 rounds: {
                     title: 'Επόμενος γύρος',
@@ -2876,13 +2819,29 @@ export const messages = {
                     title: 'Παίκτης του μήνα',
                     body: 'Η αρχική δείχνει τον νικητή του προηγούμενου μήνα και την κούρσα του τρέχοντος: ένας πόντος για κάθε βραδιά και για κάθε νίκη αγώνα, με τουλάχιστον δύο βραδιές.',
                 },
+                fixesTournaments: {
+                    title: 'Πιο δίκαια αποτελέσματα τουρνουά',
+                    body: 'Όσοι περιμένουν στο top cut δεν παίρνουν πια δωρεάν νίκη στην κατάταξη. Το top cut μικραίνει όταν αποχωρούν παίκτες. Τα τραπέζια με ζευγάρια μένουν στον γύρο τους, και ρυθμίσεις που θα χάλαγαν τα ζευγάρια κλειδώνουν μετά τον 1ο γύρο.',
+                },
+                fasterOffline: {
+                    title: 'Πιο γρήγορο και χωρίς σύνδεση',
+                    body: 'Τα προφίλ και οι διακρίσεις φορτώνουν πολύ πιο γρήγορα. Η εφαρμογή λειτουργεί χωρίς σύνδεση από την πρώτη επίσκεψη και ενημερώνεται σωστά μετά από κάθε έκδοση. Οι σελίδες φορτώνουν μόνο όταν τις ανοίγεις.',
+                },
+                clubTime: {
+                    title: 'Βραδιές της λέσχης παντού',
+                    body: 'Τα στατιστικά, η ανασκόπηση της χρονιάς και οι προκλήσεις μετρούν μέρες και μήνες με την ώρα της λέσχης, έτσι μια βραδιά που περνά τα μεσάνυχτα μένει στην ίδια βραδιά. Οι διακρίσεις είναι ίδιες για όλους όσοι τις βλέπουν.',
+                },
+                smoother: {
+                    title: 'Πιο ομαλή καθημερινή χρήση',
+                    body: 'Η μετάβαση από τουρνουά σε τουρνουά ή από παίκτη σε παίκτη δεν δείχνει πια για λίγο τον προηγούμενο. Οι αποθηκεύσεις χωρίς σύνδεση δεν καταγράφονται ποτέ δύο φορές. Τα παράθυρα, οι καρτέλες και τα μενού δουλεύουν με πληκτρολόγιο και αναγνώστες οθόνης, και η ελληνική διατύπωση είναι πιο συνεπής.',
+                },
                 tournamentDetails: {
                     title: 'Λεπτομέρειες αγώνων τουρνουά',
                     body: 'Πρόσθεσε τράπουλες, ήρωες και άλλες λεπτομέρειες μετά τα αποτελέσματα τουρνουά Magic και Flesh and Blood, και στις αναφορές παικτών.',
                 },
                 casualLeaderboards: {
                     title: 'Casual βαθμολογίες',
-                    body: 'Επίλεξε Casual στη δημιουργία βαθμολογίας. Εμφανίζεται σχετική ετικέτα, χωρίς ρυθμίσεις πόντων.',
+                    body: 'Διάλεξε Casual στη δημιουργία βαθμολογίας. Εμφανίζεται σχετική ετικέτα, χωρίς ρυθμίσεις πόντων.',
                 },
                 casualStats: {
                     title: 'Casual νίκες και στατιστικά',
@@ -2894,7 +2853,7 @@ export const messages = {
                 },
                 passwordRecovery: {
                     title: 'Ανάκτηση λογαριασμού',
-                    body: 'Ξέχασες τον κωδικό σου; Ζήτησε από διαχειριστή έναν κωδικό επαναφοράς μίας χρήσης και επίλεξε Ξέχασα τον κωδικό στην οθόνη Λογαριασμός.',
+                    body: 'Ξέχασες τον κωδικό σου; Ζήτησε από διαχειριστή έναν κωδικό επαναφοράς μίας χρήσης και διάλεξε Ξέχασα τον κωδικό στην οθόνη Λογαριασμός.',
                 },
                 hideEmptyLive: {
                     title: 'Πιο καθαρή αρχική οθόνη',
@@ -2989,12 +2948,12 @@ export const messages = {
                     body: 'Είδος, κανόνες (από το παιχνίδι), παίκτες και σύνοψη.',
                 },
                 bracketChart: {
-                    title: 'Πλέι-οφ τουρνουά',
-                    body: 'Τα τουρνουά με top cut δείχνουν καρτέλα Πλέι-οφ και τις φάσεις από το Swiss ως τον νικητή.',
+                    title: 'Πλέι-οφ στα τουρνουά',
+                    body: 'Τα τουρνουά με top cut δείχνουν καρτέλα «Πλέι-οφ» και τις φάσεις από το Swiss ως τον νικητή.',
                 },
                 statsTabs: {
                     title: 'Στατιστικά σε καρτέλες',
-                    body: 'Τα στατιστικά κάθε κατάταξης έχουν καρτέλες: commanders, ήρωες, φατρίες, χρώματα, αναμετρήσεις, θέσεις και παίκτες, σε σύγκριση με ένα ισάξιο τραπέζι.',
+                    body: 'Τα στατιστικά κάθε βαθμολογίας έχουν καρτέλες: commanders, ήρωες, φατρίες, χρώματα, αναμετρήσεις, θέσεις και παίκτες, σε σύγκριση με ένα ισάξιο τραπέζι.',
                 },
                 roundRobin: {
                     title: 'Round robin',
@@ -3039,7 +2998,7 @@ export const messages = {
                 home: 'Αρχική και ζωντανά τουρνουά',
                 decks: 'Αποθηκευμένες τράπουλες',
                 stats: 'Ανάγνωση στατιστικών',
-                decksNext: 'Άνοιξε προφίλ παίκτη και επίλεξε Τράπουλες για να ξεκινήσει ο οδηγός.',
+                decksNext: 'Άνοιξε προφίλ παίκτη και διάλεξε Τράπουλες για να ξεκινήσει ο οδηγός.',
                 statsNext:
                     'Άνοιξε την καρτέλα Στατιστικά μιας βαθμολογίας για να ξεκινήσει ο οδηγός.',
                 signup: 'Δηλώσεις σε τουρνουά',
@@ -3103,9 +3062,9 @@ export const messages = {
             breakdown: 'Ανάλυση',
             history: 'Παιχνίδια',
             never: 'Δεν έχουν παίξει ακόμα μεταξύ τους.',
-            leads: 'Προηγείται ο/η {name} μετά από {games} αναμετρήσεις',
+            leads: 'Προηγείται: {name}, μετά από {games} αναμετρήσεις',
             level: 'Ισοπαλία μετά από {games} αναμετρήσεις',
-            onStreak: 'Ο/Η {name} κέρδισε τις τελευταίες {n}',
+            onStreak: '{name}: νίκες στις τελευταίες {n}',
             meetings: 'Αναμετρήσεις',
             gameWins: 'Νίκες παιχνιδιού',
             longestStreak: 'Μεγαλύτερο σερί',
@@ -3174,7 +3133,6 @@ export const messages = {
             losersFinal: 'Τελικός ηττημένων',
             grandFinal: 'Μεγάλος τελικός',
             grandFinalReset: 'Δεύτερος μεγάλος τελικός',
-            thirdPlaceShort: '3η θέση',
             tagFinal: 'Τελικός',
             tagThird: '3η',
             section: {
@@ -3232,7 +3190,6 @@ export const messages = {
             distinct: { one: '1 διαφορετικό', other: '{n} διαφορετικά' },
             noData: 'Δεν υπάρχουν ακόμη αρκετά παιχνίδια με αυτή την πληροφορία.',
             sort: 'Ταξινόμηση',
-            all: 'Όλα',
         },
         stats: {
             rivals: 'Αντίπαλοι',
@@ -3263,7 +3220,7 @@ export const messages = {
             reported: 'Δηλωμένο αποτέλεσμα',
             reportedBy: 'Δήλωση από {name} · {when}',
             waitingNote: 'Δήλωση από {name} · περιμένει επιβεβαίωση',
-            disputedNote: 'Αμφισβήτηση στη δήλωση του/της {name} · αποφασίζει ο διοργανωτής',
+            disputedNote: 'Αμφισβητείται η δήλωση από {name} · αποφασίζει ο διοργανωτής',
             waiting: 'Αναμονή',
             review: 'Έλεγχος',
             view: 'Δες τη δήλωση',
@@ -3283,18 +3240,9 @@ export const messages = {
             versus: 'vs {names}',
             youChoose: 'Εσύ διαλέγεις play ή draw',
             waitingYou: 'Στάλθηκε · περιμένει επιβεβαίωση από τον αντίπαλο',
-            toConfirm: 'Ο/Η {name} δήλωσε αποτέλεσμα · επιβεβαίωσέ το',
+            toConfirm: '{name}: δήλωσε αποτέλεσμα · επιβεβαίωσέ το',
             timeUp: 'Τέλος χρόνου — δήλωσε το αποτέλεσμα',
             timeUpHint: 'Τελείωσε το τρέχον παιχνίδι και στείλε το αποτέλεσμα από εδώ.',
-            countUnreported: {
-                one: '1 τραπέζι χωρίς αποτέλεσμα',
-                other: '{n} τραπέζια χωρίς αποτέλεσμα',
-            },
-            countWaiting: { one: '1 περιμένει επιβεβαίωση', other: '{n} περιμένουν επιβεβαίωση' },
-            countDisputed: { one: '1 αμφισβήτηση', other: '{n} αμφισβητήσεις' },
-            showOpen: 'Δείξ’ τα',
-            showAll: 'Όλα',
-            noOpenTables: 'Δεν απομένουν ανοιχτά τραπέζια σε αυτόν τον γύρο.',
             seatWins: 'Θέση {seat} · νίκη για {name}',
         },
         time: {

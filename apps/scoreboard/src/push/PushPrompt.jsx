@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button, Card, useToast } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { useI18n } from '../i18n/I18nContext';
-import { usePush } from './push';
+import { pushErrorText, usePush } from './push';
 
 const DISMISSED_KEY = 'scoreboardPushPrompt';
 
@@ -38,7 +38,7 @@ export const PushPrompt = () => {
             await toggle();
             dismiss();
         } catch (error) {
-            toast.error(error);
+            toast.error(pushErrorText(error, t));
         }
     };
 

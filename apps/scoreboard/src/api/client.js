@@ -18,8 +18,8 @@ const setAccessToken = (token) => {
     accessToken = token || null;
 };
 
-const rawRequest = async (path, { method = 'GET', body, auth = true } = {}) => {
-    const headers = { 'X-App-Name': 'scoreboard' };
+const rawRequest = async (path, { method = 'GET', body, auth = true, headers: extra } = {}) => {
+    const headers = { 'X-App-Name': 'scoreboard', ...extra };
 
     if (body !== undefined) {
         headers['Content-Type'] = 'application/json';
@@ -139,6 +139,12 @@ const failureListeners = new Set();
 let outboxCache = null;
 let failuresCache = null;
 let flushing = null;
+let outboxUser = null;
+
+// Queued saves belong to the signed-in user; AuthContext keeps this current.
+export const setOutboxUser = (userId) => {
+    outboxUser = userId ?? null;
+};
 
 const readList = (key) => {
     try {
@@ -198,17 +204,27 @@ export const subscribeOutboxFailures = (listener) => {
 // A fetch that never reached the server rejects with a TypeError.
 const isNetworkError = (error) => error instanceof TypeError && error.status === undefined;
 
+const newKey = () => `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+
 const post = async (path, body) => {
+    // Queueable saves carry an idempotency key from the first try, so a replay of a request
+    // that did reach the server returns the saved game instead of recording it again.
+    const key = QUEUEABLE.includes(path) ? newKey() : null;
     try {
-        return await request(path, { method: 'POST', body });
+        return await request(path, {
+            method: 'POST',
+            body,
+            ...(key ? { headers: { 'Idempotency-Key': key } } : {}),
+        });
     } catch (error) {
-        if (!QUEUEABLE.includes(path) || !isNetworkError(error)) {
+        if (!key || !isNetworkError(error)) {
             throw error;
         }
         const item = {
-            id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            id: key,
             path,
             body,
+            userId: outboxUser,
             queuedAt: new Date().toISOString(),
         };
         setOutbox([...getOutbox(), item]);
@@ -216,40 +232,65 @@ const post = async (path, body) => {
     }
 };
 
-// Sends queued posts in order. Stops at the first network failure (still offline) or
-// auth failure (not signed in yet); moves items the server rejects with another 4xx
-// (including 403) to the failure list.
+const fail = (item, status, error) =>
+    setOutboxFailures([
+        ...getOutboxFailures(),
+        { ...item, status, error, failedAt: new Date().toISOString() },
+    ]);
+
+// A request that failed with a network error may still have reached the server, so
+// replays send the same Idempotency-Key as the first try; the server returns the game it
+// already saved for that key.
+const sendQueued = async () => {
+    // Other tabs share the stored outbox; reread it inside the lock.
+    outboxCache = null;
+    let sent = 0;
+    for (const item of [...getOutbox()]) {
+        if (!outboxUser) {
+            break;
+        }
+        if (item.userId && item.userId !== outboxUser) {
+            fail(item, 403, 'Saved offline by another account; sign in as that user to send it.');
+            setOutbox(getOutbox().filter((entry) => entry.id !== item.id));
+            continue;
+        }
+        try {
+            await request(item.path, {
+                method: 'POST',
+                body: item.body,
+                headers: { 'Idempotency-Key': item.id },
+            });
+            sent += 1;
+        } catch (error) {
+            const status = error.status;
+            const rejected = status >= 400 && status < 500 && status !== 401;
+            if (!rejected) {
+                break;
+            }
+            fail(item, status, error.message);
+        }
+        setOutbox(getOutbox().filter((entry) => entry.id !== item.id));
+    }
+    if (sent) {
+        dataChanged();
+    }
+    return { sent, remaining: getOutbox().length };
+};
+
+// Sends queued posts in order, one tab at a time. Stops at the first network failure
+// (still offline) or auth failure (not signed in yet); moves items the server rejects
+// with another 4xx (including 403), and items queued by another account, to the failures.
 export const flushOutbox = () => {
     if (flushing) {
         return flushing;
     }
 
-    flushing = (async () => {
-        let sent = 0;
-        for (const item of [...getOutbox()]) {
-            try {
-                await request(item.path, { method: 'POST', body: item.body });
-                sent += 1;
-            } catch (error) {
-                const status = error.status;
-                const rejected = status >= 400 && status < 500 && status !== 401;
-                if (!rejected) {
-                    break;
-                }
-                setOutboxFailures([
-                    ...getOutboxFailures(),
-                    { ...item, status, error: error.message, failedAt: new Date().toISOString() },
-                ]);
-            }
-            setOutbox(getOutbox().filter((entry) => entry.id !== item.id));
+    const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+    flushing = (locks ? locks.request('scoreboard-outbox', sendQueued) : sendQueued()).finally(
+        () => {
+            flushing = null;
         }
-        if (sent) {
-            dataChanged();
-        }
-        return { sent, remaining: getOutbox().length };
-    })().finally(() => {
-        flushing = null;
-    });
+    );
 
     return flushing;
 };

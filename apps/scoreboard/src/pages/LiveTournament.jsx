@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import QRCode from 'qrcode';
 import styles from './LiveTournament.module.css';
@@ -11,10 +11,19 @@ import { useWakeLock } from '../hooks/useWakeLock';
 import { useI18n } from '../i18n/I18nContext';
 import { roundTitle } from '../games/tournament';
 import { useTitle } from '../hooks/useTitle';
+import { DraftPods } from '../components/tournament/DraftPods';
+import { ScaleToFit, useFit, useIdle, useTick } from './live/hooks';
+
+const DRAFT_CLASSES = {
+    root: styles.draft,
+    pods: styles.draftPods,
+    pod: styles.draftPod,
+    seat: styles.draftSeat,
+    name: styles.seatName,
+    hint: styles.hint,
+};
 
 const PAGE_SIZE = 8;
-const PAGE_MS = 10000;
-const IDLE_MS = 3000;
 const WARNING_MS = 5 * 60 * 1000;
 // From this many tables on, the TV keeps "Find your table" in rotation all round.
 const MANY_TABLES = 6;
@@ -84,104 +93,6 @@ const signatures = (data) => {
         }
     }
     return map;
-};
-
-// One shared clock for the TV's rotating pages.
-const useTick = (enabled) => {
-    const [tick, setTick] = useState(0);
-
-    useEffect(() => {
-        if (!enabled) {
-            return undefined;
-        }
-        const timer = setInterval(() => setTick((value) => value + 1), PAGE_MS);
-        return () => clearInterval(timer);
-    }, [enabled]);
-
-    return tick;
-};
-
-// How many grid items fit in the box: rows that fit its height times the grid's columns.
-// Measured from the rendered items, so 0 (show everything) until the first layout.
-const useFit = (enabled, signature) => {
-    const ref = useRef(null);
-    const [fit, setFit] = useState({ rows: 0, columns: 1 });
-
-    useLayoutEffect(() => {
-        const box = ref.current;
-        if (!enabled || !box) {
-            return undefined;
-        }
-        const measure = () => {
-            const grid = box.firstElementChild;
-            const items = grid ? [...grid.children] : [];
-            if (!items.length) {
-                return;
-            }
-            const style = getComputedStyle(grid);
-            const columns = style.gridTemplateColumns.split(' ').filter(Boolean).length || 1;
-            const gap = parseFloat(style.rowGap) || 0;
-            const height = Math.max(...items.map((item) => item.offsetHeight));
-            const rows = Math.max(1, Math.floor((box.clientHeight + gap) / (height + gap)));
-            setFit((old) =>
-                old.rows === rows && old.columns === columns ? old : { rows, columns }
-            );
-        };
-        // Card heights settle once web fonts load, so watch the grid as well as the box.
-        const observer = new ResizeObserver(measure);
-        observer.observe(box);
-        if (box.firstElementChild) {
-            observer.observe(box.firstElementChild);
-        }
-        document.fonts?.ready.then(measure);
-        return () => observer.disconnect();
-    }, [enabled, signature]);
-
-    return [ref, enabled ? fit : { rows: 0, columns: 1 }];
-};
-
-// Shrinks its content (never enlarges it) so it fits the box, e.g. a wide top-cut bracket.
-// With `fillWidth` the content keeps the box's full width and only its height is fitted.
-const ScaleToFit = ({ fillWidth, children }) => {
-    const boxRef = useRef(null);
-    const innerRef = useRef(null);
-    const [scale, setScale] = useState(1);
-
-    useLayoutEffect(() => {
-        const box = boxRef.current;
-        const inner = innerRef.current;
-        if (!box || !inner) {
-            return undefined;
-        }
-        const measure = () => {
-            const next = Math.min(
-                1,
-                fillWidth ? 1 : box.clientWidth / inner.scrollWidth,
-                box.clientHeight / inner.scrollHeight
-            );
-            setScale((old) => (Math.abs(old - next) < 0.01 ? old : next));
-        };
-        const observer = new ResizeObserver(measure);
-        observer.observe(box);
-        observer.observe(inner);
-        document.fonts?.ready.then(measure);
-        return () => observer.disconnect();
-    }, [fillWidth]);
-
-    return (
-        <div ref={boxRef} className={styles.fill}>
-            <div
-                ref={innerRef}
-                className={styles.scaled}
-                style={{
-                    transform: `scale(${scale})`,
-                    width: fillWidth ? `${100 / scale}%` : undefined,
-                }}
-            >
-                {children}
-            </div>
-        </div>
-    );
 };
 
 const paginate = (items, size) =>
@@ -385,58 +296,6 @@ const SeatList = ({ rows, offset = 0 }) => {
     );
 };
 
-const DraftSeating = ({ pods, name }) => {
-    const { t } = useI18n();
-    return (
-        <div className={styles.draft}>
-            <div className={styles.draftPods}>
-                {pods.map((pod, index) => (
-                    <div key={index} className={styles.draftPod}>
-                        <strong>{t('structure.draftPod', { n: index + 1 })}</strong>
-                        <ol>
-                            {pod.map((id, seat) => (
-                                <li key={id}>
-                                    <span className={styles.draftSeat}>{seat + 1}</span>
-                                    <span className={styles.seatName}>{name(id)}</span>
-                                </li>
-                            ))}
-                        </ol>
-                    </div>
-                ))}
-            </div>
-            <p className={styles.hint}>{t('structure.draftSeatingHint')}</p>
-        </div>
-    );
-};
-
-// Hides the cursor after a few seconds without mouse movement.
-const useIdle = (enabled) => {
-    const [idle, setIdle] = useState(false);
-
-    useEffect(() => {
-        if (!enabled) {
-            return undefined;
-        }
-        let timer = setTimeout(() => setIdle(true), IDLE_MS);
-        const wake = () => {
-            setIdle(false);
-            clearTimeout(timer);
-            timer = setTimeout(() => setIdle(true), IDLE_MS);
-        };
-        window.addEventListener('mousemove', wake);
-        window.addEventListener('pointerdown', wake);
-        window.addEventListener('keydown', wake);
-        return () => {
-            clearTimeout(timer);
-            window.removeEventListener('mousemove', wake);
-            window.removeEventListener('pointerdown', wake);
-            window.removeEventListener('keydown', wake);
-        };
-    }, [enabled]);
-
-    return enabled && idle;
-};
-
 // The body under the header: timer, stage flow, the current round (tables, bracket or
 // draft seating) and a side column. On the TV everything fits one screen and long lists
 // rotate page by page.
@@ -544,6 +403,8 @@ const LiveBoard = ({ data, tv, shortName, changed }) => {
         </div>
     );
 
+    const noTables = <p className="muted">{t('tournament.noTables')}</p>;
+
     const pageLabel = (from, count, total) =>
         t('tv.page', { from: from + 1, to: from + count, n: total });
 
@@ -571,9 +432,10 @@ const LiveBoard = ({ data, tv, shortName, changed }) => {
                         {showDraft ? (
                             <Section title={t('structure.draftSeating')}>
                                 <ScaleToFit fillWidth>
-                                    <DraftSeating
+                                    <DraftPods
                                         pods={draftPods}
                                         name={(id) => shortName(entrant(id))}
+                                        classes={DRAFT_CLASSES}
                                     />
                                 </ScaleToFit>
                             </Section>
@@ -609,7 +471,7 @@ const LiveBoard = ({ data, tv, shortName, changed }) => {
                                             {tableGrid(tablePages[tablePage], tablePage)}
                                         </div>
                                     ) : (
-                                        <p className="muted">{t('tournament.noTables')}</p>
+                                        noTables
                                     )}
                                     {byes}
                                 </div>
@@ -640,7 +502,7 @@ const LiveBoard = ({ data, tv, shortName, changed }) => {
                                             pods={pods}
                                         />
                                     ) : (
-                                        <p className="muted">{t('tournament.noTables')}</p>
+                                        noTables
                                     )}
                                 </div>
                                 {slide.total > slide.rows.length && (
@@ -664,9 +526,10 @@ const LiveBoard = ({ data, tv, shortName, changed }) => {
                 <div className={styles.side}>
                     {showDraft && (
                         <Section title={t('structure.draftSeating')}>
-                            <DraftSeating
+                            <DraftPods
                                 pods={draftPods}
                                 name={(id) => entrant(id)?.displayName || '?'}
+                                classes={DRAFT_CLASSES}
                             />
                         </Section>
                     )}
@@ -676,11 +539,7 @@ const LiveBoard = ({ data, tv, shortName, changed }) => {
                         </Section>
                     )}
                     <Section title={roundTitle(round, data, t)}>
-                        {games.length ? (
-                            tableGrid(games)
-                        ) : (
-                            <p className="muted">{t('tournament.noTables')}</p>
-                        )}
+                        {games.length ? tableGrid(games) : noTables}
                         {byes}
                     </Section>
                     {cutRound && (
@@ -694,7 +553,7 @@ const LiveBoard = ({ data, tv, shortName, changed }) => {
                         {standings.length ? (
                             <StandingsList rows={standings} shortName={shortName} pods={pods} />
                         ) : (
-                            <p className="muted">{t('tournament.noTables')}</p>
+                            noTables
                         )}
                     </Section>
                 </aside>

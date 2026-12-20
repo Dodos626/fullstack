@@ -4,6 +4,7 @@ import { Icon } from './Icon';
 import { Avatar } from './ui';
 import { useI18n } from '../i18n/I18nContext';
 import { useGames } from '../games/GamesContext';
+import { firstNameOf } from '../games/players';
 
 const DAY = 24 * 3600 * 1000;
 
@@ -56,7 +57,7 @@ export const ProgressBar = ({ value, target, label, mine }) => {
 
 const ProgressLine = ({ row, target, you }) => {
     const { t } = useI18n();
-    const name = you ? t('challenges.you') : row.player?.firstName || row.player?.displayName;
+    const name = you ? t('challenges.you') : firstNameOf(row.player);
     return (
         <span className={styles.line}>
             <span className={styles.lineName}>

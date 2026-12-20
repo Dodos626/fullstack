@@ -143,19 +143,17 @@ const prizesSchema = z
         message: 'Each place can only have one prize',
     });
 
-const tournamentCreateSchema = z.object({
-    leaderboardId: id,
+// Fields organisers set when creating a tournament and can change later.
+const tournamentFields = {
     name: z.string().trim().min(2).max(120),
     kind: z.string().trim().min(1).max(40),
     startsAt: z.coerce.date().optional(),
     notes: optionalText(2000),
-    playerIds: z.array(id).max(256).default([]),
     structure: z
         .enum(['swiss', 'draft', 'pods', 'tables', 'roundrobin', 'elimination', 'double', 'manual'])
         .optional(),
     elim: elimSchema.optional(),
     scoring: z.enum(['mtr', 'fab', 'cedh', 'placement', 'vp']).optional(),
-    shape: z.enum(['ffa', 'teams']).optional(),
     bestOf: z.coerce
         .number()
         .int()
@@ -168,39 +166,28 @@ const tournamentCreateSchema = z.object({
         .refine((value) => [0, 2, 3, 4, 5, 6, 8, 10, 16].includes(value))
         .nullable()
         .optional(),
-    roundMinutes: z.coerce.number().int().min(0).max(600).nullable().optional(),
     signup: signupSchema.optional(),
     prizes: prizesSchema.optional(),
+};
+
+const tournamentCreateSchema = z.object({
+    ...tournamentFields,
+    leaderboardId: id,
+    playerIds: z.array(id).max(256).default([]),
+    shape: z.enum(['ffa', 'teams']).optional(),
+    roundMinutes: z.coerce.number().int().min(0).max(600).nullable().optional(),
 });
 
+// currentRound and scoring can't change once an automatic tournament is paired (checked
+// by the service, which knows the structure).
 const tournamentUpdateSchema = z.object({
-    name: z.string().trim().min(2).max(120).optional(),
-    startsAt: z.coerce.date().optional(),
-    signup: signupSchema.optional(),
-    kind: z.string().trim().min(1).max(40).optional(),
-    notes: optionalText(2000),
+    ...tournamentFields,
+    name: tournamentFields.name.optional(),
+    kind: tournamentFields.kind.optional(),
     status: z.enum(['draft', 'live', 'finished']).optional(),
     currentRound: z.coerce.number().int().min(0).max(99).optional(),
     roundMinutes: z.coerce.number().int().min(0).max(600).optional(),
-    structure: z
-        .enum(['swiss', 'draft', 'pods', 'tables', 'roundrobin', 'elimination', 'double', 'manual'])
-        .optional(),
-    elim: elimSchema.optional(),
-    scoring: z.enum(['mtr', 'fab', 'cedh', 'placement', 'vp']).optional(),
-    bestOf: z.coerce
-        .number()
-        .int()
-        .refine((value) => [1, 3, 5].includes(value))
-        .optional(),
-    rounds: z.coerce.number().int().min(1).max(15).nullable().optional(),
-    cut: z.coerce
-        .number()
-        .int()
-        .refine((value) => [0, 2, 3, 4, 5, 6, 8, 10, 16].includes(value))
-        .nullable()
-        .optional(),
     defaultRoundMinutes: z.coerce.number().int().min(0).max(600).nullable().optional(),
-    prizes: prizesSchema.optional(),
 });
 
 const tournamentEntriesSchema = z.object({

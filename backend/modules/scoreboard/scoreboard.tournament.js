@@ -12,7 +12,6 @@
 // win counts as 2-0 and a draw as 1-1.
 
 // Round robin and elimination brackets live in scoreboard.brackets.js.
-const STRUCTURES = ['swiss', 'pods', 'tables', 'roundrobin', 'elimination', 'double', 'manual'];
 
 // Recommended Swiss rounds and top cut. Magic (MTR Appendix E) and Flesh and Blood
 // share this table above 8 players; small club events play Swiss instead of the
@@ -48,6 +47,17 @@ const CUT_SIZES = {
     elimination: [0],
     double: [0],
     manual: [0],
+};
+
+// The cut to play when drops leave fewer ranked players than planned: the largest size
+// this structure allows that still fits (board game finals take whoever is left), or 0.
+const cutSizeFor = (structure, planned, available) => {
+    const allowed = CUT_SIZES[structure];
+    if (!allowed) return Math.min(planned, available) >= 2 ? Math.min(planned, available) : 0;
+    return Math.max(
+        0,
+        ...allowed.filter((size) => size >= 2 && size <= Math.min(planned, available))
+    );
 };
 
 // Scoring presets.
@@ -564,7 +574,6 @@ const tableSizes = (count, { size = 4, min = 3, fixed = false } = {}) => {
 // started least often (then sat in later seats on average) gets the earlier seat.
 // Board game `table`s use their own table size and never give byes unless `fixed`.
 const pairPods = (records, { round, seed, table, byes: withByes = false, win = 5 }) => {
-    const podWin = win;
     const random = rng(seed * 17 + round);
     const active = [...records.values()].filter((record) => !record.dropped);
     const standing = (a, b) =>
@@ -612,7 +621,7 @@ const pairPods = (records, { round, seed, table, byes: withByes = false, win = 5
     // win of their own points, so swaps can't chain a leader down into the bottom pods
     // (TopDeck: unique opponents first, then match points). Among allowed swaps, fewer
     // repeat pairs win; ties go to the smaller point spread.
-    const oneWin = Math.max(...active.map((record) => record.points), 0) > 0 ? podWin : 0;
+    const oneWin = Math.max(...active.map((record) => record.points), 0) > 0 ? win : 0;
     const bands = pods.map((pod) => ({
         high: Math.max(...pod.map((record) => record.points)),
         low: Math.min(...pod.map((record) => record.points)),
@@ -889,9 +898,8 @@ const bracketTemplate = ({ structure, cut, table }) => {
 };
 
 module.exports = {
-    STRUCTURES,
     SCORING,
-    TIEBREAK_FOR,
+    configFor,
     recommendedRounds,
     recommendedCut,
     recommendedPodRounds,
@@ -900,6 +908,7 @@ module.exports = {
     commanderPods,
     tableSizes,
     CUT_SIZES,
+    cutSizeFor,
     podCutWaiting,
     draftPods,
     draftFirstRound,

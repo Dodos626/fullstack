@@ -308,11 +308,6 @@
     border-color: var(--accent);
 }
 
-.scoreOptionActive {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 16%, var(--surface-solid));
-}
-
 .tip {
     display: flex;
     align-items: flex-start;

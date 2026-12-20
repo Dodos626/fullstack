@@ -4,6 +4,7 @@ import styles from './Badges.module.css';
 import { Icon } from './Icon';
 import { Empty, Section } from './ui';
 import { useI18n } from '../i18n/I18nContext';
+import { firstNameOf } from '../games/players';
 
 const GROUP_ICONS = {
     general: 'award',
@@ -243,7 +244,7 @@ export const BadgeCelebration = () => {
                                 <Icon name={badge.icon} size={16} />
                                 <span>
                                     {t('badges.earnedBy', {
-                                        name: entry.player?.firstName || entry.player?.displayName,
+                                        name: firstNameOf(entry.player),
                                         badge: t(`badges.${badge.id}.name`),
                                     })}
                                     {badge.tier && ` · ${t(`badges.tier.${badge.tier}`)}`}

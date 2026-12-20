@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, Suspense, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import styles from './Layout.module.css';
@@ -9,7 +9,7 @@ import { GameMark } from './GameMark';
 import { Icon } from './Icon';
 import { OutboxBanner } from './OutboxBanner';
 import { TourLauncher } from '../tour/TourLauncher';
-import { Menu } from './ui';
+import { Menu, Spinner } from './ui';
 
 export const Logo = ({ size = 32 }) => (
     <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true" className={styles.logo}>
@@ -278,7 +278,9 @@ export const Layout = () => {
                     <OutboxBanner />
 
                     <main id="main" className={styles.main}>
-                        <Outlet />
+                        <Suspense fallback={<Spinner />}>
+                            <Outlet />
+                        </Suspense>
                     </main>
                 </div>
                 <TabBar inClub={inClub} />

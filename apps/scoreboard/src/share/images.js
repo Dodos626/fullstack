@@ -48,6 +48,40 @@ const drawPanel = (ctx, x, y, width, height, highlight) => {
     ctx.stroke();
 };
 
+// Text styles shared by the images (spread into drawText options).
+const TEXT = {
+    boardName: { font: font(600, 30, FONTS.body), color: COLORS.muted, align: 'center' },
+    meta: (size) => ({
+        font: font(500, size, FONTS.body),
+        color: COLORS.goldText,
+        align: 'center',
+    }),
+    columnHeader: { font: font(600, 22, FONTS.body), color: COLORS.muted, align: 'right' },
+    label: (size) => ({ font: font(600, size, FONTS.body), color: COLORS.muted }),
+    detail: (size) => ({ font: font(500, size, FONTS.body), color: COLORS.muted }),
+};
+
+/**
+ * Board name, fitted title and a "date · format · …" line, centred. Returns the y below the
+ * title (the meta line sits `meta.offset` under it).
+ * title: { text, offset, max, min, maxLines? }; meta: { parts, offset, size }
+ */
+const drawHeader = (ctx, { centerX, contentWidth }, y, { board, title, meta }) => {
+    drawText(ctx, board || '', centerX, y + 30, { ...TEXT.boardName, maxWidth: contentWidth });
+    const below = drawFittedText(ctx, title.text, centerX, y + title.offset, {
+        maxWidth: contentWidth,
+        max: title.max,
+        min: title.min,
+        maxLines: title.maxLines ?? 2,
+        align: 'center',
+    });
+    drawText(ctx, meta.parts.filter(Boolean).join('  ·  '), centerX, below + meta.offset, {
+        ...TEXT.meta(meta.size),
+        maxWidth: contentWidth,
+    });
+    return below;
+};
+
 const drawDivider = (ctx, x, y, width) => {
     const gradient = ctx.createLinearGradient(x, 0, x + width, 0);
     gradient.addColorStop(0, 'rgba(201, 164, 92, 0)');
@@ -71,30 +105,20 @@ export const tournamentResultImage = (tournament, standings = [], leaderboard = 
     return renderCard({
         width: 1080,
         height: 1350,
-        draw: (ctx, { x, top, contentWidth, centerX, right, bottom }) => {
-            let y = top + 10;
-            drawText(ctx, leaderboard.name || '', centerX, y + 30, {
-                font: font(600, 30, FONTS.body),
-                color: COLORS.muted,
-                align: 'center',
-                maxWidth: contentWidth,
-            });
-            y = drawFittedText(ctx, tournament.name, centerX, y + 44, {
-                maxWidth: contentWidth,
-                max: 76,
-                min: 48,
-                align: 'center',
-            });
-            const meta = [
-                formatDate(tournament.startsAt, language),
-                options?.formatLabel,
-                t('share.players', { n: standings.length }),
-            ].filter(Boolean);
-            drawText(ctx, meta.join('  ·  '), centerX, y + 34, {
-                font: font(500, 30, FONTS.body),
-                color: COLORS.goldText,
-                align: 'center',
-                maxWidth: contentWidth,
+        draw: (ctx, layout) => {
+            const { x, top, contentWidth, right, bottom } = layout;
+            let y = drawHeader(ctx, layout, top + 10, {
+                board: leaderboard.name,
+                title: { text: tournament.name, offset: 44, max: 76, min: 48 },
+                meta: {
+                    parts: [
+                        formatDate(tournament.startsAt, language),
+                        options?.formatLabel,
+                        t('share.players', { n: standings.length }),
+                    ],
+                    offset: 34,
+                    size: 30,
+                },
             });
             y += 72;
             drawDivider(ctx, x, y, contentWidth);
@@ -115,16 +139,8 @@ export const tournamentResultImage = (tournament, standings = [], leaderboard = 
             );
 
             // Column headers.
-            drawText(ctx, t('share.record'), right - 190, y + 14, {
-                font: font(600, 22, FONTS.body),
-                color: COLORS.muted,
-                align: 'right',
-            });
-            drawText(ctx, t('share.pts'), right - 28, y + 14, {
-                font: font(600, 22, FONTS.body),
-                color: COLORS.muted,
-                align: 'right',
-            });
+            drawText(ctx, t('share.record'), right - 190, y + 14, TEXT.columnHeader);
+            drawText(ctx, t('share.pts'), right - 28, y + 14, TEXT.columnHeader);
             y += 28;
 
             rows.forEach((row, index) => {
@@ -195,32 +211,25 @@ export const gameResultImage = (game, leaderboard = game.leaderboard || {}, opti
     return renderCard({
         width: 1080,
         height: 1080,
-        draw: (ctx, { x, top, contentWidth, centerX, right, bottom }) => {
-            let y = top + 4;
-            drawText(ctx, leaderboard.name || '', centerX, y + 30, {
-                font: font(600, 30, FONTS.body),
-                color: COLORS.muted,
-                align: 'center',
-                maxWidth: contentWidth,
-            });
-            const title = game.meta?.title || options?.subtitle || t(`shape.${game.shape}`);
-            y = drawFittedText(ctx, title, centerX, y + 42, {
-                maxWidth: contentWidth,
-                max: 64,
-                min: 42,
-                maxLines: 2,
-                align: 'center',
-            });
-            const meta = [
-                formatDate(game.playedAt, language),
-                game.tournament?.name,
-                game.round ? t('share.round', { n: game.round }) : null,
-            ].filter(Boolean);
-            drawText(ctx, meta.join('  ·  '), centerX, y + 30, {
-                font: font(500, 28, FONTS.body),
-                color: COLORS.goldText,
-                align: 'center',
-                maxWidth: contentWidth,
+        draw: (ctx, layout) => {
+            const { x, top, contentWidth, centerX, right, bottom } = layout;
+            let y = drawHeader(ctx, layout, top + 4, {
+                board: leaderboard.name,
+                title: {
+                    text: game.meta?.title || options?.subtitle || t(`shape.${game.shape}`),
+                    offset: 42,
+                    max: 64,
+                    min: 42,
+                },
+                meta: {
+                    parts: [
+                        formatDate(game.playedAt, language),
+                        game.tournament?.name,
+                        game.round ? t('share.round', { n: game.round }) : null,
+                    ],
+                    offset: 30,
+                    size: 28,
+                },
             });
             y += 60;
 
@@ -299,8 +308,7 @@ export const gameResultImage = (game, leaderboard = game.leaderboard || {}, opti
                 if (hasDetail) {
                     const pips = drawManaPips(ctx, textX, mid + 22, entry.meta?.colors || [], 9);
                     drawText(ctx, detail, textX + (pips ? pips + 12 : 0), mid + 32, {
-                        font: font(500, compact ? 22 : 26, FONTS.body),
-                        color: COLORS.muted,
+                        ...TEXT.detail(compact ? 22 : 26),
                         maxWidth: nameWidth - (pips ? pips + 12 : 0),
                     });
                 }
@@ -386,8 +394,7 @@ export const summaryImage = (summary, options) => {
                     maxWidth: statWidth - 24,
                 });
                 drawText(ctx, stat.label, sx + statWidth / 2, y + 140, {
-                    font: font(600, 26, FONTS.body),
-                    color: COLORS.muted,
+                    ...TEXT.label(26),
                     align: 'center',
                     maxWidth: statWidth - 24,
                 });
@@ -401,8 +408,7 @@ export const summaryImage = (summary, options) => {
                 items.forEach((item, index) => {
                     const ry = y + 12 + index * rowHeight + rowHeight / 2;
                     drawText(ctx, item.label, x + 32, ry, {
-                        font: font(500, 30, FONTS.body),
-                        color: COLORS.muted,
+                        ...TEXT.detail(30),
                         baseline: 'middle',
                         maxWidth: contentWidth * 0.45,
                     });

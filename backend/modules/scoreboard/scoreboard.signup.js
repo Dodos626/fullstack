@@ -23,6 +23,12 @@ const signupBlock = (tournament, { player, now = new Date() }) => {
 // Draft tournaments are public only while sign-up is open; members always see them.
 const isPublicDraft = (tournament) => tournament.status === 'draft' && signupOf(tournament).open;
 
+// Who can see a tournament (and its tables): members see everything; everyone else only
+// tournaments on active leaderboards that aren't private drafts.
+const canSee = (tournament, leaderboard, member) =>
+    member ||
+    Boolean(leaderboard?.active && (tournament?.status !== 'draft' || isPublicDraft(tournament)));
+
 // iCalendar (RFC 5545) event for "Add to calendar". Events without a known length get
 // three hours. Text is escaped and lines folded at 75 octets.
 const icsText = (value) =>
@@ -76,4 +82,4 @@ const tournamentIcs = ({ id, name, startsAt, notes, location, url, now = new Dat
         .join('\r\n')}\r\n`;
 };
 
-module.exports = { signupOf, signupBlock, isPublicDraft, tournamentIcs };
+module.exports = { signupOf, signupBlock, isPublicDraft, canSee, tournamentIcs };

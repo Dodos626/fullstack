@@ -1,13 +1,34 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import {
+    createContext,
+    lazy,
+    Suspense,
+    useCallback,
+    useContext,
+    useEffect,
+    useMemo,
+    useState,
+} from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApi } from '../hooks/useApi';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import { useToast } from '../components/ui';
-import { RecordGameSheet } from '../forms/RecordGameSheet';
-import { TournamentForm } from '../forms/TournamentForm';
-import { PlayerForm } from '../forms/PlayerForm';
-import { LeaderboardForm } from '../forms/LeaderboardForm';
+
+// The forms mount only while open (whenOpen), so their code loads on first use.
+const form = (load, name) => {
+    const Lazy = lazy(() => load().then((module) => ({ default: module[name] })));
+    const Form = (props) =>
+        props.open ? (
+            <Suspense fallback={null}>
+                <Lazy {...props} />
+            </Suspense>
+        ) : null;
+    return Form;
+};
+const RecordGameSheet = form(() => import('../forms/RecordGameSheet'), 'RecordGameSheet');
+const TournamentForm = form(() => import('../forms/TournamentForm'), 'TournamentForm');
+const PlayerForm = form(() => import('../forms/PlayerForm'), 'PlayerForm');
+const LeaderboardForm = form(() => import('../forms/LeaderboardForm'), 'LeaderboardForm');
 
 // App-wide sheets: "Record game" (opened from a leaderboard, or as a rematch of one of its
 // games) and "new tournament / player / leaderboard". Pages tell it which leaderboard is

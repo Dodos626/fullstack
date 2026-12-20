@@ -1,5 +1,6 @@
 const catalog = require('./games/catalog/boardgames');
 const { nightOf, longestWeekStreak } = require('./scoreboard.time');
+const { key, opponentsOf, bracketRounds, roundPlayerIds } = require('./scoreboard.util');
 
 // Achievement badges computed on the fly from completed games (no stored state).
 // Games are plain stat games: { id, shape, playedAt, meta, leaderboard: { gameType, format },
@@ -19,7 +20,6 @@ const byPlayedAt = (a, b) =>
     new Date(a.playedAt) - new Date(b.playedAt) ||
     (a.kind === 'tournament') - (b.kind === 'tournament') ||
     a.id - b.id;
-const key = (value) => (typeof value === 'string' ? value.trim().toLowerCase() : '');
 const iso = (date) => new Date(date).toISOString();
 
 const catalogMinutes = new Map();
@@ -64,15 +64,6 @@ const maxEntry = (map) => {
     }
     return best;
 };
-
-const opponentsOf = (game, self) =>
-    game.participants.filter(
-        (other) =>
-            other.playerId !== self.playerId &&
-            other.result &&
-            game.shape !== 'coop' &&
-            (game.shape !== 'teams' || other.team !== self.team)
-    );
 
 // value(state) returns the current progress; targets are tier thresholds (one target = no tiers).
 // `gameType` badges only show as "up next" once the player has played that game.
@@ -488,7 +479,13 @@ const isHighScore = (context, game, self) => {
     );
 };
 
-const computeBadges = (games, playerId, { allGames, tournaments = [] } = {}) => {
+// `isVisible({ gameId } | { tournamentId })` hides tiers earned on leaderboards the viewer can't
+// see; everything is still computed from every game, so dates match for every viewer.
+const computeBadges = (
+    games,
+    playerId,
+    { allGames, tournaments = [], isVisible = () => true } = {}
+) => {
     const own = new Set(games.map((game) => game.id));
     const timeline = new Map((allGames || []).map((game) => [game.id, game]));
     for (const game of games) {
@@ -558,11 +555,17 @@ const computeBadges = (games, playerId, { allGames, tournaments = [] } = {}) => 
     const history = [];
 
     for (const definition of DEFINITIONS) {
-        const tiers = reached.get(definition.id);
+        const allTiers = reached.get(definition.id);
+        const tiers = allTiers.filter((tier) =>
+            isVisible(tier.gameId ? { gameId: tier.gameId } : { tournamentId: tier.tournamentId })
+        );
         const value = definition.value(state);
         const base = { id: definition.id, group: definition.group, icon: definition.icon };
 
-        tiers.forEach((tier, index) => {
+        allTiers.forEach((tier, index) => {
+            if (!tiers.includes(tier)) {
+                return;
+            }
             history.push({
                 ...base,
                 tier: tierOf(definition, index),
@@ -574,27 +577,27 @@ const computeBadges = (games, playerId, { allGames, tournaments = [] } = {}) => 
         });
 
         if (tiers.length) {
-            const index = tiers.length - 1;
-            const context = definition.context?.(state) || tiers[index].context;
+            const index = allTiers.indexOf(tiers.at(-1));
+            const context = definition.context?.(state) || allTiers[index].context;
             earned.push({
                 ...base,
                 tier: tierOf(definition, index),
-                earnedAt: tiers[index].earnedAt,
+                earnedAt: allTiers[index].earnedAt,
                 progress: { value, target: definition.targets[index] },
                 ...(context ? { context } : {}),
             });
         }
 
         if (
-            tiers.length < definition.targets.length &&
+            allTiers.length < definition.targets.length &&
             groups.has(definition.group) &&
             (!definition.gameType || state.gameTypes.has(definition.gameType))
         ) {
-            const target = definition.targets[tiers.length];
+            const target = definition.targets[allTiers.length];
             const context = definition.context?.(state);
             next.push({
                 ...base,
-                tier: tierOf(definition, tiers.length),
+                tier: tierOf(definition, allTiers.length),
                 earnedAt: null,
                 progress: { value, target },
                 ...(context ? { context } : {}),
@@ -620,15 +623,19 @@ const computeBadges = (games, playerId, { allGames, tournaments = [] } = {}) => 
 };
 
 // What a finished tournament means for badges, from a tournament detail (getTournament):
-// who played, the champion (cut final winner, else first in the standings), who made the
-// cut, and who went through 1v1 Swiss rounds (two or more matches) without a loss.
+// who played, the champion (cut final winner, else the only player ranked first), who made
+// the cut, and who went through 1v1 Swiss rounds (two or more matches) without a loss and
+// without dropping.
 const tournamentResult = (detail) => {
     const cutRounds = (detail.rounds || []).filter((round) => round.phase === 'cut');
     const elimination = ['elimination', 'double'].includes(detail.structure?.structure);
+    const leaders = (detail.standings || []).filter((row) => row.rank === 1 && row.games > 0);
     const champion =
         elimination || cutRounds.length
             ? (detail.bracket?.championId ?? null)
-            : (detail.standings?.find((row) => row.rank === 1 && row.games > 0)?.playerId ?? null);
+            : leaders.length === 1
+              ? leaders[0].playerId
+              : (detail.bracket?.championId ?? null);
     const cut = new Set(
         cutRounds.flatMap((round) => [
             ...round.games.flatMap((game) => game.participants.map((entry) => entry.playerId)),
@@ -636,16 +643,14 @@ const tournamentResult = (detail) => {
         ])
     );
     if (elimination) {
-        for (const section of detail.bracket?.sections || []) {
-            for (const round of section.rounds || []) {
-                for (const table of round.tables || []) {
-                    for (const slot of table.slots || []) {
-                        if (slot.playerId) cut.add(slot.playerId);
-                    }
-                }
-            }
+        for (const round of bracketRounds(detail.bracket)) {
+            roundPlayerIds(round).forEach((playerId) => playerId && cut.add(playerId));
         }
     }
+    const dropped = new Set([
+        ...(detail.entrants || []).filter((entry) => entry.dropped).map((entry) => entry.id),
+        ...(detail.standings || []).filter((row) => row.dropped).map((row) => row.playerId),
+    ]);
     const oneOnOne = ['swiss', 'draft'].includes(detail.structure?.structure);
     return {
         id: detail.tournament.id,
@@ -663,10 +668,15 @@ const tournamentResult = (detail) => {
         cut: [...cut],
         unbeaten: oneOnOne
             ? (detail.standings || [])
-                  .filter((row) => row.losses === 0 && row.games - (row.byes || 0) >= 2)
+                  .filter(
+                      (row) =>
+                          row.losses === 0 &&
+                          row.games - (row.byes || 0) >= 2 &&
+                          !dropped.has(row.playerId)
+                  )
                   .map((row) => row.playerId)
             : [],
     };
 };
 
-module.exports = { computeBadges, boardTitle, tournamentResult, BADGE_DEFINITIONS: DEFINITIONS };
+module.exports = { computeBadges, boardTitle, tournamentResult };

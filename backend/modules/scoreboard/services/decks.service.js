@@ -3,6 +3,8 @@ const { ScoreboardDeck, ScoreboardGame, ScoreboardPlayer, sequelize } = require(
 const { canManageDecks, deckLabel, identityName, normalizeDeck } = require('../scoreboard.decks');
 const { HttpError, notFound } = require('../scoreboard.errors');
 const { audit, gameIncludes, isEditor, serializeGame } = require('./shared');
+const { monthOf } = require('../scoreboard.time');
+const { rate, tally: count } = require('../scoreboard.util');
 
 // Completed matches and wins per saved deck, counted in the database. Visitors and
 // non-editors only count leaderboards that are still active.
@@ -40,7 +42,7 @@ const listDecks = async (playerId, viewer) => {
                     label: deckLabel(deck),
                     games,
                     wins,
-                    winRate: games ? Math.round((wins / games) * 100) : 0,
+                    winRate: rate(wins, games),
                 };
             })
             .sort(
@@ -77,16 +79,6 @@ const saveDeck = async (req, playerId, id, input) =>
         });
         return { ...deck.get({ plain: true }), label: deckLabel(deck) };
     });
-
-// Month key in the club's time zone (Athens), e.g. "2026-12".
-const monthOf = (date) =>
-    new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Europe/Athens',
-        year: 'numeric',
-        month: '2-digit',
-    })
-        .format(new Date(date))
-        .slice(0, 7);
 
 // The result against one opponent: the match result in 1v1 and teams, finishing order in
 // free-for-all games (ahead = win, same place = draw).
@@ -136,10 +128,7 @@ const getDeck = async (playerId, deckId, viewer) => {
         const self = game.participants.find((entry) => entry.playerId === playerId);
         if (!self?.result) continue;
         const outcome = ['win', 'draw'].includes(self.result) ? self.result : 'loss';
-        const tally = (row, result = outcome) => {
-            row.games += 1;
-            row[{ win: 'wins', draw: 'draws', loss: 'losses' }[result]] += 1;
-        };
+        const tally = (row, result = outcome) => count(row, result);
         tally(record);
         const month = monthOf(game.playedAt);
         if (!months.has(month))
@@ -165,8 +154,7 @@ const getDeck = async (playerId, deckId, viewer) => {
             tally(matchups.get(name), versus(game, self, opponent, outcome));
         }
     }
-    const rate = (row) => (row.games ? Math.round((row.wins / row.games) * 1000) / 10 : 0);
-    const withRate = (row) => ({ ...row, winRate: rate(row) });
+    const withRate = (row) => ({ ...row, winRate: rate(row.wins, row.games) });
     // Best and worst need at least two matches against a deck to mean anything.
     const ranked = [...matchups.values()].map(withRate).filter((row) => row.games >= 2);
     const byRate = (a, b) => b.winRate - a.winRate || b.games - a.games;

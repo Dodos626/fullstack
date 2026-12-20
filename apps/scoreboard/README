@@ -32,3 +32,11 @@ used only to label leaderboards: Magic: The Gathering and mana symbols (Wizards 
 logo from Wikimedia Commons, symbols from Scryfall), Flesh and Blood (Legend Story Studios, via
 Wikipedia), Twilight Imperium (Fantasy Flight Games, from the box art), Dune: Imperium and
 Uprising (Dire Wolf, from direwolfdigital.com), Catan (Catan GmbH, from catan.com).
+
+---
+Offline and updates: `src/sw.js` is the service worker, built by vite-plugin-pwa
+(injectManifest). Each build precaches the app shell and hashed assets; public API reads are
+network-first (4 s timeout, 7 days, 150 entries); anything with a token, /me, /auth and card
+search is never cached. Fonts are self-hosted with @fontsource (imported in `src/main.jsx`).
+The early theme script is `public/boot.js` so the site's Content-Security-Policy (see
+`frontend/Caddyfile`) needs no inline scripts.

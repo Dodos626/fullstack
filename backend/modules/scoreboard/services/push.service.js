@@ -1,8 +1,9 @@
 // Sends phone notifications (Web Push) for live tournaments. Sending never throws: a
 // failed notification must not break saving a result or pairing a round.
 const webpush = require('web-push');
-const { Op } = require('sequelize');
+const { Op, QueryTypes } = require('sequelize');
 const {
+    sequelize,
     ScoreboardPushSubscription,
     ScoreboardPlayer,
     ScoreboardTournament,
@@ -32,6 +33,9 @@ const enabled = () => Boolean(publicKey);
 // The public key phones need to subscribe, or null when notifications are off.
 const pushConfig = () => ({ enabled: enabled(), publicKey });
 
+// An endpoint belongs to one browser on one device, so a subscription sent by another
+// login on that device moves to it: the device changed hands, and the old login must stop
+// getting notifications there. Unsubscribing only ever removes the caller's own.
 const subscribe = async (user, { endpoint, keys, language }) => {
     const [row, created] = await ScoreboardPushSubscription.findOrCreate({
         where: { endpoint },
@@ -129,10 +133,29 @@ const roundTables = (tournament) =>
         order: [['tableNumber', 'ASC']],
     });
 
-// Round clock: checked every 30 seconds; live tournaments with a running timer get "5 minutes left"
-// and "time's up" once per round. What was sent is kept in memory per round end time, so
-// changing the timer starts fresh.
-const clockSent = new Map();
+// Claims a clock message for a round, so only one server process sends it, once. What was
+// sent is kept in the tournament's meta.notified under the round's end time (only the
+// current one), so changing the timer starts fresh and restarts don't send it again.
+const claimClock = async (tournament, key, kind) => {
+    const rows = await sequelize.query(
+        `UPDATE "ScoreboardTournaments"
+         SET meta = jsonb_set(meta, '{notified}', jsonb_build_object(
+             CAST(:key AS text),
+             COALESCE(meta->'notified'->CAST(:key AS text), CAST('{}' AS jsonb))
+                 || jsonb_build_object(CAST(:kind AS text), true)))
+         WHERE id = :id AND status = 'live' AND "roundEndsAt" = :endsAt
+           AND NOT COALESCE(jsonb_exists(meta->'notified'->CAST(:key AS text), :kind), false)
+         RETURNING id`,
+        {
+            replacements: { id: tournament.id, key, kind, endsAt: tournament.roundEndsAt },
+            type: QueryTypes.SELECT,
+        }
+    );
+    return rows.length > 0;
+};
+
+// Round clock: checked every 30 seconds; live tournaments with a running timer get "5 minutes
+// left" and "time's up" once per round.
 const checkClocks = async (now = Date.now()) => {
     if (!enabled()) return;
     try {
@@ -140,18 +163,13 @@ const checkClocks = async (now = Date.now()) => {
             where: { status: 'live', roundEndsAt: { [Op.ne]: null } },
         });
         for (const tournament of running) {
-            const key = `${tournament.id}:${new Date(tournament.roundEndsAt).getTime()}`;
-            const sent = clockSent.get(key) || {};
+            const key = String(new Date(tournament.roundEndsAt).getTime());
+            const sent = tournament.meta?.notified?.[key] || {};
             const kind = dueClock({ roundEndsAt: tournament.roundEndsAt, now, sent });
-            if (!kind) continue;
-            clockSent.set(key, { ...sent, [kind]: true });
+            if (!kind || !(await claimClock(tournament, key, kind))) continue;
             await notifyTournament(tournament.id, async (fresh, entries) =>
                 clockMessages(fresh, entries, kind, await roundTables(fresh))
             );
-        }
-        // Forget rounds that ended more than an hour ago.
-        for (const key of clockSent.keys()) {
-            if (Number(key.split(':')[1]) < now - 60 * 60_000) clockSent.delete(key);
         }
     } catch (error) {
         console.warn('Round clock check failed:', error.message);
@@ -159,9 +177,30 @@ const checkClocks = async (now = Date.now()) => {
 };
 
 // The organiser's "Remind" for the current round's tables without a result. Each table
-// gets at most one reminder every three minutes.
+// gets at most one reminder every three minutes, claimed in the game's meta.remindedAt so
+// double taps, restarts and other server processes can't send it twice.
 const REMIND_EVERY = 3 * 60_000;
-const lastReminder = new Map();
+const claimReminders = async (ids, now) => {
+    if (!ids.length) return new Set();
+    const rows = await sequelize.query(
+        `UPDATE "ScoreboardGames"
+         SET meta = jsonb_set(meta, '{remindedAt}', to_jsonb(CAST(:at AS text)))
+         WHERE id IN (:ids) AND status <> 'completed'
+           AND (meta->>'remindedAt' IS NULL
+                OR CAST(meta->>'remindedAt' AS timestamptz) <= CAST(:before AS timestamptz))
+         RETURNING id`,
+        {
+            replacements: {
+                ids,
+                at: new Date(now).toISOString(),
+                before: new Date(now - REMIND_EVERY).toISOString(),
+            },
+            type: QueryTypes.SELECT,
+        }
+    );
+    return new Set(rows.map((row) => row.id));
+};
+
 const remindRound = async (user, tournamentId, now = Date.now()) => {
     const tournament = await ScoreboardTournament.findByPk(tournamentId);
     if (!tournament) throw notFound('Tournament');
@@ -173,21 +212,17 @@ const remindRound = async (user, tournamentId, now = Date.now()) => {
     }
     let tables = 0;
     const sent = await notifyTournament(tournament.id, async (fresh, entries) => {
-        const messages = [];
-        for (const table of await roundTables(fresh)) {
-            const forTable = reminderMessages(fresh, entries, table);
-            if (!forTable.length || now - (lastReminder.get(table.id) || 0) < REMIND_EVERY) {
-                continue;
-            }
-            lastReminder.set(table.id, now);
-            tables += 1;
-            messages.push(...forTable);
-        }
-        return messages;
+        const waiting = (await roundTables(fresh))
+            .map((table) => ({ id: table.id, messages: reminderMessages(fresh, entries, table) }))
+            .filter((table) => table.messages.length);
+        const claimed = await claimReminders(
+            waiting.map((table) => table.id),
+            now
+        );
+        const due = waiting.filter((table) => claimed.has(table.id));
+        tables = due.length;
+        return due.flatMap((table) => table.messages);
     });
-    for (const [id, at] of lastReminder) {
-        if (at < now - REMIND_EVERY) lastReminder.delete(id);
-    }
     return { enabled: enabled(), tables, sent };
 };
 

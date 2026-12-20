@@ -14,8 +14,10 @@ number yourself. Then:
    `apps/scoreboard/src/i18n/messages.js`, in English and Greek.
 3. Set `"version"` in `apps/scoreboard/package.json` and `package-lock.json` to the same
    number.
-4. Set `VERSION` in `apps/scoreboard/public/sw.js` to the same number, so phones drop the old
-   cached app.
+
+The service worker (`apps/scoreboard/src/sw.js`, built by vite-plugin-pwa) gets a precache
+list with content hashes from every build, so phones pick up the new app without a manual
+version bump.
 
 Account → Versions lists every version and its changes.
 

@@ -25,7 +25,7 @@ import { guideDestination } from '../tour/destinations';
 import { useActions } from '../actions/ActionsContext';
 import { isPhone, isStandalone } from '../tour/install';
 import { LATEST_VERSION, RELEASES } from '../tour/releases';
-import { syncPushLanguage, usePush } from '../push/push';
+import { pushErrorText, syncPushLanguage, usePush } from '../push/push';
 
 const ThemePicker = () => {
     const { t } = useI18n();
@@ -130,7 +130,7 @@ const Notifications = () => {
         try {
             await toggle();
         } catch (error) {
-            toast.error(error);
+            toast.error(pushErrorText(error, t));
         }
     };
 

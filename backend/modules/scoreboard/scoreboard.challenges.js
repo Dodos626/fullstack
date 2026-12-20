@@ -1,4 +1,6 @@
 const { boardTitle } = require('./scoreboard.badges');
+const { nightOf } = require('./scoreboard.time');
+const { key, byPlayedAt } = require('./scoreboard.util');
 
 // Club challenges: progress per player, computed from completed stat games
 // ({ id, leaderboardId, tournamentId, playedAt, leaderboard: { gameType }, participants }).
@@ -19,9 +21,6 @@ const METRIC_GAME_TYPES = {
     distinctHeroes: 'fab',
 };
 
-const key = (value) => (typeof value === 'string' ? value.trim().toLowerCase() : '');
-const dayOf = (date) => new Date(date).toISOString().slice(0, 10);
-
 // What one game adds for a player: a value to count, or a key for a distinct count.
 const CONTRIBUTIONS = {
     gamesPlayed: () => ({ count: 1 }),
@@ -34,7 +33,8 @@ const CONTRIBUTIONS = {
         distinct: game.leaderboard?.gameType === 'fab' ? key(self.meta?.hero) : '',
     }),
     tournamentsPlayed: (game) => ({ distinct: game.tournamentId ? String(game.tournamentId) : '' }),
-    gameDays: (game) => ({ distinct: dayOf(game.playedAt) }),
+    // Game nights in club time.
+    gameDays: (game) => ({ distinct: nightOf(game.playedAt) }),
 };
 
 const statusOf = (challenge, now = new Date()) =>
@@ -62,9 +62,7 @@ const computeChallengeProgress = (challenge, games) => {
         return [];
     }
     const rows = new Map();
-    const sorted = games
-        .filter((game) => inScope(challenge, game))
-        .sort((a, b) => new Date(a.playedAt) - new Date(b.playedAt) || a.id - b.id);
+    const sorted = games.filter((game) => inScope(challenge, game)).sort(byPlayedAt);
 
     for (const game of sorted) {
         for (const self of game.participants) {

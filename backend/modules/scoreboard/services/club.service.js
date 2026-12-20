@@ -251,4 +251,4 @@ const getPlayerOfMonth = async (viewer, now = new Date()) => {
     return { last: await top(last, 3), current: await top(current, 3) };
 };
 
-module.exports = { CLUB, getClub, getOverview, updateClub, getPlayerOfMonth };
+module.exports = { getClub, getOverview, updateClub, getPlayerOfMonth };

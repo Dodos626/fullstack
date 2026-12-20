@@ -234,7 +234,7 @@ router.delete(
 // Games
 router.get(
     '/games/:id',
-    handle((req) => games.getGameDetail(id(req)))
+    handle((req) => games.getGameDetail(id(req), req.user))
 );
 router.post(
     '/games',

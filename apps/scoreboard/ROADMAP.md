@@ -177,7 +177,7 @@ Config is stored in `ScoreboardTournaments.meta` (structure, scoring, rounds, cu
 ## Road to 0.1.0 (current)
 
 Each release: confirm the version with the owner, release notes and guides in English and
-Greek, version in `package.json`, `package-lock.json`, `public/sw.js` and `releases.js`,
+Greek, version in `package.json`, `package-lock.json` and `releases.js`,
 backend tests, code review, phone browser check in both languages, then deploy.
 
 Out of scope for now: seasons (archive leaderboards manually), check-in, printing,

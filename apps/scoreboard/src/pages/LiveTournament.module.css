@@ -27,11 +27,6 @@
     height: 100%;
 }
 
-.tv .grid {
-    flex: 1;
-    min-height: 0;
-}
-
 .panel {
     display: flex;
     min-width: 0;
@@ -228,6 +223,8 @@
 }
 
 .tv .grid {
+    flex: 1;
+    min-height: 0;
     grid-template-columns: 1.6fr 1fr;
     align-items: stretch;
 }
@@ -382,7 +379,8 @@
 
 /* Standings */
 
-.standingsList {
+.standingsList,
+.seatList {
     display: grid;
     margin: 0;
     padding: 0;
@@ -418,7 +416,8 @@
     font-size: 0.7em !important;
 }
 
-.standingName {
+.standingName,
+.seatName {
     overflow: hidden;
     flex: 1;
     min-width: 0;
@@ -551,17 +550,6 @@
 
 /* Find your table */
 
-.seatList {
-    display: grid;
-    margin: 0;
-    padding: 0;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface);
-    list-style: none;
-    animation: fadeIn 500ms var(--ease);
-}
-
 .seatRow {
     display: flex;
     align-items: center;
@@ -573,15 +561,6 @@
 
 .seatRow:last-child {
     border-bottom: 0;
-}
-
-.seatName {
-    overflow: hidden;
-    flex: 1;
-    min-width: 0;
-    font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 .seatWhere {

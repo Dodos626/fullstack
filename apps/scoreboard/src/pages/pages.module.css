@@ -26,23 +26,6 @@
     font-size: clamp(1.4rem, 5.5vw, 1.9rem);
 }
 
-/* Two columns on wide screens (e.g. leaderboards beside recent games). */
-.split {
-    display: grid;
-    gap: 24px;
-    align-items: start;
-}
-
-.split > * {
-    min-width: 0;
-}
-
-@media (min-width: 1100px) {
-    .split {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    }
-}
-
 /* Leaderboard standings with recent games beside them on wide screens. */
 .standingsSplit {
     display: grid;
@@ -95,52 +78,6 @@
     background: var(--surface-2);
 }
 
-.tonight {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 8px;
-}
-
-.tonightCard {
-    display: grid;
-    gap: 6px;
-    min-width: 0;
-    min-height: 96px;
-    padding: 12px 14px;
-    border: 1px dashed var(--border-strong);
-    border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--accent) 8%, var(--surface-solid));
-    color: var(--text);
-    text-align: left;
-    cursor: pointer;
-    touch-action: manipulation;
-    transition: border-color var(--fast) var(--ease);
-}
-
-.tonightCard:hover {
-    border-color: var(--accent);
-}
-
-.tonightCard:active {
-    background: var(--surface-2);
-}
-
-.tonightNames {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-}
-
-.tonightAction {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--accent-text);
-    font-size: 0.875rem;
-    font-weight: 700;
-}
-
 .heroMeta {
     display: flex;
     flex-wrap: wrap;
@@ -161,39 +98,6 @@
     grid-template-columns: 48px minmax(0, 1fr);
     align-items: center;
     gap: 12px;
-}
-
-.lbIcon {
-    justify-self: center;
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
-    background: color-mix(in srgb, currentColor 14%, var(--surface-solid));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent);
-}
-
-.lbLogo {
-    display: grid;
-    place-items: center;
-    width: 88px;
-    height: 48px;
-}
-
-.lbCount {
-    display: grid;
-    justify-items: end;
-    color: var(--muted);
-    font-size: 0.75rem;
-    line-height: 1.2;
-    text-align: right;
-}
-
-.lbCount strong {
-    color: var(--text);
-    font-size: 1.15rem;
-    font-variant-numeric: lining-nums tabular-nums;
 }
 
 .liveCard {

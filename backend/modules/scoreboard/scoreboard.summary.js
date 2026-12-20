@@ -1,12 +1,17 @@
 const { computeHeadToHead, pickRivals } = require('./scoreboard.stats');
 const { computeBadges, boardTitle } = require('./scoreboard.badges');
+const { nightOf, yearOf, weekdayOf } = require('./scoreboard.time');
+const {
+    rate,
+    byPlayedAt,
+    key,
+    tally: count,
+    bracketRounds,
+    roundPlayerIds,
+} = require('./scoreboard.util');
 
-// Year in review ("Wrapped") for one player, from plain completed stat games.
-
-const byPlayedAt = (a, b) => new Date(a.playedAt) - new Date(b.playedAt) || a.id - b.id;
-const rate = (wins, games) => (games ? Math.round((wins / games) * 1000) / 10 : 0);
-const yearOf = (date) => new Date(date).getUTCFullYear();
-const dayOf = (date) => new Date(date).toISOString().slice(0, 10);
+// Year in review ("Wrapped") for one player, from plain completed stat games. Years, months,
+// days and weekdays are those of the club night (Athens time, past midnight still counts).
 
 const yearsPlayed = (games, playerId) =>
     [
@@ -19,17 +24,24 @@ const yearsPlayed = (games, playerId) =>
         ),
     ].sort((a, b) => b - a);
 
-const tally = (map, id, label, won) => {
-    const entry = map.get(id) || { name: label, games: 0, wins: 0 };
+const tally = (map, label, won) => {
+    const entry = map.get(key(label)) || { name: label.trim(), games: 0, wins: 0 };
     entry.games += 1;
     entry.wins += won ? 1 : 0;
-    map.set(id, entry);
+    map.set(key(label), entry);
 };
 
 const top = (map) =>
     [...map.values()].sort((a, b) => b.games - a.games || b.wins - a.wins)[0] || null;
 
-const computeSummary = (games, playerId, year, { allGames, tournaments } = {}) => {
+// Badges come from `badgeGames` (the player's games on every leaderboard, so they match the
+// profile) when given, else from `games`.
+const computeSummary = (
+    games,
+    playerId,
+    year,
+    { allGames, tournaments, isVisible, badgeGames } = {}
+) => {
     const inYear = games
         .filter((game) => yearOf(game.playedAt) === year)
         .filter((game) =>
@@ -53,22 +65,20 @@ const computeSummary = (games, playerId, year, { allGames, tournaments } = {}) =
     for (const game of inYear) {
         const self = game.participants.find((entry) => entry.playerId === playerId);
         const won = self.result === 'win';
-        const date = new Date(game.playedAt);
+        const night = nightOf(game.playedAt);
+        const month = Number(night.slice(5, 7)) - 1;
         const gameType = game.leaderboard?.gameType;
 
-        totals.games += 1;
-        totals.wins += won ? 1 : 0;
-        totals.draws += self.result === 'draw' ? 1 : 0;
-        totals.losses += self.result === 'loss' ? 1 : 0;
+        count(totals, self.result);
         minutes += Number(game.meta?.durationMinutes) || 0;
 
-        const day = days.get(dayOf(date)) || { date: dayOf(date), games: 0, wins: 0 };
+        const day = days.get(night) || { date: night, games: 0, wins: 0 };
         day.games += 1;
         day.wins += won ? 1 : 0;
-        days.set(day.date, day);
-        months[date.getUTCMonth()] += 1;
-        monthWins[date.getUTCMonth()] += won ? 1 : 0;
-        weekdays[date.getUTCDay()] += 1;
+        days.set(night, day);
+        months[month] += 1;
+        monthWins[month] += won ? 1 : 0;
+        weekdays[weekdayOf(night)] += 1;
 
         streak = won ? streak + 1 : 0;
         longestWinStreak = Math.max(longestWinStreak, streak);
@@ -80,17 +90,15 @@ const computeSummary = (games, playerId, year, { allGames, tournaments } = {}) =
             byGameType.set(gameType, entry);
         }
 
-        const commander = self.meta?.commander;
-        if (gameType === 'mtg' && typeof commander === 'string' && commander.trim()) {
-            tally(commanders, commander.trim().toLowerCase(), commander.trim(), won);
+        if (gameType === 'mtg' && key(self.meta?.commander)) {
+            tally(commanders, self.meta.commander, won);
         }
-        const hero = self.meta?.hero;
-        if (gameType === 'fab' && typeof hero === 'string' && hero.trim()) {
-            tally(heroes, hero.trim().toLowerCase(), hero.trim(), won);
+        if (gameType === 'fab' && key(self.meta?.hero)) {
+            tally(heroes, self.meta.hero, won);
         }
         const title = boardTitle(game);
-        if (title) {
-            tally(titles, title.trim().toLowerCase(), title.trim(), won);
+        if (key(title)) {
+            tally(titles, title, won);
         }
     }
 
@@ -108,7 +116,11 @@ const computeSummary = (games, playerId, year, { allGames, tournaments } = {}) =
     const rivals = pickRivals(headToHead);
     const boardGame = top(titles);
 
-    const badges = computeBadges(games, playerId, { allGames, tournaments });
+    const badges = computeBadges(badgeGames || games, playerId, {
+        allGames,
+        tournaments,
+        isVisible,
+    });
     const badgesEarnedThisYear = badges.history.filter((badge) => yearOf(badge.earnedAt) === year);
 
     return {
@@ -157,39 +169,16 @@ const tournamentFinish = ({ bracket, standings }, playerId) => {
         if (bracket.championId === playerId) {
             return { place: 1, top: false };
         }
-        // Swiss-cut brackets use numbered rounds; elimination events use sections
-        // (winners, losers, finals) with their own round lists.
-        if (bracket.sections) {
-            const lastPlayed = bracket.sections
-                .flatMap((section) => section.rounds || [])
-                .filter((round) =>
-                    round.tables?.some((table) =>
-                        table.slots?.some((slot) => slot.playerId === playerId)
-                    )
-                )
-                .at(-1);
-            if (lastPlayed) {
-                const table = lastPlayed.tables.find((entry) =>
-                    entry.slots?.some((slot) => slot.playerId === playerId)
-                );
-                const size = table?.slots?.length || 2;
-                return size === 2 ? { place: 2, top: false } : { place: size, top: true };
-            }
-        }
-        if (!Array.isArray(bracket.rounds)) {
-            const row = (standings || []).find((entry) => entry.playerId === playerId);
-            return row?.rank && row.games > 0 ? { place: row.rank, top: false } : null;
-        }
-        const reached = bracket.rounds.filter((round) =>
-            [...round.tables.flatMap((table) => table.slots), ...round.waiting].some(
-                (slot) => slot.playerId === playerId
-            )
-        );
-        const last = reached.at(-1);
+        const last = bracketRounds(bracket)
+            .filter((round) => roundPlayerIds(round).includes(playerId))
+            .at(-1);
         if (last) {
-            const players =
-                last.tables.reduce((sum, table) => sum + table.slots.length, 0) +
-                last.waiting.length;
+            // Elimination events count the table the player lost at; Swiss cuts the whole round.
+            const players = bracket.sections
+                ? last.tables.find((table) =>
+                      table.slots?.some((slot) => slot.playerId === playerId)
+                  )?.slots?.length || 2
+                : roundPlayerIds(last).length;
             // Losing a two-player final is a plain second place.
             return players === 2 ? { place: 2, top: false } : { place: players, top: true };
         }

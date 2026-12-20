@@ -14,6 +14,7 @@ import { useApi } from '../hooks/useApi';
 import { StepBar } from '../components/Steps';
 import { MetaValue } from '../components/MetaValue';
 import { tournamentColors } from '../games/tournamentDetails';
+import { firstNameOf } from '../games/players';
 
 // Result of a paired 1v1 tournament table. Best of 1 (and Flesh and Blood, always a
 // single game) is one tap: who won, or a draw. Best of 3 or 5 records the winner of each
@@ -126,7 +127,7 @@ const MatchResultSheetBody = ({
         onSaved?.(saved);
     });
 
-    const name = (entry) => entry.player?.firstName || entry.player?.displayName;
+    const name = (entry) => firstNameOf(entry.player);
     const single = (next) => {
         setResults(next);
         setStep(1);

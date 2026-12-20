@@ -6,7 +6,8 @@ const {
     METRIC_GAME_TYPES,
 } = require('../scoreboard.challenges');
 const { HttpError, notFound } = require('../scoreboard.errors');
-const { isEditor, loadStatGames, attachPlayers, audit, plain } = require('./shared');
+const { attachPlayers, audit, plain } = require('./shared');
+const { loadTimeline, visibleGames } = require('./timeline.service');
 
 const TOP = 3;
 
@@ -32,18 +33,12 @@ const loadGamesFor = async (challenges, viewer) => {
     if (!challenges.length) {
         return [];
     }
-    const from = new Date(Math.min(...challenges.map((entry) => new Date(entry.startsAt))));
-    const to = new Date(Math.max(...challenges.map((entry) => new Date(entry.endsAt))));
-    const games = await loadStatGames({ playedAt: { [Op.between]: [from, to] } });
-    if (isEditor(viewer)) {
-        return games;
-    }
-    const active = await ScoreboardLeaderboard.findAll({
-        where: { active: true },
-        attributes: ['id'],
+    const from = Math.min(...challenges.map((entry) => new Date(entry.startsAt)));
+    const to = Math.max(...challenges.map((entry) => new Date(entry.endsAt)));
+    return visibleGames(await loadTimeline(), viewer).filter((game) => {
+        const playedAt = new Date(game.playedAt).getTime();
+        return playedAt >= from && playedAt <= to;
     });
-    const ids = new Set(active.map((leaderboard) => leaderboard.id));
-    return games.filter((game) => ids.has(game.leaderboardId));
 };
 
 const leaderboardsById = async (challenges) => {

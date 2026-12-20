@@ -2,6 +2,7 @@ import { useApi } from '../../hooks/useApi';
 import { useI18n } from '../../i18n/I18nContext';
 import { Chip, ChipRow } from '../../components/ui';
 import { useGames } from '../../games/GamesContext';
+import { firstNameOf } from '../../games/players';
 
 const withoutIdentity = (value, keys) =>
     Object.fromEntries(
@@ -49,7 +50,7 @@ export const SavedDeckPicker = ({ player, leaderboard, value = {}, onChange }) =
                 </span>
             )}
             <span className="small muted">
-                {t('decks.playerDecks', { name: player.firstName || player.displayName })}
+                {t('decks.playerDecks', { name: firstNameOf(player) })}
             </span>
             <ChipRow>
                 {decks.map((deck) => (

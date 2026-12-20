@@ -17,6 +17,7 @@ import styles from './ui.module.css';
 import { useI18n } from '../i18n/I18nContext';
 import { AVATAR_COLORS, manaSymbol } from '../games/presentation';
 import { Icon } from './Icon';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 
 const cx = (...names) => names.filter(Boolean).join(' ');
 
@@ -245,22 +246,44 @@ export const Loadable = ({ state, children }) => {
     return state.data ? children(state.data) : null;
 };
 
-export const Tabs = ({ tabs, value, onChange, tour }) => (
-    <div className={styles.tabs} role="tablist" data-tour={tour}>
-        {tabs.map((tab) => (
-            <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={tab.id === value}
-                className={cx(styles.tab, tab.id === value && styles.tabActive)}
-                onClick={() => onChange(tab.id)}
-            >
-                {tab.label}
-            </button>
-        ))}
-    </div>
-);
+// Arrow keys (and Home/End) move between tabs; only the selected tab is in the Tab order.
+export const Tabs = ({ tabs, value, onChange, tour }) => {
+    const onKeyDown = (event) => {
+        const buttons = [...event.currentTarget.querySelectorAll('[role="tab"]')];
+        const focused = buttons.indexOf(document.activeElement);
+        const index = focused >= 0 ? focused : tabs.findIndex((tab) => tab.id === value);
+        const moves = {
+            ArrowRight: index + 1,
+            ArrowLeft: index - 1,
+            Home: 0,
+            End: tabs.length - 1,
+        };
+        if (!(event.key in moves) || !tabs.length) {
+            return;
+        }
+        event.preventDefault();
+        const next = (moves[event.key] + tabs.length) % tabs.length;
+        onChange(tabs[next].id);
+        buttons[next]?.focus();
+    };
+    return (
+        <div className={styles.tabs} role="tablist" data-tour={tour} onKeyDown={onKeyDown}>
+            {tabs.map((tab) => (
+                <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab.id === value}
+                    tabIndex={tab.id === value ? 0 : -1}
+                    className={cx(styles.tab, tab.id === value && styles.tabActive)}
+                    onClick={() => onChange(tab.id)}
+                >
+                    {tab.label}
+                </button>
+            ))}
+        </div>
+    );
+};
 
 export const Segmented = ({ options, value, onChange, label }) => (
     <div className={styles.segmented} role="radiogroup" aria-label={label}>
@@ -344,6 +367,9 @@ const ConfirmContext = createContext(async () => false);
 export const ConfirmProvider = ({ children }) => {
     const { t } = useI18n();
     const [request, setRequest] = useState(null);
+    const box = useRef(null);
+    const titleId = useId();
+    useFocusTrap(box, Boolean(request));
 
     const confirm = useCallback(
         (options) =>
@@ -381,13 +407,15 @@ export const ConfirmProvider = ({ children }) => {
             {request && (
                 <div className={styles.confirmBackdrop} onClick={() => answer(false)}>
                     <div
+                        ref={box}
                         className={styles.confirmBox}
                         role="alertdialog"
                         aria-modal="true"
-                        aria-labelledby="confirm-title"
+                        aria-labelledby={titleId}
+                        tabIndex={-1}
                         onClick={(event) => event.stopPropagation()}
                     >
-                        <strong id="confirm-title">{request.title}</strong>
+                        <strong id={titleId}>{request.title}</strong>
                         {request.body && <span className="small muted">{request.body}</span>}
                         <div className={styles.confirmActions}>
                             <Button onClick={() => answer(false)} autoFocus>
@@ -414,18 +442,33 @@ export const Menu = ({ items, label, icon = 'more', tourTarget = 'pageMenu' }) =
     const { t } = useI18n();
     const [open, setOpen] = useState(false);
     const root = useRef(null);
+    const list = useRef(null);
     const shown = items.filter((item) => item && !item.hidden);
+    const menuItems = () => [
+        ...(list.current?.querySelectorAll('[role="menuitem"]:not([disabled])') || []),
+    ];
+    // Closing from the keyboard or an item puts focus back on the menu button.
+    const close = () => {
+        setOpen(false);
+        root.current?.querySelector('[aria-haspopup="menu"]')?.focus();
+    };
 
     useEffect(() => {
         if (!open) {
             return undefined;
         }
+        menuItems()[0]?.focus();
         const onDown = (event) => {
             if (!root.current?.contains(event.target)) {
                 setOpen(false);
             }
         };
-        const onKey = (event) => event.key === 'Escape' && setOpen(false);
+        const onKey = (event) => {
+            if (event.key === 'Escape') {
+                event.stopPropagation();
+                close();
+            }
+        };
         document.addEventListener('pointerdown', onDown);
         document.addEventListener('keydown', onKey);
         return () => {
@@ -450,7 +493,27 @@ export const Menu = ({ items, label, icon = 'more', tourTarget = 'pageMenu' }) =
                 <Icon name={icon} size={22} />
             </IconButton>
             {open && (
-                <div className={styles.menuList} role="menu">
+                <div
+                    ref={list}
+                    className={styles.menuList}
+                    role="menu"
+                    onKeyDown={(event) => {
+                        const entries = menuItems();
+                        const index = entries.indexOf(document.activeElement);
+                        const moves = {
+                            ArrowDown: index + 1,
+                            ArrowUp: index - 1,
+                            Home: 0,
+                            End: entries.length - 1,
+                        };
+                        if (event.key === 'Tab') {
+                            setOpen(false);
+                        } else if (event.key in moves && entries.length) {
+                            event.preventDefault();
+                            entries[(moves[event.key] + entries.length) % entries.length].focus();
+                        }
+                    }}
+                >
                     {shown.map((item) => {
                         const content = (
                             <>
@@ -477,7 +540,7 @@ export const Menu = ({ items, label, icon = 'more', tourTarget = 'pageMenu' }) =
                                 className={className}
                                 disabled={item.disabled}
                                 onClick={() => {
-                                    setOpen(false);
+                                    close();
                                     item.onClick();
                                 }}
                             >

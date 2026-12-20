@@ -1,4 +1,5 @@
 import styles from './Charts.module.css';
+import { useI18n } from '../i18n/I18nContext';
 
 // Lightweight SVG/CSS charts tuned for small screens.
 
@@ -72,6 +73,7 @@ export const Columns = ({ data, value, label, format = (entry) => entry, max }) 
 
 // Cumulative points line with win/loss dots.
 export const Sparkline = ({ points }) => {
+    const { t } = useI18n();
     if (points.length < 2) {
         return null;
     }
@@ -90,7 +92,7 @@ export const Sparkline = ({ points }) => {
             viewBox={`0 0 ${width} ${height}`}
             className={styles.spark}
             role="img"
-            aria-label="Points over time"
+            aria-label={t('stats.pointsOverTime')}
         >
             <polyline
                 points={`6,${height - 8} ${line} ${width - 6},${height - 8}`}

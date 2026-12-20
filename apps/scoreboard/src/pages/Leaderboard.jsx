@@ -1,5 +1,5 @@
-import { useState, useSyncExternalStore } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import styles from './pages.module.css';
 import dstyles from '../components/domain.module.css';
 import { Columns } from '../components/Charts';
@@ -19,6 +19,8 @@ import {
 import { PageActions } from '../components/Layout';
 import { useActions, usePageLeaderboard } from '../actions/ActionsContext';
 import { useSearchParam } from '../hooks/useSearchParam';
+import { useSearchParamsPatch } from '../hooks/useSearchParamsPatch';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { MIN_RANKED_GAMES, Podium, Standings } from '../components/Standings';
 import { GameCard } from '../components/GameCard';
 import { FieldStats, StatTiles } from '../components/Stats';
@@ -66,14 +68,6 @@ const History = ({ base, filter }) => {
         </Loadable>
     );
 };
-
-const WIDE = '(min-width: 1100px)';
-const subscribeWide = (callback) => {
-    const query = window.matchMedia(WIDE);
-    query.addEventListener('change', callback);
-    return () => query.removeEventListener('change', callback);
-};
-const isWide = () => window.matchMedia(WIDE).matches;
 
 // Desktop only: the latest games beside the standings.
 const RecentGames = ({ base, filter, onMore }) => {
@@ -136,24 +130,11 @@ export const Leaderboard = () => {
     const { getGame, getFormat, gameFields, allFields } = useGames();
     const { openNew, openRecord } = useActions();
     const navigate = useNavigate();
-    const [searchParams, setSearchParams] = useSearchParams();
+    const [searchParams, patchSearch] = useSearchParamsPatch();
     const tab = searchParams.get('tab') || 'standings';
     const [editing, setEditing] = useState(false);
     const setTab = (next) =>
-        setSearchParams(
-            (current) => {
-                const copy = new URLSearchParams(current);
-                copy.delete('page');
-                copy.delete('stat');
-                if (next === 'standings') {
-                    copy.delete('tab');
-                } else {
-                    copy.set('tab', next);
-                }
-                return copy;
-            },
-            { replace: true }
-        );
+        patchSearch({ page: null, stat: null, tab: next === 'standings' ? null : next });
     const filter = searchParams.get('filterValue')
         ? {
               filterKey: searchParams.get('filterKey'),
@@ -161,25 +142,16 @@ export const Leaderboard = () => {
           }
         : {};
     const setFilter = (next) =>
-        setSearchParams(
-            (current) => {
-                const copy = new URLSearchParams(current);
-                copy.delete('filterKey');
-                copy.delete('filterValue');
-                copy.delete('page');
-                if (next.filterValue) {
-                    copy.set('filterKey', next.filterKey);
-                    copy.set('filterValue', next.filterValue);
-                }
-                return copy;
-            },
-            { replace: true }
-        );
+        patchSearch({
+            page: null,
+            filterKey: next.filterValue ? next.filterKey : null,
+            filterValue: next.filterValue || null,
+        });
     const base = `/scoreboard/leaderboards/by-slug/${leaderboardSlug}`;
     const state = useApi(base, filter);
     usePageLeaderboard(state.data?.leaderboard.id);
     useTitle(state.data?.leaderboard.name || '');
-    const wide = useSyncExternalStore(subscribeWide, isWide);
+    const wide = useMediaQuery('(min-width: 1100px)');
 
     return (
         <Loadable state={state}>

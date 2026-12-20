@@ -284,3 +284,70 @@ test('tournamentResult reads the champion, the cut and unbeaten Swiss players', 
     assert.equal(noCut.championId, 1);
     assert.deepEqual(noCut.cut, []);
 });
+
+test('tournamentResult leaves out dropped players and tied leaders', () => {
+    const { tournamentResult } = require('../modules/scoreboard/scoreboard.badges');
+    const row = (playerId, rank, losses, extra = {}) => ({
+        playerId,
+        rank,
+        wins: 3 - losses,
+        losses,
+        games: 3,
+        byes: 0,
+        ...extra,
+    });
+    const detail = {
+        tournament: { id: 8, name: 'Open', finishedAt: at(5) },
+        structure: { structure: 'swiss' },
+        bracket: null,
+        entrants: [{ id: 2, dropped: true }],
+        standings: [row(1, 1, 0), row(2, 1, 0), row(3, 3, 2), row(4, 4, 3, { dropped: true })],
+        rounds: [],
+    };
+    const result = tournamentResult(detail);
+
+    assert.deepEqual(result.unbeaten, [1]);
+    assert.equal(result.championId, null);
+    assert.equal(
+        tournamentResult({ ...detail, bracket: { championId: 1 } }).championId,
+        1,
+        'a bracket champion still counts'
+    );
+    assert.equal(
+        tournamentResult({ ...detail, standings: [row(1, 1, 0), row(2, 2, 1)] }).championId,
+        1
+    );
+});
+
+test('badges are the same for every viewer; hidden sources are only left out', () => {
+    // Player 2 leads on a hidden leaderboard (game 1 and 2); player 1 beats them on a visible one.
+    const hidden = (day) => ({
+        ...game('mtg', 'modern', '1v1', [p(2, 'win'), p(3, 'loss')], { day }),
+        leaderboardId: 9,
+    });
+    const games = [
+        hidden(1),
+        hidden(2),
+        {
+            ...game('mtg', 'modern', '1v1', [p(1, 'win'), p(2, 'loss')], { day: 3 }),
+            leaderboardId: 1,
+        },
+    ];
+    const board = new Map(games.map((entry) => [entry.id, entry.leaderboardId]));
+    const own = games.filter((entry) => entry.participants.some((item) => item.playerId === 1));
+    const everyone = computeBadges(own, 1, { allGames: games });
+    const visitor = computeBadges(own, 1, {
+        allGames: games,
+        isVisible: ({ gameId }) => board.get(gameId) !== 9,
+    });
+
+    assert.equal(find(visitor.earned, 'giantSlayer').earnedAt, at(3));
+    assert.deepEqual(visitor.earned, everyone.earned);
+
+    const ownHidden = computeBadges([hidden(4)], 2, {
+        isVisible: () => false,
+    });
+    assert.equal(ownHidden.earned.length, 0);
+    assert.equal(ownHidden.history.length, 0);
+    assert.equal(find(ownHidden.next, 'firstGame'), undefined);
+});

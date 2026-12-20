@@ -10,6 +10,7 @@ const {
     computeStandings,
     computeFieldStats,
     computeBreakdowns,
+    fieldStatsOf,
     computeFilterOptions,
     computeLeaderboardInsights,
 } = require('../scoreboard.stats');
@@ -20,7 +21,6 @@ const {
     serializeGame,
     gameIncludes,
     matchesFilter,
-    loadStatGames,
     attachPlayers,
     audit,
     plain,
@@ -28,21 +28,24 @@ const {
 } = require('./shared');
 const { getClub } = require('./club.service');
 const { leaderboardPoints } = require('../scoreboard.mode');
+const { loadTimeline } = require('./timeline.service');
+
+const gamesOn = async (ids) => {
+    const wanted = new Set(ids);
+    return (await loadTimeline()).games.filter((game) => wanted.has(game.leaderboardId));
+};
 
 const attachRivalryPlayers = async (rivalries, viewer) => {
-    const withA = await attachPlayers(
-        rivalries.map((entry) => ({ ...entry, playerId: entry.aId })),
+    const players = await attachPlayers(
+        rivalries.flatMap((entry) => [{ playerId: entry.aId }, { playerId: entry.bId }]),
         { viewer }
     );
-    const withB = await attachPlayers(
-        rivalries.map((entry) => ({ playerId: entry.bId })),
-        { viewer }
-    );
-    return withA.map((entry, index) => {
-        const { player, ...rest } = entry;
-        delete rest.playerId;
-        return { ...rest, a: player, b: withB[index].player };
-    });
+    const byId = new Map(players.map((entry) => [entry.playerId, entry.player]));
+    return rivalries.map((entry) => ({
+        ...entry,
+        a: byId.get(entry.aId) || null,
+        b: byId.get(entry.bId) || null,
+    }));
 };
 
 const withPickPlayers = async (breakdowns, viewer) => ({
@@ -257,7 +260,7 @@ const findLeaderboard = async (leaderboardSlug, viewer) => {
 
 const getLeaderboard = async (leaderboardSlug, viewer, query = {}) => {
     const { leaderboard } = await findLeaderboard(leaderboardSlug, viewer);
-    const allGames = await loadStatGames({ leaderboardId: leaderboard.id });
+    const allGames = await gamesOn([leaderboard.id]);
     const games = allGames.filter((game) =>
         matchesFilter(game, query.filterKey, query.filterValue)
     );
@@ -276,15 +279,14 @@ const getLeaderboard = async (leaderboardSlug, viewer, query = {}) => {
         .map((field) => field.key);
     const filterableKeys = gameFields.filter((field) => field.filterable).map((field) => field.key);
     const insights = computeLeaderboardInsights(games, { numericKeys });
+    const fieldKeys = statFieldKeys([leaderboard]);
+    const breakdowns = computeBreakdowns(games, fieldKeys);
 
     return {
         leaderboard: serializeLeaderboard(leaderboard),
         standings: await attachPlayers(withRankChange(games), { viewer }),
-        stats: computeFieldStats(games, statFieldKeys([leaderboard])),
-        breakdowns: await withPickPlayers(
-            computeBreakdowns(games, statFieldKeys([leaderboard])),
-            viewer
-        ),
+        stats: fieldStatsOf(breakdowns, games, fieldKeys),
+        breakdowns: await withPickPlayers(breakdowns, viewer),
         filterOptions: computeFilterOptions(allGames, filterableKeys),
         insights: {
             ...insights,
@@ -352,9 +354,7 @@ const getCombinedStandings = async (viewer, query) => {
     }
 
     const leaderboards = await ScoreboardLeaderboard.findAll({ where, order: [['name', 'ASC']] });
-    const games = leaderboards.length
-        ? await loadStatGames({ leaderboardId: { [Op.in]: leaderboards.map((entry) => entry.id) } })
-        : [];
+    const games = await gamesOn(leaderboards.map((entry) => entry.id));
 
     return {
         leaderboards: leaderboards.map(serializeLeaderboard),
@@ -477,39 +477,47 @@ const getSuggestions = async (leaderboardId) => {
     const participantKeys = fieldsForFormat(game?.participantFields || [], leaderboard.format)
         .filter((field) => field.suggest)
         .map((field) => field.key);
-    const result = {};
-
-    const query = async (sql, key) =>
-        sequelize.query(sql, {
-            replacements: { key, gameType: leaderboard.gameType },
+    const keys = [...gameKeys, ...participantKeys];
+    if (!keys.length) {
+        return {};
+    }
+    // One pass over each table: values per key, most used first, 200 per key at most.
+    const rows = await sequelize.query(
+        `SELECT key, value FROM (
+             SELECT key, value, row_number() OVER (
+                        PARTITION BY key ORDER BY count(*) DESC, value ASC) AS position
+             FROM (
+                 SELECT k AS key, g.meta->>k AS value
+                 FROM "ScoreboardGames" g
+                 JOIN "ScoreboardLeaderboards" l ON l.id = g."leaderboardId"
+                 CROSS JOIN unnest(ARRAY[:gameKeys]::text[]) AS k
+                 WHERE l."gameType" = :gameType AND g.meta->>k IS NOT NULL
+                 UNION ALL
+                 SELECT k, p.meta->>k
+                 FROM "ScoreboardGameParticipants" p
+                 JOIN "ScoreboardGames" g ON g.id = p."gameId"
+                 JOIN "ScoreboardLeaderboards" l ON l.id = g."leaderboardId"
+                 CROSS JOIN unnest(ARRAY[:participantKeys]::text[]) AS k
+                 WHERE l."gameType" = :gameType AND p.meta->>k IS NOT NULL
+             ) used
+             GROUP BY key, value
+         ) ranked
+         WHERE position <= 200 AND value <> ''
+         ORDER BY key, position`,
+        {
+            replacements: {
+                gameType: leaderboard.gameType,
+                // A never-matching key keeps the arrays non-empty.
+                gameKeys: gameKeys.length ? gameKeys : [''],
+                participantKeys: participantKeys.length ? participantKeys : [''],
+            },
             type: sequelize.QueryTypes.SELECT,
-        });
-
-    for (const key of gameKeys) {
-        const rows = await query(
-            `SELECT g.meta->>:key AS value, COUNT(*) AS uses
-             FROM "ScoreboardGames" g
-             JOIN "ScoreboardLeaderboards" l ON l.id = g."leaderboardId"
-             WHERE l."gameType" = :gameType AND g.meta->>:key IS NOT NULL
-             GROUP BY 1 ORDER BY uses DESC, value ASC LIMIT 200`,
-            key
-        );
-        result[key] = rows.map((row) => row.value).filter(Boolean);
+        }
+    );
+    const result = Object.fromEntries(keys.map((key) => [key, []]));
+    for (const row of rows) {
+        result[row.key].push(row.value);
     }
-
-    for (const key of participantKeys) {
-        const rows = await query(
-            `SELECT p.meta->>:key AS value, COUNT(*) AS uses
-             FROM "ScoreboardGameParticipants" p
-             JOIN "ScoreboardGames" g ON g.id = p."gameId"
-             JOIN "ScoreboardLeaderboards" l ON l.id = g."leaderboardId"
-             WHERE l."gameType" = :gameType AND p.meta->>:key IS NOT NULL
-             GROUP BY 1 ORDER BY uses DESC, value ASC LIMIT 200`,
-            key
-        );
-        result[key] = rows.map((row) => row.value).filter(Boolean);
-    }
-
     return result;
 };
 

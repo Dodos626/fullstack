@@ -22,16 +22,17 @@ Optional secrets for the production bootstrap seeder (`backend/seeders-productio
 runs on every deployment and creates the club "Λέσχη Φίλων Φανταστικού" and the admin
 `dodos626` (Theodoros Chalkidis) if they do not exist yet:
 
-| Secret           | Value                                                                    |
-| ---------------- | ------------------------------------------------------------------------ |
+| Secret           | Value                                                                        |
+| ---------------- | ---------------------------------------------------------------------------- |
 | `ADMIN_PASSWORD` | Password for `dodos626` (8+ characters). Only used when creating the account |
-| `ADMIN_EMAIL`    | Optional email for the same account                                      |
+| `ADMIN_EMAIL`    | Optional email for the same account                                          |
 
 Without `ADMIN_PASSWORD` the club is still created and the admin is skipped with a warning.
-Changing the secret later does not change an existing password. You can remove the secret
-after the first successful deployment.
+Changing the secret later does not change an existing password. Once the admin exists the
+secret is not needed any more: remove it after the first successful deployment.
 
-Secrets are serialized literally, including punctuation and spaces. You can use
+Secrets are serialized literally, including punctuation, spaces, quotes, backslashes and `$`
+(`deploy/render-env.py` writes double-quoted Compose dotenv values). You can use
 `openssl rand -hex 32` to generate secrets, but hexadecimal values are not required.
 
 Add `APP_DOMAIN` as a secret or repository variable, such as `example.com` (no
@@ -79,7 +80,16 @@ Caddy's trusted Cloudflare proxy ranges so auth rate limits see individual clien
 PostgreSQL and Caddy state persist in Docker volumes. Only ports 80/443 are
 published; the database and API are private. Demo seeders are not run.
 
-Deployments are serialized and may briefly interrupt requests. Build, migration,
+Each deployment (`deploy/deploy.sh`), serialized by a lock:
+
+1. builds the images and runs `caddy validate` on the new web image, so a broken
+   Caddyfile stops the deployment before the running site is touched;
+2. backs up the database with `pg_dump` to `/opt/fullstack/backups/app_db-<UTC date>.dump`
+   (custom format; the last 7 are kept);
+3. runs migrations, then the production seeder (creates the club and admin only if missing);
+4. replaces the containers, then prunes unused images and week-old build cache.
+
+Deployments may briefly interrupt requests. Build, Caddyfile, backup, migration,
 and database/API health-check failures fail the workflow; there is no automatic
 rollback. To redeploy, use Actions. Reverting a commit and pushing to `main`
 redeploys the older app, but does not undo database migrations.
@@ -92,6 +102,13 @@ docker compose --env-file /opt/fullstack/.env -f compose.production.yml ps
 docker compose --env-file /opt/fullstack/.env -f compose.production.yml logs --tail=100
 ```
 
-Back up PostgreSQL before schema changes. Never run `down -v` unless you intend
-to delete app data. Old source releases and build cache are retained; clean up
-unused releases/images periodically as disk usage grows.
+To restore a backup (stops nothing; replaces the data in `app_db`):
+
+```sh
+docker compose --env-file /opt/fullstack/.env -f compose.production.yml exec -T db \
+    pg_restore -U app -d app_db --clean --if-exists < /opt/fullstack/backups/app_db-DATE.dump
+```
+
+Copy backups off the server too; they live on the same disk as the database. Never run
+`down -v` unless you intend to delete app data. Old source releases under
+`/opt/fullstack/releases` are retained; remove old ones periodically.

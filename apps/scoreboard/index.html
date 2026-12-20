@@ -15,21 +15,7 @@
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="Scoreboard" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-        <link
-            rel="stylesheet"
-            href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700;800&family=Alegreya:wght@700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
-        />
-        <script>
-            try {
-                var a = JSON.parse(localStorage.getItem('scoreboard.appearance') || '{}');
-                var r = document.documentElement;
-                if (['map', 'felt', 'parchment'].indexOf(a.theme) > -1) r.dataset.theme = a.theme;
-                if (['map', 'hex', 'cards', 'plain'].indexOf(a.background) > -1)
-                    r.dataset.bg = a.background;
-            } catch (e) {}
-        </script>
+        <script src="/boot.js"></script>
         <title>Scoreboard</title>
     </head>
     <body>
