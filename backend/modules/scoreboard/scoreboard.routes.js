@@ -77,6 +77,10 @@ router.post(
     '/players/:id/decks',
     handle((req) => decks.saveDeck(req, id(req), null, req.body), { status: 201 })
 );
+router.get(
+    '/players/:id/decks/:deckId',
+    handle((req) => decks.getDeck(id(req), id(req, 'deckId'), req.user))
+);
 router.put(
     '/players/:id/decks/:deckId',
     handle((req) => decks.saveDeck(req, id(req), id(req, 'deckId'), req.body))
@@ -126,6 +130,10 @@ router.put(
 router.get(
     '/club',
     handle((req) => club.getOverview(req.user))
+);
+router.get(
+    '/club/player-of-month',
+    handle((req) => club.getPlayerOfMonth(req.user))
 );
 router.patch(
     '/club',

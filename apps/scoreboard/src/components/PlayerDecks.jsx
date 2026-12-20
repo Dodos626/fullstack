@@ -1,22 +1,41 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useApi } from '../hooks/useApi';
 import { useI18n } from '../i18n/I18nContext';
 import { useGames } from '../games/GamesContext';
 import { api } from '../api/client';
-import { Button, Card, Empty, Field, Input, Loadable, Segmented, useToast } from './ui';
+import { Button, Card, Empty, Field, Input, Loadable, Select, useToast } from './ui';
+import { Icon } from './Icon';
 import { FormSheet } from '../forms/FormSheet';
 import { MetaFields } from '../forms/MetaFields';
 import { useSubmit } from '../forms/useSubmit';
 
-const DeckForm = ({ playerId, deck, onClose }) => {
+// "mtg:commander" ⇄ { gameType, format } for the single game-and-format picker.
+const formatKey = (gameType, format) => `${gameType}:${format}`;
+
+// What a deck is, besides its nickname: commander + partner, hero, deck name, faction…
+export const deckIdentity = (deck, deckRules) =>
+    (deckRules(deck.gameType, deck.format)?.label || [])
+        .map((key) => deck.meta?.[key])
+        .filter(Boolean)
+        .join(' + ');
+
+export const DeckForm = ({ playerId, deck, onClose }) => {
     const { t, label } = useI18n();
-    const { participantFields, getGame, getFormat } = useGames();
+    const { participantFields, deckRules, deckFormats } = useGames();
+    const [first] = deckFormats();
     const [form, setForm] = useState(
-        deck || { gameType: 'mtg', format: 'commander', name: '', meta: {}, archived: false }
+        deck || {
+            gameType: first?.game.id,
+            format: first?.format.id,
+            name: '',
+            link: '',
+            meta: {},
+            archived: false,
+        }
     );
-    const fields = participantFields(form).filter((f) =>
-        ['commander', 'partner', 'hero', 'colors'].includes(f.key)
-    );
+    const rules = deckRules(form.gameType, form.format);
+    const fields = participantFields(form).filter((field) => rules?.fields.includes(field.key));
     const { busy, error, run } = useSubmit(async () => {
         const path = `/scoreboard/players/${playerId}/decks`;
         await (deck ? api.put(`${path}/${deck.id}`, form) : api.post(path, form));
@@ -32,34 +51,23 @@ const DeckForm = ({ playerId, deck, onClose }) => {
             error={error}
         >
             {!deck && (
-                <Field label={t('leaderboard.game')}>
-                    <Segmented
-                        value={form.gameType}
-                        onChange={(gameType) =>
-                            setForm({
-                                ...form,
-                                gameType,
-                                format: gameType === 'mtg' ? 'commander' : 'cc',
-                                meta: {},
-                            })
-                        }
-                        options={[
-                            { value: 'mtg', label: t('decks.magicCommander') },
-                            { value: 'fab', label: label(getGame('fab')?.name) },
-                        ]}
-                    />
-                </Field>
-            )}
-            {!deck && form.gameType === 'fab' && (
-                <Field label={t('leaderboard.format')}>
-                    <Segmented
-                        value={form.format}
-                        onChange={(format) => setForm({ ...form, format, meta: {} })}
-                        options={['cc', 'blitz'].map((value) => ({
-                            value,
-                            label: label(getFormat('fab', value)?.name),
-                        }))}
-                    />
+                <Field label={t('decks.gameFormat')}>
+                    <Select
+                        value={formatKey(form.gameType, form.format)}
+                        onChange={(event) => {
+                            const [gameType, format] = event.target.value.split(':');
+                            setForm({ ...form, gameType, format, meta: {} });
+                        }}
+                    >
+                        {deckFormats().map(({ game, format }) => (
+                            <option
+                                key={formatKey(game.id, format.id)}
+                                value={formatKey(game.id, format.id)}
+                            >
+                                {label(game.name)} · {label(format.name)}
+                            </option>
+                        ))}
+                    </Select>
                 </Field>
             )}
             <Field label={t('decks.nickname')} hint={t('decks.nicknameHint')}>
@@ -75,13 +83,23 @@ const DeckForm = ({ playerId, deck, onClose }) => {
                 format={form.format}
                 onChange={(meta) => setForm({ ...form, meta })}
             />
+            <Field label={t('decks.link')} hint={t('decks.linkHint')}>
+                <Input
+                    type="url"
+                    inputMode="url"
+                    value={form.link || ''}
+                    maxLength={500}
+                    placeholder="https://moxfield.com/decks/…"
+                    onChange={(event) => setForm({ ...form, link: event.target.value })}
+                />
+            </Field>
         </FormSheet>
     );
 };
 
 export const PlayerDecks = ({ player }) => {
     const { t, label } = useI18n();
-    const { getFormat } = useGames();
+    const { getFormat, deckRules } = useGames();
     const state = useApi(`/scoreboard/players/${player.id}/decks`);
     const [editing, setEditing] = useState(null);
     const [showArchived, setShowArchived] = useState(false);
@@ -122,14 +140,20 @@ export const PlayerDecks = ({ player }) => {
                         .filter((deck) => showArchived || !deck.archived)
                         .map((deck) => (
                             <Card key={deck.id} className="stack">
-                                <strong>
-                                    {deck.label || deck.name}
-                                    {deck.archived ? ` · ${t('decks.archived')}` : ''}
-                                </strong>
+                                <Link
+                                    to={`/players/${player.username}/decks/${deck.id}`}
+                                    className="spread"
+                                    data-tour="deckLink"
+                                >
+                                    <strong>
+                                        {deck.label || deck.name}
+                                        {deck.archived ? ` · ${t('decks.archived')}` : ''}
+                                    </strong>
+                                    <Icon name="arrowRight" size={18} />
+                                </Link>
                                 <span className="small muted">
                                     {label(getFormat(deck.gameType, deck.format)?.name)}
-                                    {deck.name &&
-                                        ` · ${[deck.meta.commander || deck.meta.hero, deck.meta.partner].filter(Boolean).join(' + ')}`}
+                                    {deck.name && ` · ${deckIdentity(deck, deckRules)}`}
                                 </span>
                                 <span>
                                     {t('decks.winsN', { n: deck.wins })} ·{' '}

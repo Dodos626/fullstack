@@ -29,6 +29,9 @@ const LiveTournament = lazy(() =>
 const Summary = lazy(() =>
     import('./pages/Summary').then((module) => ({ default: module.Summary }))
 );
+const DeckPage = lazy(() =>
+    import('./pages/DeckPage').then((module) => ({ default: module.DeckPage }))
+);
 
 const EditorOnly = ({ children }) => {
     const { loading, canEdit } = useAuth();
@@ -73,6 +76,14 @@ export const App = () => (
                                                 element={
                                                     <Suspense fallback={<Spinner />}>
                                                         <Summary />
+                                                    </Suspense>
+                                                }
+                                            />
+                                            <Route
+                                                path="players/:username/decks/:deckId"
+                                                element={
+                                                    <Suspense fallback={<Spinner />}>
+                                                        <DeckPage />
                                                     </Suspense>
                                                 }
                                             />

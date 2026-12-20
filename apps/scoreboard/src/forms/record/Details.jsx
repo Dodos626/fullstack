@@ -4,6 +4,7 @@ import { MetaFields } from '../MetaFields';
 import { useI18n } from '../../i18n/I18nContext';
 import { nameOf } from './helpers';
 import { SavedDeckPicker } from './SavedDeckPicker';
+import { useGames } from '../../games/GamesContext';
 
 // Exclusive flags (Longest Road, Largest Army) move to the player who just took them.
 const moveExclusive = (fields, all, playerId, meta) => {
@@ -35,6 +36,8 @@ export const Details = ({
     suggestions,
 }) => {
     const { t } = useI18n();
+    const { deckRules } = useGames();
+    const deckFields = deckRules(leaderboard.gameType, leaderboard.format)?.fields || [];
     const optional = gFields.filter((field) => !field.required);
     const anyPrefilled = state.players.some((player) => state.prefilled[player.id]);
 
@@ -115,12 +118,7 @@ export const Details = ({
                                             Object.entries(meta).filter(
                                                 ([key]) =>
                                                     key !== 'savedDeckId' ||
-                                                    [
-                                                        'commander',
-                                                        'partner',
-                                                        'hero',
-                                                        'colors',
-                                                    ].every(
+                                                    deckFields.every(
                                                         (identity) =>
                                                             JSON.stringify(meta[identity]) ===
                                                             JSON.stringify(

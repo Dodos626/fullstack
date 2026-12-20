@@ -86,7 +86,7 @@ export const RELEASES = [
     },
     {
         version: '0.0.8',
-        date: '2026-12-21',
+        date: '2026-12-20',
         items: [
             { id: 'selfSignup', icon: 'userPlus', guide: 'signup', to: 'open-signup' },
             { id: 'upcomingHome', icon: 'calendar', guide: 'home', to: '/' },
@@ -94,7 +94,7 @@ export const RELEASES = [
     },
     {
         version: '0.0.9',
-        date: '2026-12-21',
+        date: '2026-12-20',
         items: [
             { id: 'tournamentNotifications', icon: 'bell', guide: 'account', to: '/account' },
             {
@@ -112,6 +112,16 @@ export const RELEASES = [
                 to: 'live-tournament',
             },
             { id: 'prizes', icon: 'award', guide: 'finalResults', to: 'last-finished' },
+        ],
+    },
+    {
+        version: '0.0.10',
+        date: '2026-12-20',
+        items: [
+            { id: 'deckPages', icon: 'cards', guide: 'decks', to: 'my-decks' },
+            { id: 'moreDecks', icon: 'layers', guide: 'decks', to: 'my-decks' },
+            { id: 'attendanceBadges', icon: 'award' },
+            { id: 'playerOfMonth', icon: 'crown', guide: 'home', to: '/' },
         ],
     },
 ];

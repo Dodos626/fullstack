@@ -46,6 +46,7 @@ module.exports = {
             shapes: ['ffa'],
             defaultShape: 'ffa',
             players: { ffa: { min: 3, max: 8 } },
+            deck: { fields: ['faction'], label: ['faction'] },
             // Victory points decide the order. The game ends the moment someone reaches the
             // target, and simultaneous scorers are split by initiative order, so no ties.
             scored: {

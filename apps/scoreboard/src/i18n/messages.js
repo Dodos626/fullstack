@@ -62,6 +62,13 @@ export const messages = {
             edit: 'Edit prizes',
             addPrizes: 'Add prizes',
         },
+        month: {
+            winnerOf: 'Player of the month · {month}',
+            soFar: '{month} so far',
+            line: '{events} events · {wins} wins',
+            points: { one: '1 pt', other: '{n} pts' },
+            rules: '1 point per event night and per match win. Ties go to win rate, then matches played. At least two event nights in the month.',
+        },
         push: {
             title: 'Notifications',
             body: 'On this device: your table when a round is paired, 5 minutes left, time’s up and results to confirm. Only for tournaments you are playing in right now.',
@@ -148,15 +155,29 @@ export const messages = {
         decks: {
             recordedSelection:
                 'Match selection: {name}. These are the recorded details, not necessarily the deck’s current version.',
-            loadError:
-                'Saved decks are unavailable. You can still choose a commander or hero below.',
+            loadError: 'Saved decks are unavailable. You can still enter the details below.',
             moreStats: 'More statistics',
             fewerStats: 'Fewer statistics',
+            another: 'Record other details…',
+            gameFormat: 'Game and format',
+            link: 'Decklist link (optional)',
+            linkHint: 'A Moxfield, Archidekt, Fabrary or similar page. Only https links.',
+            openList: 'Open decklist',
+            noMatches: 'No matches with this deck yet. Choose it in a match’s Details step.',
+            winRateShort: 'win rate',
+            record: '{wins} W · {losses} L · {draws} D',
+            overTime: 'Win rate by month',
+            matchups: 'Matchups',
+            best: 'Best against',
+            worst: 'Toughest against',
+            matchupsHint:
+                'Matchups appear after two or more matches against the same deck. In pods, finishing ahead of a player counts as a win against their deck.',
+            history: 'Latest matches',
             title: 'Decks',
             add: 'Add deck',
             edit: 'Edit deck',
             nickname: 'Nickname (optional)',
-            nicknameHint: 'Leave blank to use the commander or hero name.',
+            nicknameHint: 'Leave blank to use the commander, hero, deck or faction name.',
             empty: 'No saved decks yet.',
             archived: 'Archived',
             archive: 'Archive',
@@ -168,13 +189,10 @@ export const messages = {
             winRate: '{n}% win rate',
             loading: 'Loading saved decks…',
             noActive: 'No active decks. Archived decks are below.',
-            magicCommander: 'Magic Commander',
             fewGames: 'Small sample',
             smallSampleNote: 'Fewer than 3 matches is still a small sample.',
             smallSample: 'Fewer than 3 matches — still a small sample.',
             playerDecks: '{name}’s saved decks',
-            anotherHero: 'Choose another hero…',
-            anotherCommander: 'Choose another commander…',
             myProfile: 'My profile',
             myDecks: 'My decks',
             yourTable: 'Your table: {n} · vs {names}',
@@ -351,7 +369,11 @@ export const messages = {
                 name: 'Giant slayer',
                 desc: 'Beat the player with the most wins at the time.',
             },
-            regular: { name: 'Regular', desc: 'Play on {target} different days.' },
+            regular: { name: 'Regular', desc: 'Play on {target} different game nights.' },
+            weeklyStreak: {
+                name: 'Every week',
+                desc: 'Play in {target} weeks in a row.',
+            },
             commanders: {
                 name: 'Commander collector',
                 desc: 'Play {target} different commanders.',
@@ -885,6 +907,10 @@ export const messages = {
                     title: 'More live events',
                     body: 'This button shows how many other tournaments are happening. Expand the list, then use Show fewer to collapse it.',
                 },
+                month: {
+                    title: 'Player of the month',
+                    body: 'One point per event night and per match win, at least two nights. Last month’s winner and this month’s race.',
+                },
                 leaderboards: {
                     title: 'Choose your game',
                     body: 'Open a leaderboard to record a game or view standings. Use game filters to narrow the list. When no tournaments are live, this is the main content.',
@@ -909,15 +935,19 @@ export const messages = {
             decks: {
                 collection: {
                     title: 'A player’s decks',
-                    body: 'Save Magic commanders (and optional partners) or FaB heroes, not full card lists. Each deck has its own match record, even when two decks share the same commander.',
+                    body: 'Save Magic commanders or constructed decks, FaB heroes, Twilight Imperium factions or Dune leaders, not full card lists. Each deck has its own match record and page, even when two decks share the same commander.',
                 },
                 add: {
                     title: 'Save a deck',
-                    body: 'Choose the game and format, select a commander or hero, and optionally give it a nickname. Players manage their own decks; only admins can manage another player’s collection.',
+                    body: 'Choose the game and format, fill in the commander, hero, deck name or faction, and optionally a nickname and a decklist link. Players manage their own decks; only admins can manage another player’s collection.',
+                },
+                page: {
+                    title: 'Deck page',
+                    body: 'Tap a deck to see its record, win rate by month, best and toughest matchups and latest matches. Add a decklist link to share the full list.',
                 },
                 selection: {
                     title: 'Choose it for a match',
-                    body: 'In the Details step, each player’s compatible saved decks appear first. Tap one explicitly, or choose another commander or hero for this match without saving a new deck.',
+                    body: 'In the Details step, each player’s compatible saved decks appear first. Tap one explicitly, or choose Record other details for this match without saving a new deck.',
                 },
                 history: {
                     title: 'Keep your history',
@@ -1160,6 +1190,22 @@ export const messages = {
                 prizes: {
                     title: 'Final results with prizes',
                     body: 'Organisers write a prize for each place. Finished tournaments show the podium with prizes, and the shared image includes them.',
+                },
+                deckPages: {
+                    title: 'Deck pages',
+                    body: 'Each saved deck has its own page: record, win rate by month, best and toughest matchups and latest matches.',
+                },
+                moreDecks: {
+                    title: 'Saved decks for more games',
+                    body: 'Save constructed Magic decks (name and colours), Twilight Imperium factions and Dune leaders, besides commanders and heroes. Add an optional decklist link.',
+                },
+                attendanceBadges: {
+                    title: 'Attendance badges',
+                    body: 'Regular now has 10, 25 and 50 game nights, and the new Every week badge rewards playing several weeks in a row. A night past midnight counts once.',
+                },
+                playerOfMonth: {
+                    title: 'Player of the month',
+                    body: 'Home shows last month’s winner and this month’s race: one point per event night and per match win, at least two nights.',
                 },
                 tournamentDetails: {
                     title: 'Tournament game details',
@@ -1648,6 +1694,13 @@ export const messages = {
             edit: 'Αλλαγή επάθλων',
             addPrizes: 'Προσθήκη επάθλων',
         },
+        month: {
+            winnerOf: 'Παίκτης του μήνα · {month}',
+            soFar: '{month} μέχρι τώρα',
+            line: '{events} βραδιές · {wins} νίκες',
+            points: { one: '1 πόντος', other: '{n} πόντοι' },
+            rules: '1 πόντος για κάθε βραδιά και για κάθε νίκη αγώνα. Στις ισοβαθμίες μετρά το ποσοστό νικών και μετά οι αγώνες. Χρειάζονται τουλάχιστον δύο βραδιές τον μήνα.',
+        },
         push: {
             title: 'Ειδοποιήσεις',
             body: 'Σε αυτή τη συσκευή: το τραπέζι σου όταν βγαίνουν ζευγάρια, 5 λεπτά πριν το τέλος, λήξη χρόνου και αποτελέσματα προς επιβεβαίωση. Μόνο για τουρνουά που παίζεις αυτή τη στιγμή.',
@@ -1733,15 +1786,31 @@ export const messages = {
             presetCreated: 'Δημιουργήθηκε η βαθμολογία {name}',
         },
         decks: {
+            another: 'Άλλα στοιχεία…',
+            gameFormat: 'Παιχνίδι και format',
+            link: 'Σύνδεσμος λίστας (προαιρετικό)',
+            linkHint: 'Σελίδα Moxfield, Archidekt, Fabrary ή παρόμοια. Μόνο σύνδεσμοι https.',
+            openList: 'Άνοιγμα λίστας',
+            noMatches:
+                'Δεν υπάρχουν ακόμα αγώνες με αυτή την τράπουλα. Διάλεξέ τη στο βήμα Λεπτομέρειες ενός αγώνα.',
+            winRateShort: 'νίκες',
+            record: '{wins} Ν · {losses} Η · {draws} Ι',
+            overTime: 'Ποσοστό νικών ανά μήνα',
+            matchups: 'Αντιπαραθέσεις',
+            best: 'Καλύτερα απέναντι σε',
+            worst: 'Δυσκολότερα απέναντι σε',
+            matchupsHint:
+                'Οι αντιπαραθέσεις εμφανίζονται μετά από δύο ή περισσότερους αγώνες απέναντι στην ίδια τράπουλα. Σε pods, όποιος τερματίζει πιο ψηλά μετρά νίκη απέναντι στην τράπουλα του άλλου.',
+            history: 'Τελευταίοι αγώνες',
             title: 'Τράπουλες',
             recordedSelection:
                 'Επιλογή αγώνα: {name}. Οι λεπτομέρειες είναι αυτές του αγώνα, όχι απαραίτητα της τωρινής τράπουλας.',
             add: 'Προσθήκη τράπουλας',
             edit: 'Επεξεργασία τράπουλας',
             nickname: 'Όνομα (προαιρετικό)',
-            nicknameHint: 'Κενό για χρήση του ονόματος commander ή ήρωα.',
+            nicknameHint: 'Κενό για χρήση του ονόματος commander, ήρωα, τράπουλας ή φατρίας.',
             loadError:
-                'Οι αποθηκευμένες τράπουλες δεν είναι διαθέσιμες. Επίλεξε commander ή ήρωα παρακάτω.',
+                'Οι αποθηκευμένες τράπουλες δεν είναι διαθέσιμες. Μπορείς να συμπληρώσεις τα στοιχεία παρακάτω.',
             moreStats: 'Περισσότερα στατιστικά',
             fewerStats: 'Λιγότερα στατιστικά',
             empty: 'Δεν υπάρχουν αποθηκευμένες τράπουλες.',
@@ -1755,13 +1824,10 @@ export const messages = {
             winRate: '{n}% νίκες',
             loading: 'Φόρτωση αποθηκευμένων τραπουλών…',
             noActive: 'Δεν υπάρχουν ενεργές τράπουλες. Οι αρχειοθετημένες είναι παρακάτω.',
-            magicCommander: 'Magic Commander',
             fewGames: 'Μικρό δείγμα',
             smallSampleNote: 'Λιγότεροι από 3 αγώνες είναι ακόμη μικρό δείγμα.',
             smallSample: 'Λιγότεροι από 3 αγώνες — μικρό δείγμα.',
             playerDecks: 'Τράπουλες: {name}',
-            anotherHero: 'Επιλογή άλλου ήρωα…',
-            anotherCommander: 'Επιλογή άλλου commander…',
             myProfile: 'Το προφίλ μου',
             myDecks: 'Οι τράπουλές μου',
             yourTable: 'Το τραπέζι σου: {n} · με {names}',
@@ -1952,7 +2018,11 @@ export const messages = {
                 name: 'Γιγαντοφόνος',
                 desc: 'Νίκησε τον παίκτη με τις περισσότερες νίκες εκείνη τη στιγμή.',
             },
-            regular: { name: 'Θαμώνας', desc: 'Παίξε σε {target} διαφορετικές μέρες.' },
+            regular: { name: 'Θαμώνας', desc: 'Παίξε σε {target} διαφορετικές βραδιές.' },
+            weeklyStreak: {
+                name: 'Κάθε εβδομάδα',
+                desc: 'Παίξε {target} συνεχόμενες εβδομάδες.',
+            },
             commanders: {
                 name: 'Συλλέκτης commander',
                 desc: 'Παίξε {target} διαφορετικούς commander.',
@@ -2514,6 +2584,10 @@ export const messages = {
                     title: 'Περισσότερα τουρνουά',
                     body: 'Το κουμπί δείχνει πόσα ακόμα τουρνουά διεξάγονται. Άνοιξε τη λίστα και πάτησε Λιγότερα για να τη μαζέψεις.',
                 },
+                month: {
+                    title: 'Παίκτης του μήνα',
+                    body: 'Ένας πόντος για κάθε βραδιά και για κάθε νίκη αγώνα, με τουλάχιστον δύο βραδιές. Ο νικητής του προηγούμενου μήνα και η κούρσα του τρέχοντος.',
+                },
                 leaderboards: {
                     title: 'Διάλεξε παιχνίδι',
                     body: 'Άνοιξε βαθμολογία για καταγραφή αγώνα ή κατάταξη. Χρησιμοποίησε τα φίλτρα παιχνιδιών. Χωρίς ζωντανά τουρνουά, οι βαθμολογίες εμφανίζονται πρώτες.',
@@ -2538,15 +2612,19 @@ export const messages = {
             decks: {
                 collection: {
                     title: 'Οι τράπουλες του παίκτη',
-                    body: 'Αποθήκευσε commanders με προαιρετικό partner ή ήρωες FaB, όχι πλήρεις λίστες καρτών. Κάθε τράπουλα έχει ξεχωριστό ρεκόρ, ακόμα και με τον ίδιο commander.',
+                    body: 'Αποθήκευσε commanders ή τράπουλες constructed Magic, ήρωες FaB, φατρίες Twilight Imperium ή ηγέτες Dune, όχι πλήρεις λίστες καρτών. Κάθε τράπουλα έχει ξεχωριστό ρεκόρ και σελίδα, ακόμα και με τον ίδιο commander.',
                 },
                 add: {
                     title: 'Αποθήκευση τράπουλας',
-                    body: 'Διάλεξε παιχνίδι, format και commander ή ήρωα. Πρόσθεσε προαιρετικά όνομα. Κάθε παίκτης διαχειρίζεται τις δικές του τράπουλες· μόνο διαχειριστές αλλάζουν τράπουλες άλλων.',
+                    body: 'Διάλεξε παιχνίδι και format και συμπλήρωσε commander, ήρωα, όνομα τράπουλας ή φατρία. Πρόσθεσε προαιρετικά όνομα και σύνδεσμο λίστας. Κάθε παίκτης διαχειρίζεται τις δικές του τράπουλες· μόνο διαχειριστές αλλάζουν τράπουλες άλλων.',
+                },
+                page: {
+                    title: 'Σελίδα τράπουλας',
+                    body: 'Πάτησε μια τράπουλα για να δεις το ρεκόρ της, το ποσοστό νικών ανά μήνα, τις καλύτερες και δυσκολότερες αντιπαραθέσεις και τους τελευταίους αγώνες. Πρόσθεσε σύνδεσμο λίστας για να μοιραστείς ολόκληρη τη λίστα.',
                 },
                 selection: {
                     title: 'Επιλογή σε αγώνα',
-                    body: 'Στις Λεπτομέρειες εμφανίζονται πρώτες οι συμβατές τράπουλες κάθε παίκτη. Επίλεξε μία ή διάλεξε άλλον commander ή ήρωα μόνο για αυτόν τον αγώνα.',
+                    body: 'Στις Λεπτομέρειες εμφανίζονται πρώτες οι συμβατές τράπουλες κάθε παίκτη. Διάλεξε μία ή πάτησε Άλλα στοιχεία μόνο για αυτόν τον αγώνα.',
                 },
                 history: {
                     title: 'Διατήρηση ιστορικού',
@@ -2781,6 +2859,22 @@ export const messages = {
                 prizes: {
                     title: 'Τελικά αποτελέσματα με έπαθλα',
                     body: 'Οι διοργανωτές γράφουν έπαθλο για κάθε θέση. Τα ολοκληρωμένα τουρνουά δείχνουν το βάθρο με τα έπαθλα, και η εικόνα κοινοποίησης τα περιλαμβάνει.',
+                },
+                deckPages: {
+                    title: 'Σελίδες τράπουλας',
+                    body: 'Κάθε αποθηκευμένη τράπουλα έχει δική της σελίδα: ρεκόρ, ποσοστό νικών ανά μήνα, καλύτερες και δυσκολότερες αντιπαραθέσεις και τελευταίοι αγώνες.',
+                },
+                moreDecks: {
+                    title: 'Τράπουλες για περισσότερα παιχνίδια',
+                    body: 'Αποθήκευσε τράπουλες constructed Magic (όνομα και χρώματα), φατρίες Twilight Imperium και ηγέτες Dune, εκτός από commanders και ήρωες. Πρόσθεσε προαιρετικά σύνδεσμο λίστας.',
+                },
+                attendanceBadges: {
+                    title: 'Badges συμμετοχής',
+                    body: 'Ο Θαμώνας έχει πλέον 10, 25 και 50 βραδιές, και το νέο Κάθε εβδομάδα επιβραβεύει όσους παίζουν συνεχόμενες εβδομάδες. Μια βραδιά που περνά τα μεσάνυχτα μετρά μία φορά.',
+                },
+                playerOfMonth: {
+                    title: 'Παίκτης του μήνα',
+                    body: 'Η αρχική δείχνει τον νικητή του προηγούμενου μήνα και την κούρσα του τρέχοντος: ένας πόντος για κάθε βραδιά και για κάθε νίκη αγώνα, με τουλάχιστον δύο βραδιές.',
                 },
                 tournamentDetails: {
                     title: 'Λεπτομέρειες αγώνων τουρνουά',

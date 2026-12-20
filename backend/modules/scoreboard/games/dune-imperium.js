@@ -61,6 +61,7 @@ module.exports = {
             name: label('Original', 'Αρχικό'),
             shapes: ['ffa'],
             defaultShape: 'ffa',
+            deck: { fields: ['leader'], label: ['leader'] },
             players: { ffa: { min: 2, max: 4 } },
             scored,
             points: placementPoints,
@@ -71,6 +72,7 @@ module.exports = {
             name: label('Uprising'),
             shapes: ['ffa', 'teams'],
             defaultShape: 'ffa',
+            deck: { fields: ['leader'], label: ['leader'] },
             // Six players play as two teams of three (a Commander and two Allies);
             // a team's score is the sum of its players' victory points.
             players: { ffa: { min: 2, max: 4 }, teams: { min: 6, max: 6 } },

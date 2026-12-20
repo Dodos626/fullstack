@@ -33,6 +33,15 @@ export const GamesProvider = ({ children }) => {
                     getGame(leaderboard?.gameType)?.participantFields,
                     leaderboard?.format
                 ),
+            // Saved-deck rules of a format ({ fields, label }), or null when it has none.
+            deckRules: (gameType, format) => getFormat(gameType, format)?.deck || null,
+            // Formats with saved decks, legacy ones only when asked (existing leaderboards).
+            deckFormats: ({ legacy = false } = {}) =>
+                games.flatMap((game) =>
+                    game.formats
+                        .filter((entry) => entry.deck && (legacy || !entry.legacy))
+                        .map((entry) => ({ game, format: entry }))
+                ),
             allFields: (leaderboard) => {
                 const game = getGame(leaderboard?.gameType);
                 return [...(game?.gameFields || []), ...(game?.participantFields || [])];

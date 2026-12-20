@@ -223,12 +223,12 @@ merging duplicate players, player privacy, waitlists and tournament size limits.
 
 ### 0.0.10 — Players and decks
 
-- [ ] Deck page: match history, results over time, best and worst matchups
-- [ ] Saved decks for more games: constructed Magic (name and colours), board-game factions
+- [x] Deck page: match history, results over time, best and worst matchups
+- [x] Saved decks for more games: constructed Magic (name and colours), board-game factions
       or leaders; one shared deck definition per game
-- [ ] Optional decklist link (Moxfield, Archidekt, Fabrary, …), no card import
-- [ ] Attendance badges: first event, weekly streaks, 10 / 25 / 50 events
-- [ ] Player of the month: 1 point per event + 1 point per match win; ties by win rate, then
+- [x] Optional decklist link (Moxfield, Archidekt, Fabrary, …), no card import
+- [x] Attendance badges: first event, weekly streaks, 10 / 25 / 50 events
+- [x] Player of the month: 1 point per event + 1 point per match win; ties by win rate, then
       matches played; at least 2 events in the month
 
 ### 0.1.0 — Club operations and polish

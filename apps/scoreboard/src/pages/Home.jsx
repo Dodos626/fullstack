@@ -23,6 +23,7 @@ import { useGames } from '../games/GamesContext';
 import { GameMark } from '../components/GameMark';
 import { useSearchParam } from '../hooks/useSearchParam';
 import { CalendarLink, SignupButton } from '../components/SignupPanel';
+import { PlayerOfMonth } from '../components/PlayerOfMonth';
 
 const HOME_LIVE = 3;
 
@@ -258,6 +259,7 @@ export const Home = () => {
                                 </div>
                             </Section>
                         )}
+                        <PlayerOfMonth />
                         <Section title={t('place.leaderboards')}>
                             <div className="stack" data-tour="homeLeaderboards">
                                 {types.length > 1 && (

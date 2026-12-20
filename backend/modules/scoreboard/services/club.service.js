@@ -8,7 +8,16 @@ const {
     ScoreboardPlayer,
     ScoreboardTournamentPlayer,
 } = require('../../../models');
-const { isEditor, serializeLeaderboard, audit, plain, canManage } = require('./shared');
+const {
+    isEditor,
+    serializeLeaderboard,
+    audit,
+    plain,
+    canManage,
+    attachPlayers,
+} = require('./shared');
+const { playerOfMonth } = require('../scoreboard.month');
+const { monthOf, monthRange, previousMonth } = require('../scoreboard.time');
 const { signupOf, signupBlock, isPublicDraft } = require('../scoreboard.signup');
 
 // Upcoming: draft tournaments from earlier today up to two weeks ahead.
@@ -209,4 +218,37 @@ const updateClub = async (req, input) =>
         return serializeClub(club);
     });
 
-module.exports = { CLUB, getClub, getOverview, updateClub };
+// Player of the month across the leaderboards the viewer can see: last month's result and
+// this month so far. Only those two months' games are loaded.
+const getPlayerOfMonth = async (viewer, now = new Date()) => {
+    const current = monthOf(now);
+    const last = previousMonth(current);
+    const club = await getClub();
+    const leaderboards = await ScoreboardLeaderboard.findAll({
+        where: { placeId: club.id, ...(isEditor(viewer) ? {} : { active: true }) },
+        attributes: ['id'],
+    });
+    const games = leaderboards.length
+        ? (
+              await ScoreboardGame.findAll({
+                  where: {
+                      status: 'completed',
+                      leaderboardId: { [Op.in]: leaderboards.map((entry) => entry.id) },
+                      playedAt: {
+                          [Op.gte]: monthRange(last).from,
+                          [Op.lt]: monthRange(current).to,
+                      },
+                  },
+                  attributes: ['id', 'playedAt'],
+                  include: [{ association: 'participants', attributes: ['playerId', 'result'] }],
+              })
+          ).map((game) => game.get({ plain: true }))
+        : [];
+    const top = async (month, count) => ({
+        month,
+        players: await attachPlayers(playerOfMonth(games, month).slice(0, count), { viewer }),
+    });
+    return { last: await top(last, 3), current: await top(current, 3) };
+};
+
+module.exports = { CLUB, getClub, getOverview, updateClub, getPlayerOfMonth };

@@ -117,7 +117,7 @@ export const TOURS = {
         steps: [{ id: 'picker', target: ['rivalryPicker'] }],
     },
     home: {
-        version: 2,
+        version: 3,
         kind: 'hint',
         audience: 'all',
         requires: 'homeLeaderboards',
@@ -125,6 +125,8 @@ export const TOURS = {
             { id: 'live', target: ['homeLive'] },
             { id: 'upcoming', target: ['homeUpcoming'] },
             { id: 'more', target: ['homeMoreLive'] },
+            // Only once someone has two event nights in the month.
+            { id: 'month', target: ['playerOfMonth'] },
             { id: 'leaderboards', target: ['homeLeaderboards'] },
         ],
     },
@@ -146,13 +148,14 @@ export const TOURS = {
         ],
     },
     decks: {
-        version: 2,
+        version: 3,
         kind: 'hint',
         audience: 'all',
         requires: 'playerDecks',
         steps: [
             { id: 'collection', target: ['playerDecks'] },
             { id: 'add', target: ['addDeck'] },
+            { id: 'page', target: ['deckLink'] },
             { id: 'selection' },
             { id: 'history' },
         ],

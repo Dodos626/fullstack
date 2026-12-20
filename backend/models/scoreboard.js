@@ -164,6 +164,7 @@ module.exports = (sequelize, DataTypes) => {
             gameType: { type: DataTypes.STRING(40), allowNull: false },
             format: { type: DataTypes.STRING(40), allowNull: false },
             name: { type: DataTypes.STRING(120), allowNull: false },
+            link: { type: DataTypes.STRING(500), allowNull: false, defaultValue: '' },
             meta: { type: DataTypes.JSONB, allowNull: false, defaultValue: {} },
             archived: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
         },

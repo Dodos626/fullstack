@@ -1,17 +1,19 @@
 import { useApi } from '../../hooks/useApi';
 import { useI18n } from '../../i18n/I18nContext';
 import { Chip, ChipRow } from '../../components/ui';
+import { useGames } from '../../games/GamesContext';
 
-const IDENTITY_KEYS = ['commander', 'partner', 'hero', 'colors', 'savedDeckId'];
-
-const withoutIdentity = (value) =>
-    Object.fromEntries(Object.entries(value).filter(([key]) => !IDENTITY_KEYS.includes(key)));
+const withoutIdentity = (value, keys) =>
+    Object.fromEntries(
+        Object.entries(value).filter(([key]) => key !== 'savedDeckId' && !keys.includes(key))
+    );
 
 export const SavedDeckPicker = ({ player, leaderboard, value = {}, onChange }) => {
     const { t } = useI18n();
-    const supported =
-        leaderboard.gameType === 'fab' ||
-        (leaderboard.gameType === 'mtg' && leaderboard.format === 'commander');
+    const { deckRules } = useGames();
+    const rules = deckRules(leaderboard.gameType, leaderboard.format);
+    const supported = Boolean(rules);
+    const keys = rules?.fields || [];
     const state = useApi(supported ? `/scoreboard/players/${player.id}/decks` : null);
     const decks = (state.data?.decks || []).filter(
         (deck) =>
@@ -39,7 +41,8 @@ export const SavedDeckPicker = ({ player, leaderboard, value = {}, onChange }) =
             {value.savedDeckId && (
                 <span className="small muted">
                     {t('decks.recordedSelection', {
-                        name: [value.commander || value.hero, value.partner]
+                        name: rules.label
+                            .map((key) => value[key])
                             .filter(Boolean)
                             .join(' + '),
                     })}
@@ -57,7 +60,7 @@ export const SavedDeckPicker = ({ player, leaderboard, value = {}, onChange }) =
                         onClick={() =>
                             value.savedDeckId !== deck.id &&
                             onChange({
-                                ...withoutIdentity(value),
+                                ...withoutIdentity(value, keys),
                                 ...deck.meta,
                                 savedDeckId: deck.id,
                             })
@@ -71,13 +74,9 @@ export const SavedDeckPicker = ({ player, leaderboard, value = {}, onChange }) =
                     aria-pressed={!value.savedDeckId}
                     // Leaving a saved deck clears its details; with none selected, whatever is
                     // typed or carried over below stays as it is.
-                    onClick={() => value.savedDeckId && onChange(withoutIdentity(value))}
+                    onClick={() => value.savedDeckId && onChange(withoutIdentity(value, keys))}
                 >
-                    {t(
-                        leaderboard.gameType === 'fab'
-                            ? 'decks.anotherHero'
-                            : 'decks.anotherCommander'
-                    )}
+                    {t('decks.another')}
                 </Chip>
             </ChipRow>
         </div>

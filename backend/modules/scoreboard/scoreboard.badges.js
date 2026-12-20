@@ -1,4 +1,5 @@
 const catalog = require('./games/catalog/boardgames');
+const { nightOf, longestWeekStreak } = require('./scoreboard.time');
 
 // Achievement badges computed on the fly from completed games (no stored state).
 // Games are plain stat games: { id, shape, playedAt, meta, leaderboard: { gameType, format },
@@ -19,7 +20,6 @@ const byPlayedAt = (a, b) =>
     (a.kind === 'tournament') - (b.kind === 'tournament') ||
     a.id - b.id;
 const key = (value) => (typeof value === 'string' ? value.trim().toLowerCase() : '');
-const dayOf = (date) => new Date(date).toISOString().slice(0, 10);
 const iso = (date) => new Date(date).toISOString();
 
 const catalogMinutes = new Map();
@@ -101,11 +101,19 @@ const DEFINITIONS = [
         value: (s) => s.giantSlain,
     },
     {
+        // Game nights in club time (a night past midnight counts once).
         id: 'regular',
         group: 'general',
         icon: 'calendar',
-        targets: [10],
+        targets: [10, 25, 50],
         value: (s) => s.days.size,
+    },
+    {
+        id: 'weeklyStreak',
+        group: 'general',
+        icon: 'repeat',
+        targets: [3, 6, 12],
+        value: (s) => longestWeekStreak(s.days),
     },
 
     {
@@ -311,7 +319,7 @@ const applyGame = (state, game, self, context) => {
     state.wins += won ? 1 : 0;
     state.streak = won ? state.streak + 1 : 0;
     state.bestStreak = Math.max(state.bestStreak, state.streak);
-    state.days.add(dayOf(game.playedAt));
+    state.days.add(nightOf(game.playedAt));
     state.gameTypes.add(gameType);
 
     const opponents = opponentsOf(game, self);

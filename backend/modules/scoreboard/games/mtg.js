@@ -22,6 +22,8 @@ const matchPoints = { win: 3, draw: 1, loss: 0, participation: 0 };
 const constructed = ['modern', 'standard', 'pioneer', 'legacy', 'pauper'];
 const limited = ['draft', 'sealed', 'cube'];
 // 1v1 Swiss events; Commander leaderboards run pod events instead.
+// Saved decks: constructed Magic decks are a name and colours.
+const constructedDeck = { fields: ['deck', 'colors'], label: ['deck'] };
 const nonCommander = ['duel', ...constructed, ...limited, 'two-headed-giant', 'other'];
 
 module.exports = {
@@ -39,6 +41,7 @@ module.exports = {
             points: matchPoints,
             // Matches are best of 3 unless the leaderboard or tournament says otherwise.
             bestOf: 3,
+            deck: constructedDeck,
         },
         {
             id: 'commander',
@@ -48,6 +51,7 @@ module.exports = {
             points: { win: 3, draw: 1, loss: 0, participation: 1, placement: [3, 0, 0, 0] },
             // Pods are one game; a Commander event paired 1v1 can play longer matches.
             bestOf: 1,
+            deck: { fields: ['commander', 'partner', 'colors'], label: ['commander', 'partner'] },
         },
         {
             id: 'draft',
@@ -84,6 +88,7 @@ module.exports = {
             defaultShape: '1v1',
             points: matchPoints,
             bestOf: 3,
+            deck: constructedDeck,
         },
         {
             id: 'standard',
@@ -93,6 +98,7 @@ module.exports = {
             defaultShape: '1v1',
             points: matchPoints,
             bestOf: 3,
+            deck: constructedDeck,
         },
         {
             id: 'pioneer',
@@ -102,6 +108,7 @@ module.exports = {
             defaultShape: '1v1',
             points: matchPoints,
             bestOf: 3,
+            deck: constructedDeck,
         },
         {
             id: 'legacy',
@@ -111,6 +118,7 @@ module.exports = {
             defaultShape: '1v1',
             points: matchPoints,
             bestOf: 3,
+            deck: constructedDeck,
         },
         {
             id: 'pauper',
@@ -120,6 +128,7 @@ module.exports = {
             defaultShape: '1v1',
             points: matchPoints,
             bestOf: 3,
+            deck: constructedDeck,
         },
         {
             id: 'two-headed-giant',
@@ -128,6 +137,7 @@ module.exports = {
             shapes: ['teams'],
             defaultShape: 'teams',
             points: matchPoints,
+            deck: constructedDeck,
         },
         {
             id: 'other',
@@ -137,6 +147,7 @@ module.exports = {
             defaultShape: '1v1',
             points: matchPoints,
             bestOf: 3,
+            deck: constructedDeck,
         },
     ],
     // Three Magic tournament types, each with its own pairing rules:

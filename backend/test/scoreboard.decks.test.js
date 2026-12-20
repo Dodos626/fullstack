@@ -54,6 +54,7 @@ test('Commander identity treats colour order and missing optional partner consis
     assert.equal(
         sameDeckIdentity(
             'mtg',
+            'commander',
             { commander: 'Atraxa', colors: ['U', 'G'] },
             { commander: 'Atraxa', partner: '', colors: ['G', 'U'] }
         ),
@@ -62,13 +63,14 @@ test('Commander identity treats colour order and missing optional partner consis
     assert.equal(
         sameDeckIdentity(
             'mtg',
+            'commander',
             { commander: 'Atraxa', colors: ['U'] },
             { commander: 'Atraxa', colors: ['G'] }
         ),
         false
     );
     assert.equal(
-        sameDeckIdentity('mtg', { commander: 'A', partner: 'B' }, { commander: 'A' }),
+        sameDeckIdentity('mtg', 'commander', { commander: 'A', partner: 'B' }, { commander: 'A' }),
         false
     );
 });
@@ -94,6 +96,7 @@ test('deck identities require a commander or hero and a matching format', () => 
     );
     assert.equal(deckLabel({ name: 'Blink', meta: { commander: 'Atraxa' } }), 'Blink');
     assert.throws(() => normalizeDeck({ gameType: 'mtg', format: 'cc', meta: { hero: 'Bravo' } }));
+    assert.throws(() => normalizeDeck({ gameType: 'catan', format: 'standard', meta: {} }));
     assert.throws(() => normalizeDeck({ gameType: 'mtg', format: 'commander', meta: {} }));
     const deck = normalizeDeck({
         gameType: 'mtg',
@@ -108,4 +111,59 @@ test('match references cannot select another player’s deck or another format',
     assert.equal(deckMatches(deck, 1, { gameType: 'fab', format: 'cc' }), true);
     assert.equal(deckMatches(deck, 2, { gameType: 'fab', format: 'cc' }), false);
     assert.equal(deckMatches(deck, 1, { gameType: 'fab', format: 'blitz' }), false);
+});
+
+test('saved decks for constructed Magic, Twilight Imperium and Dune, with a decklist link', () => {
+    const modern = normalizeDeck({
+        gameType: 'mtg',
+        format: 'duel',
+        link: 'https://moxfield.com/decks/abc',
+        meta: { deck: 'Burn', colors: ['R'], commander: 'ignored' },
+    });
+    assert.deepEqual(modern.meta, { deck: 'Burn', colors: ['R'] });
+    assert.equal(deckLabel({ ...modern, name: '' }), 'Burn');
+    assert.throws(() =>
+        normalizeDeck({ gameType: 'mtg', format: 'duel', meta: { colors: ['R'] } })
+    );
+    assert.throws(() =>
+        normalizeDeck({
+            gameType: 'mtg',
+            format: 'duel',
+            link: 'http://x.com/d',
+            meta: { deck: 'Burn' },
+        })
+    );
+    assert.throws(() =>
+        normalizeDeck({
+            gameType: 'mtg',
+            format: 'duel',
+            link: 'javascript:alert(1)',
+            meta: { deck: 'B' },
+        })
+    );
+    const ti4 = normalizeDeck({
+        gameType: 'ti4',
+        format: 'standard',
+        meta: { faction: 'The Arborec' },
+    });
+    assert.equal(deckLabel({ ...ti4, name: '' }), 'The Arborec');
+    assert.throws(() =>
+        normalizeDeck({ gameType: 'ti4', format: 'standard', meta: { faction: 'Nope' } })
+    );
+    const dune = normalizeDeck({
+        gameType: 'dune',
+        format: 'imperium',
+        meta: { leader: 'Paul Atreides' },
+    });
+    assert.equal(deckLabel({ ...dune, name: 'Spice' }), 'Spice');
+    assert.equal(
+        sameDeckIdentity(
+            'mtg',
+            'duel',
+            { deck: 'Burn', colors: ['R', 'W'] },
+            { deck: 'Burn ', colors: ['W', 'R'] }
+        ),
+        true
+    );
+    assert.equal(sameDeckIdentity('mtg', 'duel', { deck: 'Burn' }, { deck: 'Zoo' }), false);
 });

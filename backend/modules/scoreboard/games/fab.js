@@ -13,6 +13,7 @@ module.exports = {
             shapes: ['1v1'],
             defaultShape: '1v1',
             points: matchPoints,
+            deck: { fields: ['hero'], label: ['hero'] },
         },
         {
             id: 'blitz',
@@ -20,6 +21,7 @@ module.exports = {
             shapes: ['1v1'],
             defaultShape: '1v1',
             points: matchPoints,
+            deck: { fields: ['hero'], label: ['hero'] },
         },
     ],
     tournamentKinds: [
