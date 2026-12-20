@@ -9,6 +9,7 @@ import { GameMark } from './GameMark';
 import { Icon } from './Icon';
 import { OutboxBanner } from './OutboxBanner';
 import { TourLauncher } from '../tour/TourLauncher';
+import { Menu } from './ui';
 
 export const Logo = ({ size = 32 }) => (
     <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true" className={styles.logo}>
@@ -215,6 +216,7 @@ const TabBar = ({ inClub }) => {
 
 export const Layout = () => {
     const { t } = useI18n();
+    const { leaderboards } = useActions();
     const location = useLocation();
     const navigate = useNavigate();
     const [slot, setSlot] = useState(null);
@@ -249,6 +251,27 @@ export const Layout = () => {
                                 <Logo size={30} />
                                 <span>{t('appName')}</span>
                             </NavLink>
+                            <span data-tour="leaderboards">
+                                <Menu
+                                    icon="trophy"
+                                    tourTarget="leaderboardMenu"
+                                    label={t('place.leaderboards')}
+                                    items={[
+                                        ...leaderboards
+                                            .filter((entry) => entry.active)
+                                            .map((entry) => ({
+                                                label: `${entry.name}${entry.mode === 'casual' ? ` · ${t('leaderboard.casual')}` : ''}`,
+                                                icon: 'trophy',
+                                                to: `/${entry.slug}`,
+                                            })),
+                                        {
+                                            label: t('place.combinedTitle'),
+                                            icon: 'layers',
+                                            to: '/combined',
+                                        },
+                                    ]}
+                                />
+                            </span>
                             <div className={styles.slot} ref={setSlot} />
                         </div>
                     </header>

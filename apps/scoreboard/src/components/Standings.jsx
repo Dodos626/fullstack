@@ -8,7 +8,7 @@ import { HotStreak } from './HotStreak';
 
 const record = (row) => `${row.wins}-${row.losses}-${row.draws}`;
 
-export const Podium = ({ rows, minGames = 0 }) => {
+export const Podium = ({ rows, minGames = 0, casual = false }) => {
     const { t } = useI18n();
     const top = rankRows(rows, { minGames }).ranked.slice(0, 3);
 
@@ -37,7 +37,10 @@ export const Podium = ({ rows, minGames = 0 }) => {
                         <HotStreak streak={row.streak} />
                     </span>
                     <span className={styles.podiumPts}>
-                        {row.points} <span className="small muted">{t('leaderboard.points')}</span>
+                        {row.points}{' '}
+                        <span className="small muted">
+                            {t(casual ? 'quick.wins' : 'leaderboard.points')}
+                        </span>
                     </span>
                 </Link>
             ))}
@@ -82,7 +85,7 @@ const rankRows = (rows, { minGames = 0 } = {}) => {
 };
 
 // `scoreLabel` (e.g. "VP") adds total and average victory points to each row.
-const Row = ({ row, mine, unranked, recordLabel, scoreLabel }) => {
+const Row = ({ row, mine, unranked, recordLabel, scoreLabel, casual }) => {
     const { t } = useI18n();
     return (
         <Link
@@ -151,7 +154,9 @@ const Row = ({ row, mine, unranked, recordLabel, scoreLabel }) => {
             </span>
             <span className={styles.points}>
                 <span className={styles.pointsValue}>{row.points}</span>
-                <span className={styles.pointsLabel}>{t('leaderboard.points')}</span>
+                <span className={styles.pointsLabel}>
+                    {t(casual ? 'quick.wins' : 'leaderboard.points')}
+                </span>
             </span>
         </Link>
     );
@@ -159,7 +164,14 @@ const Row = ({ row, mine, unranked, recordLabel, scoreLabel }) => {
 
 // `minGames` hides players with fewer games under an "Unranked" heading (leaderboards only;
 // tournaments rank everyone). The logged-in player's row is highlighted.
-export const Standings = ({ rows, empty, minGames = 0, recordLabel, scoreLabel }) => {
+export const Standings = ({
+    rows,
+    empty,
+    minGames = 0,
+    recordLabel,
+    scoreLabel,
+    casual = false,
+}) => {
     const { t } = useI18n();
     const { me } = useAuth();
     const myId = me?.player?.id;
@@ -195,7 +207,7 @@ export const Standings = ({ rows, empty, minGames = 0, recordLabel, scoreLabel }
                                       rank: mine.rank - ahead.rank,
                                       name: ahead.player?.firstName || ahead.player?.displayName,
                                   })
-                                : t('quick.behind', {
+                                : t(casual ? 'leaderboard.behindWins' : 'quick.behind', {
                                       n: ahead.points - mine.points,
                                       name: ahead.player?.firstName || ahead.player?.displayName,
                                   })
@@ -214,6 +226,7 @@ export const Standings = ({ rows, empty, minGames = 0, recordLabel, scoreLabel }
                             mine={row.playerId === myId}
                             recordLabel={recordLabel}
                             scoreLabel={scoreLabel}
+                            casual={casual}
                         />
                     ))}
                 </div>

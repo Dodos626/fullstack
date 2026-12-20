@@ -50,6 +50,7 @@ module.exports = (sequelize, DataTypes) => {
                 allowNull: false,
                 defaultValue: [],
             },
+            mode: { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'competitive' },
             pointsConfig: { type: DataTypes.JSONB, allowNull: false, defaultValue: {} },
             active: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
             createdById: { type: DataTypes.INTEGER, allowNull: true },

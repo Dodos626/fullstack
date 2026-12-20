@@ -17,7 +17,7 @@ export const TOURS = {
         kind: 'start',
         audience: 'visitor',
         steps: [
-            { id: 'club', target: ['leaderboardCard', 'club'] },
+            { id: 'club', target: ['leaderboards', 'club'] },
             { id: 'players', target: ['players'] },
             { id: 'account', target: ['account'] },
         ],
@@ -26,9 +26,9 @@ export const TOURS = {
         kind: 'start',
         audience: 'member',
         // Games are recorded inside a leaderboard now; version 2 shows the new tour again.
-        version: 2,
+        version: 3,
         steps: [
-            { id: 'record', target: ['leaderboardCard', 'club'] },
+            { id: 'record', target: ['leaderboards', 'club'] },
             { id: 'add', target: ['add', 'manage'] },
             { id: 'own' },
         ],
@@ -50,12 +50,6 @@ export const TOURS = {
         // May follow another tip on the same page (it appears after an action).
         followUp: true,
         steps: [{ id: 'undo', target: ['undo'] }],
-    },
-    tonight: {
-        kind: 'hint',
-        audience: 'member',
-        requires: 'tonight',
-        steps: [{ id: 'tonight', target: ['tonight'] }],
     },
     tournament: {
         kind: 'hint',

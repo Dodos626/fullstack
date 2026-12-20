@@ -27,6 +27,7 @@ const {
     resolveSlug,
 } = require('./shared');
 const { getClub } = require('./club.service');
+const { leaderboardPoints } = require('../scoreboard.mode');
 
 const attachRivalryPlayers = async (rivalries, viewer) => {
     const withA = await attachPlayers(
@@ -141,7 +142,10 @@ const createLeaderboard = async (req, input) =>
                 slug,
                 tags: [...new Set(input.tags)],
                 defaultShape: input.defaultShape || definition.defaultShape,
-                pointsConfig: input.pointsConfig || definition.points,
+                pointsConfig: leaderboardPoints(
+                    input.mode,
+                    input.pointsConfig || definition.points
+                ),
                 createdById: req.user.id,
             },
             { transaction }
@@ -187,6 +191,10 @@ const updateLeaderboard = async (req, id, input) =>
                 ...input,
                 slug,
                 tags: input.tags ? [...new Set(input.tags)] : leaderboard.tags,
+                pointsConfig: leaderboardPoints(
+                    input.mode ?? leaderboard.mode,
+                    input.pointsConfig || leaderboard.pointsConfig
+                ),
                 defaultShape:
                     input.defaultShape ||
                     (definition.shapes.includes(leaderboard.defaultShape)
@@ -331,7 +339,11 @@ const listLeaderboardGames = async (leaderboardSlug, viewer, query) => {
 // Combined standings across selected leaderboards or all leaderboards sharing a tag.
 const getCombinedStandings = async (viewer, query) => {
     const place = await getClub();
-    const where = { placeId: place.id, ...(isEditor(viewer) ? {} : { active: true }) };
+    const where = {
+        placeId: place.id,
+        mode: 'competitive',
+        ...(isEditor(viewer) ? {} : { active: true }),
+    };
 
     if (query.leaderboards.length > 0) {
         where.id = { [Op.in]: query.leaderboards };

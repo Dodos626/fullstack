@@ -65,6 +65,7 @@ const playerCreateSchema = z.object({
 const playerUpdateSchema = playerCreateSchema.partial();
 
 const leaderboardCreateSchema = z.object({
+    mode: z.enum(['competitive', 'casual']).default('competitive'),
     name: z.string().trim().min(2).max(120),
     slug: slug.optional(),
     description: optionalText(2000),
@@ -79,7 +80,7 @@ const leaderboardCreateSchema = z.object({
 const leaderboardUpdateSchema = leaderboardCreateSchema
     .omit({ gameType: true, format: true })
     .partial()
-    .extend({ active: z.boolean().optional() });
+    .extend({ active: z.boolean().optional(), mode: z.enum(['competitive', 'casual']).optional() });
 
 const participantSchema = z.object({
     playerId: id,

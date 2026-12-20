@@ -8,6 +8,11 @@ import { useSubmit } from './useSubmit';
 import { whenOpen } from './whenOpen';
 import { MatchGames } from './record/MatchGames';
 import { matchComplete, matchScore, resultSummary } from './record/state';
+import { Details } from './record/Details';
+import { useGames } from '../games/GamesContext';
+import { useApi } from '../hooks/useApi';
+import { StepBar } from '../components/Steps';
+import { MetaValue } from '../components/MetaValue';
 
 // Result of a paired 1v1 tournament table. Best of 1 (and Flesh and Blood, always a
 // single game) is one tap: who won, or a draw. Best of 3 or 5 records the winner of each
@@ -17,6 +22,7 @@ import { matchComplete, matchScore, resultSummary } from './record/state';
 const MatchResultSheetBody = ({
     open,
     game,
+    leaderboard,
     bestOf = 1,
     report,
     needsWinner,
@@ -25,6 +31,29 @@ const MatchResultSheetBody = ({
 }) => {
     const { t } = useI18n();
     const toast = useToast();
+    const { gameFields, participantFields } = useGames();
+    const gFields = gameFields(leaderboard);
+    const pFields = participantFields(leaderboard).filter(
+        (field) => !field.shapes || field.shapes.includes('1v1')
+    );
+    const suggestions = useApi(`/scoreboard/leaderboards/${leaderboard.id}/suggestions`);
+    const [step, setStep] = useState(0);
+    const [results, setResults] = useState(() => game.participants.map((entry) => entry.result));
+    const [details, setDetails] = useState(() => ({
+        shape: '1v1',
+        meta: game.meta || {},
+        participantMeta: Object.fromEntries(
+            game.participants.map((entry) => [entry.playerId, entry.meta || {}])
+        ),
+        prefilled: {},
+        cleared: {},
+        scores: {},
+    }));
+    const updateDetails = (patch) =>
+        setDetails((current) => ({
+            ...current,
+            ...(typeof patch === 'function' ? patch(current) : patch),
+        }));
     const [a, b] = game.participants;
     const players = [a.player, b.player];
     const [match, setMatch] = useState(() => {
@@ -48,7 +77,7 @@ const MatchResultSheetBody = ({
         notes: game.notes || '',
         meta: {
             ...Object.fromEntries(
-                Object.entries(game.meta || {}).filter(
+                Object.entries(details.meta).filter(
                     ([key]) => !['games', 'sides', 'bestOf', 'ended'].includes(key)
                 )
             ),
@@ -58,7 +87,7 @@ const MatchResultSheetBody = ({
             playerId: entry.playerId,
             result: results[index] ?? null,
             score: null,
-            meta: entry.meta || {},
+            meta: details.participantMeta[entry.playerId] || {},
         })),
     });
 
@@ -87,10 +116,36 @@ const MatchResultSheetBody = ({
     });
 
     const name = (entry) => entry.player?.firstName || entry.player?.displayName;
-    const single = (results) => run(bodyFor('completed', { results }));
+    const single = (next) => {
+        setResults(next);
+        setStep(1);
+    };
     const score = matchScore(match.games, bestOf);
     const level = score.wins[0] === score.wins[1];
-    const ready = matchComplete(match, bestOf) && !(needsWinner && level);
+    const ready =
+        bestOf > 1
+            ? matchComplete(match, bestOf) && !(needsWinner && level)
+            : results.every(Boolean) && !(needsWinner && results[0] === 'draw');
+    const steps = [
+        { id: 'result', label: t('game.result'), ready },
+        { id: 'details', label: t('game.details'), ready: true, optional: true },
+        { id: 'recap', label: t('steps.recap'), ready },
+    ];
+    const summary =
+        bestOf > 1
+            ? resultSummary({ ...match, players, shape: '1v1' }, t, { bestOf })
+            : results[0] === 'draw'
+              ? t('game.draw')
+              : t('structure.wins', { name: name(results[0] === 'win' ? a : b) });
+    const save = () =>
+        run(
+            bodyFor(
+                'completed',
+                bestOf > 1
+                    ? { games: match.games, ended: !matchScore(match.games, bestOf).finished }
+                    : { results }
+            )
+        );
 
     return (
         <Sheet
@@ -98,85 +153,137 @@ const MatchResultSheetBody = ({
             title={`${report ? `${t('report.title')} · ` : ''}${t('game.table')} ${game.tableNumber ?? ''}`}
             onClose={onClose}
             footer={
-                bestOf > 1 ? (
-                    <>
-                        <span className={`${styles.summary} ${ready ? styles.summaryReady : ''}`}>
-                            {ready
-                                ? resultSummary({ ...match, players, shape: '1v1' }, t, { bestOf })
-                                : needsWinner && level && match.matchEnded
-                                  ? t('elim.needsWinner')
-                                  : t('quick.statusGame', { n: match.games.length + 1 })}
-                        </span>
-                        <Button onClick={onClose}>{t('common.cancel')}</Button>
-                        <Button
-                            variant="primary"
-                            disabled={busy || !ready}
-                            onClick={() =>
-                                run(
-                                    bodyFor('completed', {
-                                        games: match.games,
-                                        ended: !matchScore(match.games, bestOf).finished,
-                                    })
-                                )
-                            }
-                        >
-                            {busy
-                                ? t('common.saving')
-                                : report
-                                  ? t('report.send')
-                                  : t('game.saveResult')}
+                <>
+                    <span className={`${styles.summary} ${ready ? styles.summaryReady : ''}`}>
+                        {ready
+                            ? summary
+                            : needsWinner && level && match.matchEnded
+                              ? t('elim.needsWinner')
+                              : t('quick.statusGame', { n: match.games.length + 1 })}
+                    </span>
+                    <Button disabled={busy} onClick={() => (step ? setStep(step - 1) : onClose())}>
+                        {t(step ? 'steps.back' : 'common.cancel')}
+                    </Button>
+                    {step === 1 && (
+                        <Button variant="ghost" onClick={() => setStep(2)}>
+                            {t('steps.skip')}
                         </Button>
-                    </>
-                ) : undefined
+                    )}
+                    <Button
+                        variant="primary"
+                        disabled={busy || !ready}
+                        onClick={() => (step === 2 ? save() : setStep(step + 1))}
+                    >
+                        {busy
+                            ? t('common.saving')
+                            : step !== 2
+                              ? t('steps.next')
+                              : report
+                                ? t('report.send')
+                                : t('game.saveResult')}
+                    </Button>
+                </>
             }
         >
             <div className="stack-lg">
                 <ErrorBox error={error} />
+                <StepBar
+                    steps={steps}
+                    current={step}
+                    onGo={(next) => {
+                        if (!busy && (next === 0 || ready)) setStep(next);
+                    }}
+                />
                 {report && <p className="small muted">{t('report.hint')}</p>}
-                {bestOf > 1 ? (
-                    <MatchGames
-                        state={{ ...match, players }}
-                        update={(patch) => setMatch((current) => ({ ...current, ...patch }))}
-                        bestOf={bestOf}
-                        detailFor={() => ''}
+                {step === 1 && (
+                    <Details
+                        state={{ ...details, players }}
+                        update={updateDetails}
+                        leaderboard={leaderboard}
+                        gFields={gFields}
+                        pFields={pFields}
+                        suggestions={suggestions.data || {}}
                     />
-                ) : (
-                    <>
-                        <div className={styles.matchHead}>
-                            <span>
-                                <Avatar player={a.player} size="large" />
-                                <strong>{a.player?.displayName}</strong>
-                            </span>
-                            <span className="muted">vs</span>
-                            <span>
-                                <Avatar player={b.player} size="large" />
-                                <strong>{b.player?.displayName}</strong>
-                            </span>
-                        </div>
-                        <div className={styles.scoreGrid}>
-                            {[
-                                [['win', 'loss'], t('report.seatWins', { seat: 1, name: name(a) })],
-                                !needsWinner && [['draw', 'draw'], t('game.draw')],
-                                [['loss', 'win'], t('report.seatWins', { seat: 2, name: name(b) })],
-                            ]
-                                .filter(Boolean)
-                                .map(([results, text]) => (
-                                    <button
-                                        key={results.join('-')}
-                                        type="button"
-                                        disabled={busy}
-                                        className={`${styles.scoreOption} ${a.result === results[0] ? styles.scoreOptionActive : ''}`}
-                                        onClick={() => single(results)}
-                                    >
-                                        <span>{text}</span>
-                                    </button>
-                                ))}
-                        </div>
-                        <Button variant="ghost" onClick={onClose}>
-                            {t('common.cancel')}
-                        </Button>
-                    </>
                 )}
+                {step === 2 && (
+                    <div className="stack">
+                        <strong>{summary}</strong>
+                        {players.map((player) => (
+                            <div key={player.id} className="stack">
+                                <strong>{player.displayName}</strong>
+                                {pFields
+                                    .filter(
+                                        (field) =>
+                                            details.participantMeta[player.id]?.[field.key] != null
+                                    )
+                                    .map((field) => (
+                                        <MetaValue
+                                            key={field.key}
+                                            field={field}
+                                            value={details.participantMeta[player.id][field.key]}
+                                        />
+                                    ))}
+                            </div>
+                        ))}
+                        {gFields
+                            .filter((field) => details.meta[field.key] != null)
+                            .map((field) => (
+                                <MetaValue
+                                    key={field.key}
+                                    field={field}
+                                    value={details.meta[field.key]}
+                                />
+                            ))}
+                    </div>
+                )}
+                {step === 0 &&
+                    (bestOf > 1 ? (
+                        <MatchGames
+                            state={{ ...match, players }}
+                            update={(patch) => setMatch((current) => ({ ...current, ...patch }))}
+                            bestOf={bestOf}
+                            detailFor={() => ''}
+                        />
+                    ) : (
+                        <>
+                            <div className={styles.matchHead}>
+                                <span>
+                                    <Avatar player={a.player} size="large" />
+                                    <strong>{a.player?.displayName}</strong>
+                                </span>
+                                <span className="muted">vs</span>
+                                <span>
+                                    <Avatar player={b.player} size="large" />
+                                    <strong>{b.player?.displayName}</strong>
+                                </span>
+                            </div>
+                            <div className={styles.scoreGrid}>
+                                {[
+                                    [
+                                        ['win', 'loss'],
+                                        t('report.seatWins', { seat: 1, name: name(a) }),
+                                    ],
+                                    !needsWinner && [['draw', 'draw'], t('game.draw')],
+                                    [
+                                        ['loss', 'win'],
+                                        t('report.seatWins', { seat: 2, name: name(b) }),
+                                    ],
+                                ]
+                                    .filter(Boolean)
+                                    .map(([results, text]) => (
+                                        <button
+                                            key={results.join('-')}
+                                            type="button"
+                                            disabled={busy}
+                                            className={styles.scoreOption}
+                                            onClick={() => single(results)}
+                                        >
+                                            <span>{text}</span>
+                                        </button>
+                                    ))}
+                            </div>
+                        </>
+                    ))}
             </div>
         </Sheet>
     );

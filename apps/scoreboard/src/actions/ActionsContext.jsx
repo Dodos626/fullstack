@@ -19,7 +19,7 @@ export const ActionsProvider = ({ children }) => {
     const { canEdit, isAdmin } = useAuth();
     const navigate = useNavigate();
     const toast = useToast();
-    const club = useApi('/scoreboard/club');
+    const club = useApi('/scoreboard/club', null, { interval: 15000 });
     const [pageLeaderboardId, setPageLeaderboardId] = useState(null);
     const [sheet, setSheet] = useState(null);
 

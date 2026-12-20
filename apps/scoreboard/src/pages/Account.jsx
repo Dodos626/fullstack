@@ -333,6 +333,10 @@ const LoginForm = () => {
     const [password, setPassword] = useState('');
     const [error, setError] = useState(null);
     const [busy, setBusy] = useState(false);
+    const [resetMode, setResetMode] = useState(false);
+    const [resetCode, setResetCode] = useState('');
+    const [newPassword, setNewPassword] = useState('');
+    const toast = useToast();
 
     const submit = async (event) => {
         event.preventDefault();
@@ -347,36 +351,90 @@ const LoginForm = () => {
         }
     };
 
+    const reset = async (event) => {
+        event.preventDefault();
+        setBusy(true);
+        setError(null);
+        try {
+            await api.post('/auth/reset-password', { code: resetCode.trim(), newPassword });
+            setResetCode('');
+            setNewPassword('');
+            setResetMode(false);
+            toast(t('auth.resetComplete'));
+        } catch {
+            setError(new Error(t('auth.resetFailed')));
+        } finally {
+            setBusy(false);
+        }
+    };
+
     return (
         <Card>
-            <form className={styles.loginCard} onSubmit={submit}>
-                <h2>{t('auth.login')}</h2>
-                <p className="small muted">{t('quick.membersLogin')}</p>
-                <ErrorBox error={error} />
-                <Field label={t('auth.identifier')}>
-                    <Input
-                        value={identifier}
-                        onChange={(event) => setIdentifier(event.target.value)}
-                        autoComplete="username"
-                        autoCapitalize="none"
-                        autoCorrect="off"
-                        required
-                    />
-                </Field>
-                <Field label={t('auth.password')}>
-                    <Input
-                        type="password"
-                        value={password}
-                        onChange={(event) => setPassword(event.target.value)}
-                        autoComplete="current-password"
-                        minLength={8}
-                        required
-                    />
-                </Field>
-                <Button type="submit" variant="primary" block disabled={busy}>
-                    {busy ? t('common.loading') : t('auth.login')}
-                </Button>
-            </form>
+            {resetMode ? (
+                <form className={`${styles.loginCard} stack`} onSubmit={reset}>
+                    <h2>{t('auth.resetPassword')}</h2>
+                    <p className="small muted">{t('auth.resetCodeHelp')}</p>
+                    <ErrorBox error={error} />
+                    <Field label={t('auth.resetCode')}>
+                        <Input
+                            value={resetCode}
+                            onChange={(event) => setResetCode(event.target.value)}
+                            autoComplete="one-time-code"
+                            autoCapitalize="none"
+                            required
+                        />
+                    </Field>
+                    <Field label={t('player.newPassword')} hint={t('auth.passwordHint')}>
+                        <Input
+                            type="password"
+                            value={newPassword}
+                            onChange={(event) => setNewPassword(event.target.value)}
+                            autoComplete="new-password"
+                            minLength={8}
+                            maxLength={128}
+                            required
+                        />
+                    </Field>
+                    <Button type="submit" variant="primary" block disabled={busy}>
+                        {busy ? t('common.loading') : t('auth.resetPassword')}
+                    </Button>
+                    <Button type="button" onClick={() => setResetMode(false)}>
+                        {t('common.cancel')}
+                    </Button>
+                </form>
+            ) : (
+                <form className={styles.loginCard} onSubmit={submit}>
+                    <h2>{t('auth.login')}</h2>
+                    <p className="small muted">{t('quick.membersLogin')}</p>
+                    <ErrorBox error={error} />
+                    <Field label={t('auth.identifier')}>
+                        <Input
+                            value={identifier}
+                            onChange={(event) => setIdentifier(event.target.value)}
+                            autoComplete="username"
+                            autoCapitalize="none"
+                            autoCorrect="off"
+                            required
+                        />
+                    </Field>
+                    <Field label={t('auth.password')}>
+                        <Input
+                            type="password"
+                            value={password}
+                            onChange={(event) => setPassword(event.target.value)}
+                            autoComplete="current-password"
+                            minLength={8}
+                            required
+                        />
+                    </Field>
+                    <Button type="submit" variant="primary" block disabled={busy}>
+                        {busy ? t('common.loading') : t('auth.login')}
+                    </Button>
+                    <Button type="button" onClick={() => setResetMode(true)}>
+                        {t('auth.forgotPassword')}
+                    </Button>
+                </form>
+            )}
         </Card>
     );
 };

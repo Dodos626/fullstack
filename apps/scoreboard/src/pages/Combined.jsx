@@ -34,6 +34,7 @@ export const Combined = () => {
                     <header className={styles.hero}>
                         <h1>{t('place.combinedTitle')}</h1>
                         <p className="muted small">{t('place.combinedHint')}</p>
+                        <p className="muted small">{t('leaderboard.competitiveOnly')}</p>
                     </header>
 
                     <Segmented
@@ -62,15 +63,17 @@ export const Combined = () => {
                         </ChipRow>
                     ) : (
                         <div className="row-wrap">
-                            {place.leaderboards.map((leaderboard) => (
-                                <Chip
-                                    key={leaderboard.id}
-                                    active={selected.includes(leaderboard.id)}
-                                    onClick={() => toggle(leaderboard.id)}
-                                >
-                                    {leaderboard.name}
-                                </Chip>
-                            ))}
+                            {place.leaderboards
+                                .filter((entry) => entry.mode !== 'casual')
+                                .map((leaderboard) => (
+                                    <Chip
+                                        key={leaderboard.id}
+                                        active={selected.includes(leaderboard.id)}
+                                        onClick={() => toggle(leaderboard.id)}
+                                    >
+                                        {leaderboard.name}
+                                    </Chip>
+                                ))}
                         </div>
                     )}
 

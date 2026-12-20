@@ -10,6 +10,7 @@ const { pointsFor } = require('../scoreboard.results');
 const { shapesFor } = require('../games');
 const { slugify } = require('../scoreboard.slug');
 const { HttpError } = require('../scoreboard.errors');
+const { leaderboardPoints } = require('../scoreboard.mode');
 
 const playerAttributes = ['id', 'username', 'firstName', 'lastName', 'userId', 'createdById'];
 
@@ -80,18 +81,21 @@ const serializeLeaderboard = (leaderboard) => {
         description: values.description,
         gameType: values.gameType,
         format: values.format,
+        mode: values.mode || 'competitive',
         defaultShape: values.defaultShape,
         // The game shapes this leaderboard records (only generic board games pick per game).
         shapes: shapesFor(values),
         tags: values.tags || [],
-        pointsConfig: values.pointsConfig,
+        pointsConfig: leaderboardPoints(values.mode, values.pointsConfig),
         active: values.active,
     };
 };
 
 const serializeGame = (game, pointsConfig) => {
     const values = typeof game.get === 'function' ? game.get({ plain: true }) : game;
-    const config = pointsConfig || values.leaderboard?.pointsConfig;
+    const config =
+        pointsConfig ||
+        leaderboardPoints(values.leaderboard?.mode, values.leaderboard?.pointsConfig);
     const participants = [...(values.participants || [])].sort(
         (a, b) =>
             (a.team ?? 0) - (b.team ?? 0) ||
@@ -118,6 +122,7 @@ const serializeGame = (game, pointsConfig) => {
                   name: values.leaderboard.name,
                   gameType: values.leaderboard.gameType,
                   format: values.leaderboard.format,
+                  mode: values.leaderboard.mode || 'competitive',
                   // Enough to edit the game under its leaderboard's rules.
                   ...(values.leaderboard.defaultShape
                       ? {
@@ -164,6 +169,7 @@ const gameIncludes = ({ withLeaderboard = true } = {}) => [
                       'format',
                       'defaultShape',
                       'pointsConfig',
+                      'mode',
                   ],
               },
               { association: 'tournament', attributes: ['id', 'name'] },
@@ -194,7 +200,7 @@ const loadStatGames = async (where, { participantWhere } = {}) => {
             {
                 model: ScoreboardLeaderboard,
                 as: 'leaderboard',
-                attributes: ['id', 'gameType', 'format', 'pointsConfig'],
+                attributes: ['id', 'gameType', 'format', 'pointsConfig', 'mode'],
             },
         ],
         order: [
@@ -210,7 +216,11 @@ const loadStatGames = async (where, { participantWhere } = {}) => {
                 !participantWhere ||
                 game.participants.some((participant) => participant.playerId === participantWhere)
         )
-        .map((game) => ({ ...game, pointsConfig: game.leaderboard.pointsConfig }));
+        .map((game) => ({
+            ...game,
+            mode: game.leaderboard.mode || 'competitive',
+            pointsConfig: leaderboardPoints(game.leaderboard.mode, game.leaderboard.pointsConfig),
+        }));
 };
 
 const attachPlayers = async (rows, { viewer } = {}) => {

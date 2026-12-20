@@ -1,4 +1,5 @@
 const bcrypt = require('bcrypt');
+const crypto = require('node:crypto');
 const { Op } = require('sequelize');
 const { User } = require('../../models');
 
@@ -73,6 +74,55 @@ const clearRefreshToken = async (userId) => {
     await User.update({ refreshTokenHash: null }, { where: { id: userId } });
 };
 
+// An admin gives the one-time code to the account holder. Only its hash is stored.
+const createPasswordReset = async (userId, { transaction } = {}) => {
+    const operation = async (tx) => {
+        const user = await User.findByPk(userId, { transaction: tx });
+        if (!user) throw new Error('Login not found');
+        const code = crypto.randomBytes(24).toString('base64url');
+        user.passwordResetHash = crypto.createHash('sha256').update(code).digest('hex');
+        user.passwordResetExpiresAt = new Date(Date.now() + 30 * 60 * 1000);
+        await user.save({
+            fields: ['passwordResetHash', 'passwordResetExpiresAt'],
+            transaction: tx,
+        });
+        return { code, expiresAt: user.passwordResetExpiresAt };
+    };
+    return transaction ? operation(transaction) : User.sequelize.transaction(operation);
+};
+
+const resetPassword = async ({ code, newPassword }) => {
+    const hash = crypto.createHash('sha256').update(code).digest('hex');
+    return User.sequelize.transaction(async (transaction) => {
+        const user = await User.findOne({
+            where: { passwordResetHash: hash },
+            transaction,
+            lock: transaction.LOCK.UPDATE,
+        });
+        if (
+            !user ||
+            !user.passwordResetExpiresAt ||
+            user.passwordResetExpiresAt.getTime() <= Date.now()
+        ) {
+            throw new Error('Invalid or expired reset code');
+        }
+        user.passwordHash = await bcrypt.hash(newPassword, 10);
+        user.refreshTokenHash = null;
+        user.passwordResetHash = null;
+        user.passwordResetExpiresAt = null;
+        await user.save({
+            fields: [
+                'passwordHash',
+                'refreshTokenHash',
+                'passwordResetHash',
+                'passwordResetExpiresAt',
+            ],
+            transaction,
+        });
+        return user;
+    });
+};
+
 module.exports = {
     registerUser,
     loginUser,
@@ -80,4 +130,6 @@ module.exports = {
     storeRefreshTokenHash,
     validateRefreshToken,
     clearRefreshToken,
+    createPasswordReset,
+    resetPassword,
 };

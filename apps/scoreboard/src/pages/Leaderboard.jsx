@@ -218,6 +218,11 @@ export const Leaderboard = () => {
                                 />
                             )}
                             <h1>{leaderboard.name}</h1>
+                            {leaderboard.mode === 'casual' && (
+                                <span>
+                                    <Badge>{t('leaderboard.casual')}</Badge>
+                                </span>
+                            )}
                             <div className={styles.heroMeta}>
                                 <span>
                                     {label(game?.name)} · {label(format?.name)}
@@ -303,28 +308,41 @@ export const Leaderboard = () => {
                         {tab === 'standings' && (
                             <div className={styles.standingsSplit}>
                                 <div className="stack">
-                                    <Podium rows={data.standings} minGames={MIN_RANKED_GAMES} />
+                                    <Podium
+                                        rows={data.standings}
+                                        minGames={
+                                            leaderboard.mode === 'casual' ? 0 : MIN_RANKED_GAMES
+                                        }
+                                        casual={leaderboard.mode === 'casual'}
+                                    />
                                     <Standings
                                         rows={data.standings}
-                                        minGames={MIN_RANKED_GAMES}
+                                        minGames={
+                                            leaderboard.mode === 'casual' ? 0 : MIN_RANKED_GAMES
+                                        }
+                                        casual={leaderboard.mode === 'casual'}
                                         scoreLabel={
                                             format?.scored
                                                 ? label(game?.score?.short || game?.score?.label)
                                                 : undefined
                                         }
                                     />
-                                    <p className="small muted">
-                                        {t('leaderboard.pointsRules')}: {t('leaderboard.win')}{' '}
-                                        {leaderboard.pointsConfig.win} · {t('leaderboard.draw')}{' '}
-                                        {leaderboard.pointsConfig.draw} · {t('leaderboard.loss')}{' '}
-                                        {leaderboard.pointsConfig.loss}
-                                        {leaderboard.pointsConfig.participation
-                                            ? ` · ${t('leaderboard.participation')} +${leaderboard.pointsConfig.participation}`
-                                            : ''}
-                                        {leaderboard.pointsConfig.placement?.length
-                                            ? ` · ${format?.scored ? t('leaderboard.byPlace') : t('shape.ffa')}: ${leaderboard.pointsConfig.placement.join('/')}`
-                                            : ''}
-                                    </p>
+                                    {leaderboard.mode === 'casual' ? (
+                                        <p className="small muted">{t('leaderboard.casualHint')}</p>
+                                    ) : (
+                                        <p className="small muted">
+                                            {t('leaderboard.pointsRules')}: {t('leaderboard.win')}{' '}
+                                            {leaderboard.pointsConfig.win} · {t('leaderboard.draw')}{' '}
+                                            {leaderboard.pointsConfig.draw} ·{' '}
+                                            {t('leaderboard.loss')} {leaderboard.pointsConfig.loss}
+                                            {leaderboard.pointsConfig.participation
+                                                ? ` · ${t('leaderboard.participation')} +${leaderboard.pointsConfig.participation}`
+                                                : ''}
+                                            {leaderboard.pointsConfig.placement?.length
+                                                ? ` · ${format?.scored ? t('leaderboard.byPlace') : t('shape.ffa')}: ${leaderboard.pointsConfig.placement.join('/')}`
+                                                : ''}
+                                        </p>
+                                    )}
                                 </div>
                                 {wide && data.totals.games > 0 && (
                                     <RecentGames
@@ -347,6 +365,7 @@ export const Leaderboard = () => {
                         {tab === 'stats' &&
                             (data.breakdowns ? (
                                 <LeaderboardStats
+                                    casual={leaderboard.mode === 'casual'}
                                     breakdowns={data.breakdowns}
                                     fields={allFields(leaderboard)}
                                     overview={

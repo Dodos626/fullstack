@@ -4,16 +4,8 @@ const {
     ScoreboardPlace,
     ScoreboardLeaderboard,
     ScoreboardTournament,
-    ScoreboardGame,
 } = require('../../../models');
-const {
-    isEditor,
-    serializeLeaderboard,
-    serializeGame,
-    gameIncludes,
-    audit,
-    plain,
-} = require('./shared');
+const { isEditor, serializeLeaderboard, audit, plain } = require('./shared');
 
 // The app serves a single club. Its row lives in ScoreboardPlaces so the schema can
 // grow back into several clubs later; nothing outside this file needs to know that.
@@ -60,7 +52,7 @@ const getOverview = async (viewer) => {
     });
     const ids = leaderboards.map((leaderboard) => leaderboard.id);
 
-    const [gameStats, tournaments, recentGames] = ids.length
+    const [gameStats, tournaments] = ids.length
         ? await Promise.all([
               sequelize.query(
                   `SELECT g."leaderboardId", COUNT(DISTINCT g.id) AS games,
@@ -74,21 +66,12 @@ const getOverview = async (viewer) => {
               ScoreboardTournament.findAll({
                   where: {
                       leaderboardId: { [Op.in]: ids },
-                      status: { [Op.in]: isEditor(viewer) ? ['live', 'draft'] : ['live'] },
+                      status: 'live',
                   },
                   order: [['startsAt', 'DESC']],
               }),
-              ScoreboardGame.findAll({
-                  where: { leaderboardId: { [Op.in]: ids }, status: 'completed' },
-                  include: gameIncludes(),
-                  order: [
-                      ['playedAt', 'DESC'],
-                      ['id', 'DESC'],
-                  ],
-                  limit: 8,
-              }),
           ])
-        : [[], [], []];
+        : [[], []];
 
     const statsById = new Map(gameStats.map((row) => [row.leaderboardId, row]));
     const byId = new Map(leaderboards.map((entry) => [entry.id, entry]));
@@ -117,7 +100,6 @@ const getOverview = async (viewer) => {
                 slug: byId.get(tournament.leaderboardId)?.slug,
             },
         })),
-        recentGames: recentGames.map((game) => serializeGame(game)),
     };
 };
 

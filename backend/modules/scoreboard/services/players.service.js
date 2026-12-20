@@ -1,4 +1,5 @@
 const bcrypt = require('bcrypt');
+const { createPasswordReset } = require('../../auth/auth.service');
 const { Op } = require('sequelize');
 const {
     sequelize,
@@ -438,6 +439,26 @@ const changeOwnPassword = async (req, { currentPassword, newPassword }) =>
         return { changed: true };
     });
 
+const createPlayerPasswordReset = async (req, id) => {
+    let result;
+    await sequelize.transaction(async (transaction) => {
+        const player = await ScoreboardPlayer.findByPk(id, {
+            include: [{ association: 'user' }],
+            transaction,
+        });
+        if (!player?.user) throw notFound('Login');
+        const reset = await createPasswordReset(player.user.id, { transaction });
+        await audit(req, transaction, {
+            action: 'account',
+            entityType: 'player',
+            entityId: player.id,
+            summary: `${player.username}: password reset code generated`,
+        });
+        result = { ...reset, username: player.username };
+    });
+    return result;
+};
+
 const removePlayerAccount = async (req, id) =>
     sequelize.transaction(async (transaction) => {
         const player = await ScoreboardPlayer.findByPk(id, {
@@ -638,6 +659,7 @@ module.exports = {
     getRivalry,
     setPlayerAccount,
     changeOwnPassword,
+    createPlayerPasswordReset,
     removePlayerAccount,
     deletePlayer,
     listAudit,

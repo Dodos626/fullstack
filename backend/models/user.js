@@ -37,6 +37,16 @@ module.exports = (sequelize, DataTypes) => {
                 type: DataTypes.STRING,
                 allowNull: true,
             },
+
+            passwordResetHash: {
+                type: DataTypes.STRING,
+                allowNull: true,
+            },
+
+            passwordResetExpiresAt: {
+                type: DataTypes.DATE,
+                allowNull: true,
+            },
         },
         {
             sequelize,

@@ -56,14 +56,9 @@ export const TourLauncher = ({ startPage, hintsOnly }) => {
         }
     }, [visit, isLoggedIn, loading]);
 
-    // Brand-new users start at the latest version. People who used the app before versions
-    // existed (no version, or an old release number) see every version.
-    useEffect(() => {
-        if (tips.release === undefined && !Object.keys(tips.seen || {}).length) {
-            markRelease(LATEST_VERSION);
-        }
-    }, [tips]);
-    const since = tips.release ?? (Object.keys(tips.seen || {}).length ? null : LATEST_VERSION);
+    // First-time visitors see the latest release, not the entire release history.
+    // Announcements are independent of optional guides and appear once per release.
+    const since = tips.release ?? RELEASES.at(-2)?.version ?? null;
 
     const forAudience = (id) => {
         const { audience } = TOURS[id];
@@ -80,7 +75,7 @@ export const TourLauncher = ({ startPage, hintsOnly }) => {
     const due = Object.keys(TOURS).filter(
         (id) => !replays.includes(id) && forAudience(id) && allowed(id) && isDue(tips, id)
     );
-    const news = tips.skipped ? [] : releaseItems(since, { canEdit, isAdmin });
+    const news = releaseItems(since, { canEdit, isAdmin });
     // A first-run tour the user already took in an older form is announced by What's new
     // instead of running again.
     const updatedTour = (id) => Number(tips.seen?.[id]) > 0;
@@ -97,8 +92,8 @@ export const TourLauncher = ({ startPage, hintsOnly }) => {
 
     const candidates = [
         ...replays.map((id) => ({ ids: [id], replay: true })),
+        ...(news.length ? [{ news: true }] : []),
         ...(startPage && start.length ? [{ ids: start }] : []),
-        ...(startPage && !start.length && news.length ? [{ news: true }] : []),
         ...(start.length
             ? []
             : hints.filter((id) => TOURS[id].requires || startPage).map((id) => ({ ids: [id] }))),

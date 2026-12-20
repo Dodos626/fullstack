@@ -218,7 +218,8 @@ export const GameDetail = () => {
                                                     entry.score !== undefined
                                                         ? `${entry.score} · `
                                                         : ''}
-                                                    {entry.points
+                                                    {game.leaderboard?.mode !== 'casual' &&
+                                                    entry.points
                                                         ? t('game.points', { n: entry.points })
                                                         : ''}
                                                 </span>

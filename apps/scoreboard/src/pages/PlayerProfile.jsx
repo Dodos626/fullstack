@@ -4,6 +4,7 @@ import styles from './pages.module.css';
 import dstyles from '../components/domain.module.css';
 import {
     Avatar,
+    Button,
     ButtonLink,
     Card,
     Empty,
@@ -227,6 +228,7 @@ export const PlayerProfile = () => {
     useTitle(state.data?.player.displayName || '');
     const [tab, setTab] = useSearchParam('tab', 'overview');
     const [sheet, setSheet] = useState(null);
+    const [resetCode, setResetCode] = useState(null);
 
     return (
         <Loadable state={state}>
@@ -259,6 +261,22 @@ export const PlayerProfile = () => {
                                         icon: 'lock',
                                         hidden: !isAdmin,
                                         onClick: () => setSheet('account'),
+                                    },
+                                    {
+                                        label: t('auth.generateResetCode'),
+                                        icon: 'key',
+                                        hidden: !isAdmin || !player.hasAccount,
+                                        onClick: async () => {
+                                            try {
+                                                const result = await api.post(
+                                                    `/scoreboard/players/${player.id}/account/password-reset`,
+                                                    {}
+                                                );
+                                                setResetCode(result);
+                                            } catch (error) {
+                                                toast.error(error);
+                                            }
+                                        },
                                     },
                                     {
                                         label: t('common.delete'),
@@ -461,6 +479,23 @@ export const PlayerProfile = () => {
                                     />
                                 )}
                             </>
+                        )}
+                        {resetCode && (
+                            <Card className="stack">
+                                <h2>{t('auth.resetCodeTitle')}</h2>
+                                <p>{t('auth.resetCodeHint', { username: resetCode.username })}</p>
+                                <code className="tabular" style={{ overflowWrap: 'anywhere' }}>
+                                    {resetCode.code}
+                                </code>
+                                <p className="small muted">
+                                    {t('auth.resetCodeExpires', {
+                                        date: new Date(resetCode.expiresAt).toLocaleTimeString(),
+                                    })}
+                                </p>
+                                <Button onClick={() => setResetCode(null)}>
+                                    {t('common.close')}
+                                </Button>
+                            </Card>
                         )}
                     </div>
                 );

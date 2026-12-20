@@ -42,6 +42,7 @@ const LeaderboardFormBody = ({ open, leaderboard, onClose, onSaved }) => {
                     getFormat(leaderboard.gameType, leaderboard.format)
                 ),
                 active: leaderboard.active,
+                mode: leaderboard.mode || 'competitive',
             };
         }
         const game = games[0];
@@ -56,6 +57,7 @@ const LeaderboardFormBody = ({ open, leaderboard, onClose, onSaved }) => {
             tags: game ? game.id : '',
             points: toForm(format?.points, format),
             active: true,
+            mode: 'competitive',
         };
     });
 
@@ -71,6 +73,7 @@ const LeaderboardFormBody = ({ open, leaderboard, onClose, onSaved }) => {
             .filter(Boolean)
             .map(Number);
         const body = {
+            mode: form.mode,
             name: form.name,
             description: form.description,
             defaultShape: form.defaultShape,
@@ -79,11 +82,11 @@ const LeaderboardFormBody = ({ open, leaderboard, onClose, onSaved }) => {
                 .map((tag) => tag.trim().toLowerCase())
                 .filter(Boolean),
             pointsConfig: {
-                win: Number(form.points.win),
-                draw: Number(form.points.draw),
-                loss: Number(form.points.loss),
-                participation: Number(form.points.participation),
-                ...(placement.length ? { placement } : {}),
+                win: form.mode === 'casual' ? 1 : Number(form.points.win),
+                draw: form.mode === 'casual' ? 0 : Number(form.points.draw),
+                loss: form.mode === 'casual' ? 0 : Number(form.points.loss),
+                participation: form.mode === 'casual' ? 0 : Number(form.points.participation),
+                ...(form.mode !== 'casual' && placement.length ? { placement } : {}),
                 ...(format?.bestOf && form.points.bestOf
                     ? { bestOf: Number(form.points.bestOf) }
                     : {}),
@@ -229,6 +232,19 @@ const LeaderboardFormBody = ({ open, leaderboard, onClose, onSaved }) => {
                     <p className="small muted">{t('leaderboard.lockedHint')}</p>
                 </>
             )}
+            <Field
+                label={t('leaderboard.mode')}
+                hint={form.mode === 'casual' ? t('leaderboard.casualHint') : undefined}
+            >
+                <Segmented
+                    value={form.mode}
+                    onChange={(mode) => setForm({ ...form, mode })}
+                    options={[
+                        { value: 'competitive', label: t('leaderboard.competitive') },
+                        { value: 'casual', label: t('leaderboard.casual') },
+                    ]}
+                />
+            </Field>
             <Field label={t('common.name')}>
                 <Input
                     value={form.name}
@@ -264,43 +280,45 @@ const LeaderboardFormBody = ({ open, leaderboard, onClose, onSaved }) => {
                     />
                 </Field>
             )}
-            <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0 }}>
-                <legend className="small" style={{ fontWeight: 700, marginBottom: 8 }}>
-                    {t('leaderboard.pointsRules')}
-                </legend>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
-                    {['win', 'draw', 'loss', 'participation'].map((key) => (
-                        <Field key={key} label={t(`leaderboard.${key}`)}>
+            {form.mode !== 'casual' && (
+                <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0 }}>
+                    <legend className="small" style={{ fontWeight: 700, marginBottom: 8 }}>
+                        {t('leaderboard.pointsRules')}
+                    </legend>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+                        {['win', 'draw', 'loss', 'participation'].map((key) => (
+                            <Field key={key} label={t(`leaderboard.${key}`)}>
+                                <Input
+                                    type="number"
+                                    inputMode="numeric"
+                                    value={form.points[key]}
+                                    onChange={setPoints(key)}
+                                    min={-100}
+                                    max={100}
+                                    required
+                                />
+                            </Field>
+                        ))}
+                    </div>
+                    {(format?.shapes.includes('ffa') || format?.scored) && (
+                        <Field
+                            label={t('leaderboard.placementPoints')}
+                            hint={t(
+                                format?.scored
+                                    ? 'leaderboard.placementScoredHint'
+                                    : 'leaderboard.placementHint'
+                            )}
+                        >
                             <Input
-                                type="number"
+                                value={form.points.placement}
+                                onChange={setPoints('placement')}
                                 inputMode="numeric"
-                                value={form.points[key]}
-                                onChange={setPoints(key)}
-                                min={-100}
-                                max={100}
-                                required
+                                pattern="\s*-?\d+(\s*,\s*-?\d+)*\s*"
                             />
                         </Field>
-                    ))}
-                </div>
-                {(format?.shapes.includes('ffa') || format?.scored) && (
-                    <Field
-                        label={t('leaderboard.placementPoints')}
-                        hint={t(
-                            format?.scored
-                                ? 'leaderboard.placementScoredHint'
-                                : 'leaderboard.placementHint'
-                        )}
-                    >
-                        <Input
-                            value={form.points.placement}
-                            onChange={setPoints('placement')}
-                            inputMode="numeric"
-                            pattern="\s*-?\d+(\s*,\s*-?\d+)*\s*"
-                        />
-                    </Field>
-                )}
-            </fieldset>
+                    )}
+                </fieldset>
+            )}
             <Field label={t('common.description')}>
                 <Textarea value={form.description} onChange={set('description')} maxLength={2000} />
             </Field>

@@ -642,7 +642,7 @@ export const Tournament = () => {
             setReporting({ game: next, mode: 'review' });
         } else {
             setReporting(null);
-            setOpenGame(next || (data?.tournament.status !== 'finished' ? game : null));
+            setOpenGame(next || null);
         }
     };
 
@@ -1102,6 +1102,7 @@ export const Tournament = () => {
                                 report
                                 game={reportGame}
                                 bestOf={data.structure.bestOf || 1}
+                                leaderboard={leaderboard}
                                 needsWinner={needsWinner(reportGame)}
                                 onClose={() => setReporting(null)}
                                 onSaved={reportSaved}
@@ -1145,6 +1146,7 @@ export const Tournament = () => {
                                         open
                                         game={openGame}
                                         bestOf={data.structure.bestOf || 1}
+                                        leaderboard={leaderboard}
                                         needsWinner={needsWinner(openGame)}
                                         onClose={() => setOpenGame(null)}
                                         onSaved={() => advance(openGame)}

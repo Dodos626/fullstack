@@ -5,10 +5,12 @@ const {
     storeRefreshTokenHash,
     validateRefreshToken,
     clearRefreshToken,
+    resetPassword: resetPasswordService,
 } = require('./auth.service');
 const { generateAccessToken, generateRefreshToken } = require('./auth.utils');
 const { registerSchema } = require('./validators/register.validator');
 const { loginSchema } = require('./validators/login.validator');
+const { resetPasswordSchema } = require('./validators/reset-password.validator');
 const { env } = require('../../config/env');
 const { COOKIE_EXPIRATION } = require('../../utils/constants.utils');
 const { successResponse, errorResponse } = require('../../utils/apiResponse.utils');
@@ -112,9 +114,25 @@ const logout = async (req, res) => {
     return successResponse(res, null, 'Logged out');
 };
 
+const resetPassword = async (req, res) => {
+    try {
+        const { code, newPassword } = resetPasswordSchema.parse(req.body);
+        await resetPasswordService({ code, newPassword });
+        clearRefreshCookie(res);
+        return successResponse(res, null, 'Password reset');
+    } catch (error) {
+        return errorResponse(
+            res,
+            error.name === 'ZodError' ? 'Invalid reset request' : 'Invalid or expired reset code',
+            400
+        );
+    }
+};
+
 module.exports = {
     register,
     login,
     refresh,
     logout,
+    resetPassword,
 };

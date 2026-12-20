@@ -410,7 +410,7 @@ export const ConfirmProvider = ({ children }) => {
 export const useConfirm = () => useContext(ConfirmContext);
 
 // "More actions" menu. Items: { label, icon, onClick, to, danger, hidden, disabled }.
-export const Menu = ({ items, label }) => {
+export const Menu = ({ items, label, icon = 'more', tourTarget = 'pageMenu' }) => {
     const { t } = useI18n();
     const [open, setOpen] = useState(false);
     const root = useRef(null);
@@ -441,13 +441,13 @@ export const Menu = ({ items, label }) => {
     return (
         <div className={styles.menu} ref={root}>
             <IconButton
-                data-tour="pageMenu"
+                data-tour={tourTarget}
                 label={label || t('nav.more')}
                 aria-haspopup="menu"
                 aria-expanded={open}
                 onClick={() => setOpen(!open)}
             >
-                <Icon name="more" size={22} />
+                <Icon name={icon} size={22} />
             </IconButton>
             {open && (
                 <div className={styles.menuList} role="menu">

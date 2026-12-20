@@ -51,8 +51,13 @@ export const messages = {
             shortLinkHint: 'Leave empty to generate from the name',
         },
         home: {
+            noLive: 'No tournaments are live right now.',
             tonight: 'Tonight · play again',
             moreLive: 'Show {n} more',
+            moreHappening: {
+                one: '1 more tournament happening · load more',
+                other: '{n} more tournaments happening · load more',
+            },
             fewerLive: 'Show fewer',
             firstRun: 'Set up your first leaderboard',
             firstRunHint:
@@ -538,6 +543,14 @@ export const messages = {
             },
         },
         leaderboard: {
+            mode: 'Leaderboard mode',
+            casual: 'Casual',
+            competitive: 'Competitive',
+            casualHint:
+                'Ranked by match wins: one win per completed match. No competitive points or scoring settings.',
+            competitiveOnly:
+                'Combined standings include competitive leaderboards only. Casual wins stay in their own leaderboards.',
+            behindWins: '{n} wins behind {name}',
             standings: 'Standings',
             history: 'History',
             tournaments: 'Tournaments',
@@ -920,6 +933,26 @@ export const messages = {
             versions: 'Versions',
             show: 'Show me',
             items: {
+                tournamentDetails: {
+                    title: 'Tournament game details',
+                    body: 'Add decks, heroes and other details after Magic and Flesh and Blood tournament results, including player reports.',
+                },
+                casualLeaderboards: {
+                    title: 'Casual leaderboards',
+                    body: 'Choose Casual when creating a leaderboard. A visible tag identifies it, with no configurable points rules.',
+                },
+                casualStats: {
+                    title: 'Casual wins and deck stats',
+                    body: 'Casual rankings count one win per match, with deck statistics kept separate from competitive points.',
+                },
+                liveHome: {
+                    title: 'Live tournaments on home',
+                    body: 'See three live tournaments on home and load the remaining events with one tap. Leaderboards and game filters are below; recent games no longer clutter home.',
+                },
+                passwordRecovery: {
+                    title: 'Account recovery',
+                    body: 'Forgot your password? Ask a club admin for a one-time reset code, then choose Forgot password on the Account screen.',
+                },
                 newGames: {
                     title: 'Twilight Imperium, Dune: Imperium and Catan',
                     body: 'New leaderboard types: enter everyone’s victory points and the order follows. Factions, leaders, Longest Road and Largest Army included.',
@@ -1048,6 +1081,18 @@ export const messages = {
             failed: 'Invalid username or password',
             loggedInAs: 'Logged in as {name}',
             changePassword: 'Change password',
+            forgotPassword: 'Forgot password?',
+            resetPassword: 'Reset password',
+            resetCode: 'One-time reset code',
+            resetCodeHelp:
+                'Ask a club administrator for a one-time reset code. It expires after 30 minutes.',
+            resetComplete: 'Password reset. You can now sign in.',
+            resetFailed:
+                'That reset code is invalid or expired. Ask an administrator for a new one.',
+            generateResetCode: 'Generate password reset code',
+            resetCodeTitle: 'One-time password reset code',
+            resetCodeHint: 'Give this code directly to {username}. It can only be used once.',
+            resetCodeExpires: 'Expires at {date}. This code is shown only once.',
             currentPassword: 'Current password',
             passwordHint: 'At least 8 characters',
             passwordChanged: 'Password changed',
@@ -1323,7 +1368,12 @@ export const messages = {
         },
         home: {
             tonight: 'Απόψε · ξανά',
+            noLive: 'Δεν υπάρχει ζωντανό τουρνουά αυτή τη στιγμή.',
             moreLive: 'Δείξε {n} ακόμα',
+            moreHappening: {
+                one: '1 ακόμα τουρνουά σε εξέλιξη · εμφάνιση περισσότερων',
+                other: '{n} ακόμα τουρνουά σε εξέλιξη · εμφάνιση περισσότερων',
+            },
             fewerLive: 'Λιγότερα',
             firstRun: 'Φτιάξε την πρώτη σου βαθμολογία',
             firstRunHint:
@@ -1842,6 +1892,14 @@ export const messages = {
         },
         leaderboard: {
             standings: 'Κατάταξη',
+            mode: 'Τύπος βαθμολογίας',
+            casual: 'Casual',
+            competitive: 'Αγωνιστική',
+            casualHint:
+                'Κατάταξη με βάση τις νίκες: μία νίκη ανά ολοκληρωμένο αγώνα. Χωρίς αγωνιστικούς πόντους ή ρυθμίσεις βαθμολόγησης.',
+            competitiveOnly:
+                'Η συνδυασμένη κατάταξη περιλαμβάνει μόνο αγωνιστικές βαθμολογίες. Οι casual νίκες παραμένουν στις δικές τους βαθμολογίες.',
+            behindWins: '{n} νίκες πίσω από {name}',
             history: 'Ιστορικό',
             tournaments: 'Τουρνουά',
             stats: 'Στατιστικά',
@@ -2225,6 +2283,26 @@ export const messages = {
             versions: 'Εκδόσεις',
             show: 'Δείξε μου',
             items: {
+                tournamentDetails: {
+                    title: 'Λεπτομέρειες αγώνων τουρνουά',
+                    body: 'Πρόσθεσε τράπουλες, ήρωες και άλλες λεπτομέρειες μετά τα αποτελέσματα τουρνουά Magic και Flesh and Blood, και στις αναφορές παικτών.',
+                },
+                casualLeaderboards: {
+                    title: 'Casual βαθμολογίες',
+                    body: 'Επίλεξε Casual στη δημιουργία βαθμολογίας. Εμφανίζεται σχετική ετικέτα, χωρίς ρυθμίσεις πόντων.',
+                },
+                casualStats: {
+                    title: 'Casual νίκες και στατιστικά',
+                    body: 'Οι casual κατατάξεις μετρούν μία νίκη ανά αγώνα, με στατιστικά τράπουλας ξεχωριστά από τους αγωνιστικούς πόντους.',
+                },
+                liveHome: {
+                    title: 'Ζωντανά τουρνουά στην αρχική',
+                    body: 'Δες τρία ζωντανά τουρνουά στην αρχική και εμφάνισε τα υπόλοιπα με ένα πάτημα. Οι βαθμολογίες και τα φίλτρα παιχνιδιών βρίσκονται από κάτω, χωρίς τη λίστα πρόσφατων αγώνων.',
+                },
+                passwordRecovery: {
+                    title: 'Ανάκτηση λογαριασμού',
+                    body: 'Ξέχασες τον κωδικό σου; Ζήτησε από διαχειριστή έναν κωδικό επαναφοράς μίας χρήσης και επίλεξε Ξέχασα τον κωδικό στην οθόνη Λογαριασμός.',
+                },
                 newGames: {
                     title: 'Twilight Imperium, Dune: Imperium και Κατάν',
                     body: 'Νέοι τύποι βαθμολογίας: βάζεις τους πόντους νίκης όλων και η σειρά βγαίνει μόνη της. Με φατρίες, ηγέτες, μακρύτερο δρόμο και μεγαλύτερο στρατό.',
@@ -2353,6 +2431,18 @@ export const messages = {
             failed: 'Λάθος στοιχεία σύνδεσης',
             loggedInAs: 'Συνδεδεμένος ως {name}',
             changePassword: 'Αλλαγή κωδικού',
+            forgotPassword: 'Ξέχασες τον κωδικό;',
+            resetPassword: 'Επαναφορά κωδικού',
+            resetCode: 'Κωδικός μίας χρήσης',
+            resetCodeHelp:
+                'Ζήτησε έναν κωδικό επαναφοράς από διαχειριστή της λέσχης. Λήγει σε 30 λεπτά.',
+            resetComplete: 'Ο κωδικός άλλαξε. Μπορείς τώρα να συνδεθείς.',
+            resetFailed: 'Ο κωδικός επαναφοράς δεν ισχύει ή έληξε. Ζήτησε νέο από διαχειριστή.',
+            generateResetCode: 'Δημιουργία κωδικού επαναφοράς',
+            resetCodeTitle: 'Κωδικός επαναφοράς μίας χρήσης',
+            resetCodeHint:
+                'Δώσε αυτόν τον κωδικό απευθείας στον/στη {username}. Χρησιμοποιείται μόνο μία φορά.',
+            resetCodeExpires: 'Λήγει στις {date}. Ο κωδικός εμφανίζεται μόνο μία φορά.',
             currentPassword: 'Τρέχων κωδικός',
             passwordHint: 'Τουλάχιστον 8 χαρακτήρες',
             passwordChanged: 'Ο κωδικός άλλαξε',

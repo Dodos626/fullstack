@@ -83,6 +83,7 @@ const Filters = ({ sort, setSort, minGames, setMinGames, showEdge }) => {
                 value={sort}
                 onChange={setSort}
                 options={[
+                    { value: 'wins', label: t('quick.wins') },
                     { value: 'games', label: t('breakdown.sortGames') },
                     { value: 'win', label: t('breakdown.sortWin') },
                     ...(showEdge ? [{ value: 'edge', label: t('breakdown.sortEdge') }] : []),
@@ -102,14 +103,15 @@ const Filters = ({ sort, setSort, minGames, setMinGames, showEdge }) => {
 };
 
 const sorters = {
+    wins: (a, b) => b.wins - a.wins || b.winRate - a.winRate || b.games - a.games,
     games: (a, b) => b.games - a.games || b.winRate - a.winRate,
     win: (a, b) => b.winRate - a.winRate || b.games - a.games,
     edge: (a, b) => (b.edge ?? 0) - (a.edge ?? 0) || b.games - a.games,
 };
 
-const ValueList = ({ list, field, hint }) => {
+const ValueList = ({ list, field, hint, casual = false }) => {
     const { t } = useI18n();
-    const [sort, setSort] = useState('games');
+    const [sort, setSort] = useState(casual ? 'wins' : 'games');
     const [minGames, setMinGames] = useState(1);
     const shown = useMemo(
         () => list.filter((entry) => entry.games >= minGames).sort(sorters[sort]),
@@ -275,7 +277,7 @@ const Players = ({ players, fields }) => {
 // The leaderboard's Stats tab: a row of sub-tabs (Overview, one per recorded detail such as
 // Commander or Hero, colour identity, matchups, seats, players). The chosen sub-tab is in
 // the URL (?tab=stats&stat=commander) so it can be shared.
-export const LeaderboardStats = ({ breakdowns: raw, fields, overview }) => {
+export const LeaderboardStats = ({ breakdowns: raw, fields, overview, casual = false }) => {
     const { t, label } = useI18n();
     // Yes/no details (Longest Road…) aren't something a player picks.
     const pickable = (key) => fields.find((entry) => entry.key === key)?.type !== 'flag';
@@ -333,12 +335,17 @@ export const LeaderboardStats = ({ breakdowns: raw, fields, overview }) => {
             {current.field && (
                 <ValueList
                     key={current.id}
+                    casual={casual}
                     list={breakdowns.fields[current.id]}
                     field={current.field}
                 />
             )}
             {current.id === 'identity' && (
-                <ValueList list={breakdowns.identities} field={{ key: 'identity' }} />
+                <ValueList
+                    casual={casual}
+                    list={breakdowns.identities}
+                    field={{ key: 'identity' }}
+                />
             )}
             {current.id === 'matchups' && (
                 <Matchups matchups={breakdowns.matchups} fields={fields} />

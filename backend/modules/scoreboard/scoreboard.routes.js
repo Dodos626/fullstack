@@ -351,6 +351,13 @@ router.delete(
     admin,
     handle((req) => players.removePlayerAccount(req, id(req)))
 );
+router.post(
+    '/players/:id/account/password-reset',
+    admin,
+    handle((req) => players.createPlayerPasswordReset(req, id(req)), {
+        message: 'Password reset code generated',
+    })
+);
 
 // Club challenges: anyone sees them, admins set them.
 router.get(

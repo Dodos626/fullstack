@@ -88,7 +88,9 @@ const Lineup = ({ game, participantFields }) => {
                         {entry.score !== null && entry.score !== undefined && (
                             <strong style={{ color: 'var(--text)' }}>{entry.score}</strong>
                         )}
-                        {entry.points ? t('game.points', { n: entry.points }) : ''}
+                        {game.leaderboard?.mode !== 'casual' && entry.points
+                            ? t('game.points', { n: entry.points })
+                            : ''}
                     </span>
                 </div>
             ))}

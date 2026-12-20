@@ -59,6 +59,17 @@ export const RELEASES = [
             { id: 'yearReview', icon: 'calendar' },
         ],
     },
+    {
+        version: '0.0.6',
+        date: '2026-12-20',
+        items: [
+            { id: 'tournamentDetails', icon: 'cards' },
+            { id: 'casualLeaderboards', icon: 'trophy' },
+            { id: 'casualStats', icon: 'chart' },
+            { id: 'liveHome', icon: 'swords' },
+            { id: 'passwordRecovery', icon: 'user' },
+        ],
+    },
 ];
 
 export const LATEST_VERSION = RELEASES[RELEASES.length - 1].version;
