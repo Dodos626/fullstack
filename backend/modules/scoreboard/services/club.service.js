@@ -4,8 +4,10 @@ const {
     ScoreboardPlace,
     ScoreboardLeaderboard,
     ScoreboardTournament,
+    ScoreboardGame,
+    ScoreboardPlayer,
 } = require('../../../models');
-const { isEditor, serializeLeaderboard, audit, plain } = require('./shared');
+const { isEditor, serializeLeaderboard, audit, plain, canManage } = require('./shared');
 
 // The app serves a single club. Its row lives in ScoreboardPlaces so the schema can
 // grow back into several clubs later; nothing outside this file needs to know that.
@@ -52,48 +54,76 @@ const getOverview = async (viewer) => {
     });
     const ids = leaderboards.map((leaderboard) => leaderboard.id);
 
-    const [gameStats, tournaments] = ids.length
-        ? await Promise.all([
-              sequelize.query(
-                  `SELECT g."leaderboardId", COUNT(DISTINCT g.id) AS games,
-                          COUNT(DISTINCT p."playerId") AS players, MAX(g."playedAt") AS "lastPlayedAt"
-                   FROM "ScoreboardGames" g
-                   LEFT JOIN "ScoreboardGameParticipants" p ON p."gameId" = g.id
-                   WHERE g."leaderboardId" IN (:ids) AND g.status = 'completed'
-                   GROUP BY g."leaderboardId"`,
-                  { replacements: { ids }, type: sequelize.QueryTypes.SELECT }
-              ),
-              ScoreboardTournament.findAll({
-                  where: {
-                      leaderboardId: { [Op.in]: ids },
-                      status: 'live',
-                  },
+    const [tournaments, self] = await Promise.all([
+        ids.length
+            ? ScoreboardTournament.findAll({
+                  where: { leaderboardId: { [Op.in]: ids }, status: 'live' },
                   order: [['startsAt', 'DESC']],
-              }),
-          ])
-        : [[], []];
-
-    const statsById = new Map(gameStats.map((row) => [row.leaderboardId, row]));
+              })
+            : [],
+        viewer ? ScoreboardPlayer.findOne({ where: { userId: viewer.id } }) : null,
+    ]);
     const byId = new Map(leaderboards.map((entry) => [entry.id, entry]));
+    const tables =
+        self && tournaments.length
+            ? await ScoreboardGame.findAll({
+                  where: {
+                      [Op.or]: tournaments.map((event) => ({
+                          tournamentId: event.id,
+                          round: event.currentRound,
+                      })),
+                  },
+                  attributes: ['id', 'tournamentId', 'tableNumber', 'status', 'meta'],
+                  include: [
+                      {
+                          association: 'participants',
+                          attributes: ['playerId'],
+                          include: [
+                              { association: 'player', attributes: ['firstName', 'lastName'] },
+                          ],
+                      },
+                  ],
+              })
+            : [];
+    const personal = (event) => {
+        const round = tables.filter((table) => table.tournamentId === event.id);
+        const mine =
+            self && round.find((table) => table.participants.some((p) => p.playerId === self.id));
+        if (mine) {
+            const report = mine.meta?.report;
+            return {
+                kind: 'player',
+                table: mine.tableNumber,
+                opponents: mine.participants
+                    .filter((p) => p.playerId !== self.id)
+                    .map((p) => `${p.player.firstName} ${p.player.lastName}`.trim()),
+                state:
+                    mine.status === 'completed'
+                        ? 'completed'
+                        : !report || report.disputed
+                          ? 'report'
+                          : report.reportedBy === self.id
+                            ? 'waiting'
+                            : 'confirm',
+            };
+        }
+        if (self && event.meta?.pairings?.[event.currentRound]?.byes?.includes(self.id))
+            return { kind: 'bye' };
+        if (canManage(viewer, event)) return { kind: 'organiser' };
+        return null;
+    };
 
     return {
         club: serializeClub(club),
         tags: [...new Set(leaderboards.flatMap((leaderboard) => leaderboard.tags || []))].sort(),
-        leaderboards: leaderboards.map((leaderboard) => {
-            const stats = statsById.get(leaderboard.id);
-            return {
-                ...serializeLeaderboard(leaderboard),
-                gameCount: Number(stats?.games || 0),
-                playerCount: Number(stats?.players || 0),
-                lastPlayedAt: stats?.lastPlayedAt || null,
-            };
-        }),
+        leaderboards: leaderboards.map(serializeLeaderboard),
         tournaments: tournaments.map((tournament) => ({
             id: tournament.id,
             name: tournament.name,
             status: tournament.status,
             currentRound: tournament.currentRound,
             startsAt: tournament.startsAt,
+            personal: personal(tournament),
             leaderboard: {
                 id: tournament.leaderboardId,
                 name: byId.get(tournament.leaderboardId)?.name,

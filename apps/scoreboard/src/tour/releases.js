@@ -70,6 +70,20 @@ export const RELEASES = [
             { id: 'passwordRecovery', icon: 'user' },
         ],
     },
+    {
+        version: '0.0.7',
+        date: '2026-12-20',
+        items: [
+            { id: 'roundColors', icon: 'cards' },
+            { id: 'standingsCrash', icon: 'trophy' },
+            { id: 'allTournamentTables', icon: 'swords' },
+            { id: 'hideEmptyLive', icon: 'swords', guide: 'home', to: '/' },
+            { id: 'savedPlayerDecks', icon: 'cards', guide: 'decks', to: 'my-decks' },
+            { id: 'personalLiveCards', icon: 'users', guide: 'home', to: '/' },
+            { id: 'clearerStats', icon: 'chart', guide: 'stats', to: 'leaderboard-stats' },
+            { id: 'deckHistoryFixes', icon: 'cards', guide: 'decks', to: 'my-decks' },
+        ],
+    },
 ];
 
 export const LATEST_VERSION = RELEASES[RELEASES.length - 1].version;

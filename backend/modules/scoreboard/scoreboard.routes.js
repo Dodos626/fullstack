@@ -13,6 +13,7 @@ const games = require('./services/games.service');
 const tournaments = require('./services/tournaments.service');
 const players = require('./services/players.service');
 const challenges = require('./services/challenges.service');
+const decks = require('./services/decks.service');
 const {
     serializePlayer,
     MEMBER_ROLES,
@@ -56,6 +57,18 @@ const handle =
 const id = (req, key = 'id') => idParam.parse(req.params[key]);
 
 router.use(optionalAuth);
+router.get(
+    '/players/:id/decks',
+    handle((req) => decks.listDecks(id(req), req.user))
+);
+router.post(
+    '/players/:id/decks',
+    handle((req) => decks.saveDeck(req, id(req), null, req.body), { status: 201 })
+);
+router.put(
+    '/players/:id/decks/:deckId',
+    handle((req) => decks.saveDeck(req, id(req), id(req, 'deckId'), req.body))
+);
 
 router.get(
     '/meta',

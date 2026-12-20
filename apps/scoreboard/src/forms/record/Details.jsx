@@ -3,6 +3,7 @@ import { Avatar, Field, Input, Textarea } from '../../components/ui';
 import { MetaFields } from '../MetaFields';
 import { useI18n } from '../../i18n/I18nContext';
 import { nameOf } from './helpers';
+import { SavedDeckPicker } from './SavedDeckPicker';
 
 // Exclusive flags (Longest Road, Largest Army) move to the player who just took them.
 const moveExclusive = (fields, all, playerId, meta) => {
@@ -77,6 +78,24 @@ export const Details = ({
                         )}
                     </div>
                     {pFields.length > 0 && (
+                        <SavedDeckPicker
+                            player={player}
+                            leaderboard={leaderboard}
+                            value={state.participantMeta[player.id]}
+                            onChange={(meta) =>
+                                update((current) => ({
+                                    participantMeta: {
+                                        ...state.participantMeta,
+                                        ...current.participantMeta,
+                                        [player.id]: meta,
+                                    },
+                                    prefilled: { ...current.prefilled, [player.id]: false },
+                                    cleared: { ...current.cleared, [player.id]: true },
+                                }))
+                            }
+                        />
+                    )}
+                    {pFields.length > 0 && (
                         <MetaFields
                             compact
                             fields={pFields}
@@ -91,7 +110,27 @@ export const Details = ({
                                         // Starts from what is shown, including a carried-over deck.
                                         { ...state.participantMeta, ...current.participantMeta },
                                         player.id,
-                                        meta
+                                        // Manual identity changes detach from a saved deck.
+                                        Object.fromEntries(
+                                            Object.entries(meta).filter(
+                                                ([key]) =>
+                                                    key !== 'savedDeckId' ||
+                                                    [
+                                                        'commander',
+                                                        'partner',
+                                                        'hero',
+                                                        'colors',
+                                                    ].every(
+                                                        (identity) =>
+                                                            JSON.stringify(meta[identity]) ===
+                                                            JSON.stringify(
+                                                                state.participantMeta[player.id]?.[
+                                                                    identity
+                                                                ]
+                                                            )
+                                                    )
+                                            )
+                                        )
                                     ),
                                     prefilled: { ...current.prefilled, [player.id]: false },
                                     // Clearing a carried-over deck keeps it cleared.

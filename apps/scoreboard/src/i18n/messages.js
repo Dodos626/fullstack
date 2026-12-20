@@ -2,7 +2,7 @@ export const messages = {
     en: {
         appName: 'Scoreboard',
         nav: {
-            club: 'Club',
+            club: 'Home',
             players: 'Players',
             manage: 'Manage',
             account: 'Account',
@@ -75,6 +75,48 @@ export const messages = {
             customLeaderboard: 'Custom leaderboard',
             presetCreated: '{name} leaderboard created',
         },
+        decks: {
+            recordedSelection:
+                'Match selection: {name}. These are the recorded details, not necessarily the deck’s current version.',
+            loadError:
+                'Saved decks are unavailable. You can still choose a commander or hero below.',
+            moreStats: 'More statistics',
+            fewerStats: 'Fewer statistics',
+            title: 'Decks',
+            add: 'Add deck',
+            edit: 'Edit deck',
+            nickname: 'Nickname (optional)',
+            nicknameHint: 'Leave blank to use the commander or hero name.',
+            empty: 'No saved decks yet.',
+            archived: 'Archived',
+            archive: 'Archive',
+            restore: 'Restore',
+            showArchived: 'Show archived decks',
+            hideArchived: 'Hide archived decks',
+            winsN: { one: '1 win', other: '{n} wins' },
+            matchesN: { one: '1 match', other: '{n} matches' },
+            winRate: '{n}% win rate',
+            loading: 'Loading saved decks…',
+            noActive: 'No active decks. Archived decks are below.',
+            magicCommander: 'Magic Commander',
+            fewGames: 'Small sample',
+            smallSampleNote: 'Fewer than 3 matches is still a small sample.',
+            smallSample: 'Fewer than 3 matches — still a small sample.',
+            playerDecks: '{name}’s saved decks',
+            anotherHero: 'Choose another hero…',
+            anotherCommander: 'Choose another commander…',
+            myProfile: 'My profile',
+            myDecks: 'My decks',
+            yourTable: 'Your table: {n} · vs {names}',
+            review: 'Review results',
+            byeRound: 'You have a bye this round',
+            tableState: {
+                report: 'Report result',
+                waiting: 'Waiting for opponent confirmation',
+                confirm: 'Needs your confirmation',
+                completed: 'Result recorded',
+            },
+        },
         place: {
             leaderboards: 'Leaderboards',
             players: 'Players',
@@ -137,6 +179,7 @@ export const messages = {
             coop: { win: 'The group won', loss: 'The game won' },
         },
         quick: {
+            wins: 'Wins',
             resultUndone: 'Result undone — the table is open again',
             winnerHint: 'Tap the winner. Everyone else is recorded as joint 2nd.',
             fullOrder: 'Full finishing order',
@@ -708,6 +751,7 @@ export const messages = {
             added: '{name} added',
             removeLoginBody: 'They will no longer be able to log in. Their games stay.',
             overall: 'Overall',
+            statsSection: 'Stats',
             leaderboards: 'Leaderboards',
             headToHead: 'Head-to-head',
             recent: 'Recent games',
@@ -758,6 +802,48 @@ export const messages = {
                 'Record games from the + button. You can change or delete what you created.',
         },
         tour: {
+            home: {
+                live: {
+                    title: 'What is happening now',
+                    body: 'Only live tournaments appear here, up to three at first. Logged-in players see their table, opponents and reporting status; organisers can go straight to reviewing results.',
+                },
+                more: {
+                    title: 'More live events',
+                    body: 'This button shows how many other tournaments are happening. Expand the list, then use Show fewer to collapse it.',
+                },
+                leaderboards: {
+                    title: 'Choose your game',
+                    body: 'Open a leaderboard to record a game or view standings. Use game filters to narrow the list. When no tournaments are live, this is the main content.',
+                },
+            },
+            decks: {
+                collection: {
+                    title: 'A player’s decks',
+                    body: 'Save Magic commanders (and optional partners) or FaB heroes, not full card lists. Each deck has its own match record, even when two decks share the same commander.',
+                },
+                add: {
+                    title: 'Save a deck',
+                    body: 'Choose the game and format, select a commander or hero, and optionally give it a nickname. Players manage their own decks; only admins can manage another player’s collection.',
+                },
+                selection: {
+                    title: 'Choose it for a match',
+                    body: 'In the Details step, each player’s compatible saved decks appear first. Tap one explicitly, or choose another commander or hero for this match without saving a new deck.',
+                },
+                history: {
+                    title: 'Keep your history',
+                    body: 'Deck edits and archival preserve past matches. Rematches carry details as an unsaved choice: select a saved deck again explicitly. Statistics count only matches visible to you.',
+                },
+            },
+            stats: {
+                summary: {
+                    title: 'Useful numbers first',
+                    body: 'Start with wins, matches played and win rate. Check the sample size: a high percentage after one match is not a reliable trend. Casual standings count match wins.',
+                },
+                more: {
+                    title: 'Explore when you need to',
+                    body: 'Choose a commander, hero or other statistics tab for a breakdown. More statistics expands advanced figures. Player profiles also keep detailed charts behind More statistics.',
+                },
+            },
             count: '{n} of {total}',
             next: 'Next',
             done: 'Got it',
@@ -765,7 +851,7 @@ export const messages = {
             tip: 'Tip',
             action: { install: 'Install' },
             recordTip:
-                'Tap the players, tap the winner, then Save. Decks, scores and notes are optional.',
+                'Choose players, enter the result, optionally select saved decks or other details, then review and save.',
             visitor: {
                 club: {
                     title: 'Leaderboards',
@@ -807,13 +893,17 @@ export const messages = {
                 },
             },
             tournament: {
+                colors: {
+                    title: 'Colours carry between rounds',
+                    body: 'Magic 1v1 tables start with each player’s colours from their latest confirmed earlier round in this tournament that has colours. Change them in Details; the next round uses the new colours. Past results keep their recorded colours.',
+                },
                 action: {
                     title: 'Your tournament',
                     body: 'This button always shows the next step: start, pair the round, add a table or finish.',
                 },
                 tables: {
                     title: 'Enter results',
-                    body: 'Tap a table when it finishes to enter the result. Standings update straight away.',
+                    body: 'Tap a table, enter the result, optionally choose saved decks or other details, then review. Organiser saves count immediately; player reports count after confirmation.',
                 },
                 rounds: {
                     title: 'Next round',
@@ -829,6 +919,10 @@ export const messages = {
                 },
             },
             account: {
+                decks: {
+                    title: 'My decks',
+                    body: 'Open your profile’s Decks tab to save commanders and heroes. These choices appear first when someone records a match for you.',
+                },
                 theme: {
                     title: 'Colour theme',
                     body: 'Pick the colours you like. It only changes this device.',
@@ -865,9 +959,13 @@ export const messages = {
                 },
             },
             profile: {
+                summary: {
+                    title: 'Your record at a glance',
+                    body: 'Wins, matches and win rate come first. Open More statistics for detailed charts and comparisons.',
+                },
                 tabs: {
                     title: 'A player at a glance',
-                    body: 'Overall record, each leaderboard, rivals, badges, stats and recent games.',
+                    body: 'Switch between the player overview and Decks. Decks are available even before the first recorded game. The overview keeps history, leaderboards and other details in tabs.',
                 },
                 actions: {
                     title: 'Compare and look back',
@@ -952,6 +1050,38 @@ export const messages = {
                 passwordRecovery: {
                     title: 'Account recovery',
                     body: 'Forgot your password? Ask a club admin for a one-time reset code, then choose Forgot password on the Account screen.',
+                },
+                hideEmptyLive: {
+                    title: 'A cleaner home screen',
+                    body: 'The Live tournaments section is hidden when no tournaments are running, leaving your leaderboards in view.',
+                },
+                roundColors: {
+                    title: 'Colours remembered between rounds',
+                    body: 'Magic 1v1 tournament results prefill each player’s latest confirmed colours. Changes carry forward without rewriting past matches.',
+                },
+                standingsCrash: {
+                    title: 'Tournament standings fixed',
+                    body: 'Elimination standings now display correctly for logged-in players below first place.',
+                },
+                allTournamentTables: {
+                    title: 'All tables together',
+                    body: 'Tournament rounds always show all tables. The unreported-tables summary and filter have been removed.',
+                },
+                savedPlayerDecks: {
+                    title: 'Your saved decks',
+                    body: 'Save commanders and FaB heroes on your profile. Your decks appear first in match details, with the option to choose another. Manage your own decks; admins can help any player.',
+                },
+                deckHistoryFixes: {
+                    title: 'Consistent deck history',
+                    body: 'Rematches require a fresh saved-deck selection. Archived decks remain in historical matches, and statistics respect leaderboard visibility.',
+                },
+                personalLiveCards: {
+                    title: 'Your next tournament action',
+                    body: 'Home shows your table, opponent and result status, or that you have a bye. Organisers can open results for review directly.',
+                },
+                clearerStats: {
+                    title: 'Less clutter, clearer statistics',
+                    body: 'Simpler leaderboard cards and casual standings. Deck summaries show wins, matches and win rate, with advanced statistics behind a tap. Find My decks in Account.',
                 },
                 newGames: {
                     title: 'Twilight Imperium, Dune: Imperium and Catan',
@@ -1060,6 +1190,11 @@ export const messages = {
             tipsHint: 'Replay a short guide, or bring back every tip.',
             tipsReset: 'Show all tips again',
             guides: {
+                home: 'Home and live events',
+                decks: 'Saved decks',
+                stats: 'Reading statistics',
+                decksNext: 'Open a player profile and choose Decks to start the guide.',
+                statsNext: 'Open a leaderboard’s Stats tab to start the guide.',
                 app: 'Using the app',
                 tournament: 'Running a tournament',
                 tournamentNext: 'Open one of your tournaments to start the guide',
@@ -1317,7 +1452,7 @@ export const messages = {
     el: {
         appName: 'Βαθμολογίες',
         nav: {
-            club: 'Λέσχη',
+            club: 'Αρχική',
             players: 'Παίκτες',
             manage: 'Διαχείριση',
             account: 'Λογαριασμός',
@@ -1391,6 +1526,48 @@ export const messages = {
             customLeaderboard: 'Δική σου βαθμολογία',
             presetCreated: 'Δημιουργήθηκε η βαθμολογία {name}',
         },
+        decks: {
+            title: 'Τράπουλες',
+            recordedSelection:
+                'Επιλογή αγώνα: {name}. Οι λεπτομέρειες είναι αυτές του αγώνα, όχι απαραίτητα της τωρινής τράπουλας.',
+            add: 'Προσθήκη τράπουλας',
+            edit: 'Επεξεργασία τράπουλας',
+            nickname: 'Όνομα (προαιρετικό)',
+            nicknameHint: 'Κενό για χρήση του ονόματος commander ή ήρωα.',
+            loadError:
+                'Οι αποθηκευμένες τράπουλες δεν είναι διαθέσιμες. Επίλεξε commander ή ήρωα παρακάτω.',
+            moreStats: 'Περισσότερα στατιστικά',
+            fewerStats: 'Λιγότερα στατιστικά',
+            empty: 'Δεν υπάρχουν αποθηκευμένες τράπουλες.',
+            archived: 'Αρχειοθετημένη',
+            archive: 'Αρχειοθέτηση',
+            restore: 'Επαναφορά',
+            showArchived: 'Εμφάνιση αρχειοθετημένων',
+            hideArchived: 'Απόκρυψη αρχειοθετημένων',
+            winsN: { one: '1 νίκη', other: '{n} νίκες' },
+            matchesN: { one: '1 αγώνας', other: '{n} αγώνες' },
+            winRate: '{n}% νίκες',
+            loading: 'Φόρτωση αποθηκευμένων τραπουλών…',
+            noActive: 'Δεν υπάρχουν ενεργές τράπουλες. Οι αρχειοθετημένες είναι παρακάτω.',
+            magicCommander: 'Magic Commander',
+            fewGames: 'Μικρό δείγμα',
+            smallSampleNote: 'Λιγότεροι από 3 αγώνες είναι ακόμη μικρό δείγμα.',
+            smallSample: 'Λιγότεροι από 3 αγώνες — μικρό δείγμα.',
+            playerDecks: 'Τράπουλες: {name}',
+            anotherHero: 'Επιλογή άλλου ήρωα…',
+            anotherCommander: 'Επιλογή άλλου commander…',
+            myProfile: 'Το προφίλ μου',
+            myDecks: 'Οι τράπουλές μου',
+            yourTable: 'Το τραπέζι σου: {n} · με {names}',
+            review: 'Έλεγχος αποτελεσμάτων',
+            byeRound: 'Έχεις bye σε αυτόν τον γύρο',
+            tableState: {
+                report: 'Αναφορά αποτελέσματος',
+                waiting: 'Αναμονή επιβεβαίωσης αντιπάλου',
+                confirm: 'Χρειάζεται η επιβεβαίωσή σου',
+                completed: 'Το αποτέλεσμα καταγράφηκε',
+            },
+        },
         place: {
             leaderboards: 'Βαθμολογίες',
             players: 'Παίκτες',
@@ -1459,6 +1636,7 @@ export const messages = {
             coop: { win: 'Νίκησε η ομάδα', loss: 'Νίκησε το παιχνίδι' },
         },
         quick: {
+            wins: 'Νίκες',
             resultUndone: 'Το αποτέλεσμα αναιρέθηκε — το τραπέζι είναι ξανά ανοιχτό',
             winnerHint: 'Πάτα τον νικητή. Όλοι οι άλλοι καταγράφονται ισόβαθμοι 2οι.',
             fullOrder: 'Πλήρης σειρά τερματισμού',
@@ -2058,6 +2236,7 @@ export const messages = {
             added: 'Προστέθηκε: {name}',
             removeLoginBody: 'Δεν θα μπορεί πια να συνδεθεί. Τα παιχνίδια του μένουν.',
             overall: 'Συνολικά',
+            statsSection: 'Στατιστικά',
             leaderboards: 'Βαθμολογίες',
             headToHead: 'Μεταξύ τους',
             recent: 'Πρόσφατα παιχνίδια',
@@ -2115,7 +2294,49 @@ export const messages = {
             tip: 'Συμβουλή',
             action: { install: 'Εγκατάσταση' },
             recordTip:
-                'Διάλεξε τους παίκτες, πάτησε τον νικητή και μετά Αποθήκευση. Τράπουλες, σκορ και σημειώσεις είναι προαιρετικά.',
+                'Διάλεξε παίκτες, βάλε το αποτέλεσμα, επίλεξε προαιρετικά αποθηκευμένες τράπουλες ή άλλες λεπτομέρειες και έλεγξε πριν αποθηκεύσεις.',
+            home: {
+                live: {
+                    title: 'Τι συμβαίνει τώρα',
+                    body: 'Εδώ εμφανίζονται έως τρία ζωντανά τουρνουά. Οι συνδεδεμένοι παίκτες βλέπουν τραπέζι, αντιπάλους και κατάσταση αποτελέσματος· οι διοργανωτές πηγαίνουν κατευθείαν στον έλεγχο αποτελεσμάτων.',
+                },
+                more: {
+                    title: 'Περισσότερα τουρνουά',
+                    body: 'Το κουμπί δείχνει πόσα ακόμα τουρνουά διεξάγονται. Άνοιξε τη λίστα και πάτησε Λιγότερα για να τη μαζέψεις.',
+                },
+                leaderboards: {
+                    title: 'Διάλεξε παιχνίδι',
+                    body: 'Άνοιξε βαθμολογία για καταγραφή αγώνα ή κατάταξη. Χρησιμοποίησε τα φίλτρα παιχνιδιών. Χωρίς ζωντανά τουρνουά, οι βαθμολογίες εμφανίζονται πρώτες.',
+                },
+            },
+            decks: {
+                collection: {
+                    title: 'Οι τράπουλες του παίκτη',
+                    body: 'Αποθήκευσε commanders με προαιρετικό partner ή ήρωες FaB, όχι πλήρεις λίστες καρτών. Κάθε τράπουλα έχει ξεχωριστό ρεκόρ, ακόμα και με τον ίδιο commander.',
+                },
+                add: {
+                    title: 'Αποθήκευση τράπουλας',
+                    body: 'Διάλεξε παιχνίδι, format και commander ή ήρωα. Πρόσθεσε προαιρετικά όνομα. Κάθε παίκτης διαχειρίζεται τις δικές του τράπουλες· μόνο διαχειριστές αλλάζουν τράπουλες άλλων.',
+                },
+                selection: {
+                    title: 'Επιλογή σε αγώνα',
+                    body: 'Στις Λεπτομέρειες εμφανίζονται πρώτες οι συμβατές τράπουλες κάθε παίκτη. Επίλεξε μία ή διάλεξε άλλον commander ή ήρωα μόνο για αυτόν τον αγώνα.',
+                },
+                history: {
+                    title: 'Διατήρηση ιστορικού',
+                    body: 'Η επεξεργασία και αρχειοθέτηση κρατούν τους παλιούς αγώνες. Στη ρεβάνς μεταφέρονται λεπτομέρειες ως μη αποθηκευμένη επιλογή: επίλεξε ξανά αποθηκευμένη τράπουλα. Τα στατιστικά μετρούν μόνο ορατούς αγώνες.',
+                },
+            },
+            stats: {
+                summary: {
+                    title: 'Οι χρήσιμοι αριθμοί πρώτα',
+                    body: 'Ξεκίνα από νίκες, αγώνες και ποσοστό νικών. Πρόσεχε το δείγμα: ένας αγώνας δεν αρκεί για συμπέρασμα. Οι casual κατατάξεις μετρούν νίκες αγώνων.',
+                },
+                more: {
+                    title: 'Περισσότερα όταν χρειάζονται',
+                    body: 'Επίλεξε commander, ήρωα ή άλλη καρτέλα για ανάλυση. Το Περισσότερα στατιστικά ανοίγει αναλυτικούς αριθμούς. Το ίδιο ισχύει για τα γραφήματα στο προφίλ.',
+                },
+            },
             visitor: {
                 club: {
                     title: 'Βαθμολογίες',
@@ -2161,9 +2382,13 @@ export const messages = {
                     title: 'Το τουρνουά σου',
                     body: 'Αυτό το κουμπί δείχνει πάντα το επόμενο βήμα: έναρξη, ζευγάρια γύρου, νέο τραπέζι ή λήξη.',
                 },
+                colors: {
+                    title: 'Χρώματα από γύρο σε γύρο',
+                    body: 'Στο Magic 1v1 μεταφέρονται τα χρώματα κάθε παίκτη από τον τελευταίο επιβεβαιωμένο προηγούμενο γύρο του τουρνουά που έχει χρώματα. Άλλαξέ τα στις Λεπτομέρειες. Ο επόμενος γύρος κρατά τα νέα χρώματα, χωρίς αλλαγή παλιών αποτελεσμάτων.',
+                },
                 tables: {
                     title: 'Καταχώριση αποτελεσμάτων',
-                    body: 'Πάτησε ένα τραπέζι όταν τελειώσει για να βάλεις το αποτέλεσμα. Η κατάταξη ενημερώνεται αμέσως.',
+                    body: 'Πάτησε τραπέζι, βάλε αποτέλεσμα, επίλεξε προαιρετικά τράπουλες και έλεγξε τη σύνοψη. Οι καταχωρίσεις διοργανωτών μετρούν αμέσως· οι αναφορές παικτών μετά την επιβεβαίωση.',
                 },
                 rounds: {
                     title: 'Επόμενος γύρος',
@@ -2182,6 +2407,10 @@ export const messages = {
                 theme: {
                     title: 'Χρώματα',
                     body: 'Διάλεξε τα χρώματα που σου αρέσουν. Αλλάζουν μόνο σε αυτή τη συσκευή.',
+                },
+                decks: {
+                    title: 'Οι τράπουλές μου',
+                    body: 'Άνοιξε την καρτέλα Τράπουλες στο προφίλ σου για αποθήκευση commanders και ηρώων. Εμφανίζονται πρώτοι όταν καταγράφεται αγώνας σου.',
                 },
                 background: {
                     title: 'Φόντο',
@@ -2217,11 +2446,15 @@ export const messages = {
             profile: {
                 tabs: {
                     title: 'Ο παίκτης με μια ματιά',
-                    body: 'Συνολικό ρεκόρ, κάθε βαθμολογία, αντίπαλοι, διακρίσεις, στατιστικά και πρόσφατα παιχνίδια.',
+                    body: 'Διάλεξε επισκόπηση ή Τράπουλες. Οι τράπουλες είναι διαθέσιμες και πριν τον πρώτο αγώνα. Η επισκόπηση έχει καρτέλες ιστορικού, βαθμολογιών και άλλων λεπτομερειών.',
                 },
                 actions: {
                     title: 'Σύγκρινε και θυμήσου',
                     body: 'Δες τις αναμετρήσεις με οποιονδήποτε ή μια ανασκόπηση της χρονιάς.',
+                },
+                summary: {
+                    title: 'Το ρεκόρ με μια ματιά',
+                    body: 'Νίκες, αγώνες και ποσοστό νικών πρώτα. Άνοιξε Περισσότερα στατιστικά για αναλυτικά γραφήματα και συγκρίσεις.',
                 },
             },
             rivalry: {
@@ -2302,6 +2535,38 @@ export const messages = {
                 passwordRecovery: {
                     title: 'Ανάκτηση λογαριασμού',
                     body: 'Ξέχασες τον κωδικό σου; Ζήτησε από διαχειριστή έναν κωδικό επαναφοράς μίας χρήσης και επίλεξε Ξέχασα τον κωδικό στην οθόνη Λογαριασμός.',
+                },
+                hideEmptyLive: {
+                    title: 'Πιο καθαρή αρχική οθόνη',
+                    body: 'Η ενότητα ζωντανών τουρνουά κρύβεται όταν δεν διεξάγεται κανένα τουρνουά, αφήνοντας τις βαθμολογίες σε πρώτο πλάνο.',
+                },
+                roundColors: {
+                    title: 'Χρώματα ανάμεσα στους γύρους',
+                    body: 'Στα τουρνουά Magic 1v1 συμπληρώνονται τα τελευταία επιβεβαιωμένα χρώματα κάθε παίκτη. Οι αλλαγές μεταφέρονται μπροστά, χωρίς αλλαγή παλιών αγώνων.',
+                },
+                standingsCrash: {
+                    title: 'Διόρθωση κατάταξης τουρνουά',
+                    body: 'Η κατάταξη νοκ-άουτ εμφανίζεται σωστά και για συνδεδεμένους παίκτες κάτω από την πρώτη θέση.',
+                },
+                allTournamentTables: {
+                    title: 'Όλα τα τραπέζια μαζί',
+                    body: 'Οι γύροι τουρνουά δείχνουν πάντα όλα τα τραπέζια. Αφαιρέθηκαν η σύνοψη και το φίλτρο τραπεζιών χωρίς αποτέλεσμα.',
+                },
+                savedPlayerDecks: {
+                    title: 'Οι αποθηκευμένες τράπουλές σου',
+                    body: 'Αποθήκευσε commanders και ήρωες FaB στο προφίλ σου. Εμφανίζονται πρώτοι στις λεπτομέρειες αγώνα, με επιλογή άλλης τράπουλας. Διαχειρίζεσαι τις δικές σου· οι διαχειριστές μπορούν να βοηθήσουν κάθε παίκτη.',
+                },
+                personalLiveCards: {
+                    title: 'Η επόμενη ενέργεια στο τουρνουά',
+                    body: 'Η αρχική δείχνει το τραπέζι, τον αντίπαλο και την κατάσταση αποτελέσματος ή ότι έχεις bye. Οι διοργανωτές ανοίγουν κατευθείαν τα αποτελέσματα για έλεγχο.',
+                },
+                deckHistoryFixes: {
+                    title: 'Συνεπές ιστορικό τράπουλας',
+                    body: 'Στη ρεβάνς επιλέγεις ξανά αποθηκευμένη τράπουλα. Οι αρχειοθετημένες παραμένουν σε παλιούς αγώνες και τα στατιστικά σέβονται την ορατότητα των βαθμολογιών.',
+                },
+                clearerStats: {
+                    title: 'Πιο καθαρά στατιστικά',
+                    body: 'Απλούστερες κάρτες βαθμολογιών και casual κατατάξεις. Οι τράπουλες δείχνουν νίκες, αγώνες και ποσοστό νικών. Βρες τις τράπουλές σου στον Λογαριασμό.',
                 },
                 newGames: {
                     title: 'Twilight Imperium, Dune: Imperium και Κατάν',
@@ -2411,6 +2676,12 @@ export const messages = {
             tipsReset: 'Όλες οι συμβουλές ξανά',
             guides: {
                 app: 'Χρήση της εφαρμογής',
+                home: 'Αρχική και ζωντανά τουρνουά',
+                decks: 'Αποθηκευμένες τράπουλες',
+                stats: 'Ανάγνωση στατιστικών',
+                decksNext: 'Άνοιξε προφίλ παίκτη και επίλεξε Τράπουλες για να ξεκινήσει ο οδηγός.',
+                statsNext:
+                    'Άνοιξε την καρτέλα Στατιστικά μιας βαθμολογίας για να ξεκινήσει ο οδηγός.',
                 tournament: 'Διεξαγωγή τουρνουά',
                 tournamentNext: 'Άνοιξε ένα από τα τουρνουά σου για να ξεκινήσει ο οδηγός',
                 account: 'Ρυθμίσεις',

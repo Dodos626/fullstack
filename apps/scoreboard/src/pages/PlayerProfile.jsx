@@ -32,6 +32,7 @@ import { PlayerForm } from '../forms/PlayerForm';
 import { AccountSheet } from '../forms/AccountSheet';
 import { Icon } from '../components/Icon';
 import { Badges, RecentBadges } from '../components/Badges';
+import { PlayerDecks } from '../components/PlayerDecks';
 
 const streakText = (streak, t) => (streak ? `${streak.count}${t(`result.${streak.type}`)}` : '–');
 
@@ -76,142 +77,166 @@ const Overview = ({ data, onBadges }) => {
 
     return (
         <div className="stack-lg">
-            <Card className={styles.overviewCard}>
-                <Donut
-                    value={overall.wins}
-                    total={overall.games}
-                    label={`${overall.winRate}%`}
-                    sublabel={t('leaderboard.winRate')}
+            <div data-tour="profileSummary">
+                <StatTiles
+                    items={[
+                        { label: t('quick.wins'), value: overall.wins },
+                        { label: t('leaderboard.games'), value: overall.games },
+                        { label: t('leaderboard.winRate'), value: `${overall.winRate}%` },
+                    ]}
                 />
-                <div className="stack grow" style={{ gap: 6 }}>
-                    <div className="spread small">
-                        <span className="muted">{t('leaderboard.record')}</span>
-                        <strong className="tabular">
-                            {overall.wins}-{overall.losses}-{overall.draws}
-                        </strong>
-                    </div>
-                    <SplitBar left={overall.wins} draws={overall.draws} right={overall.losses} />
-                    <div className="spread small">
-                        <span className="muted">{t('leaderboard.form')}</span>
-                        <Form results={overall.form} />
-                    </div>
-                    <div className="spread small">
-                        <span className="muted">{t('leaderboard.points')}</span>
-                        <strong className="tabular">{overall.points}</strong>
-                    </div>
-                </div>
-            </Card>
-
-            <RecentBadges badges={data.badges} onMore={onBadges} />
-
-            <StatTiles
-                items={[
-                    { label: t('leaderboard.games'), value: overall.games },
-                    { label: t('leaderboard.streak'), value: streakText(overall.streak, t) },
-                    { label: t('leaderboard.bestStreak'), value: overall.bestWinStreak },
-                    { label: t('stats.worstStreak'), value: insights.longestLosingStreak },
-                    { label: t('stats.daysPlayed'), value: insights.daysPlayed },
-                    ...(insights.averagePlacement !== null
-                        ? [{ label: t('stats.avgPlace'), value: insights.averagePlacement }]
-                        : []),
-                ]}
-            />
-
-            {(rivals.nemesis || rivals.favouriteOpponent || rivals.mostPlayed) && (
-                <Section title={t('stats.rivals')}>
-                    <div className={styles.rivalGrid}>
-                        <RivalCard
-                            title={t('stats.nemesis')}
-                            icon="skull"
-                            entry={rivals.nemesis}
-                            username={player.username}
-                            tone="danger"
+            </div>
+            {overall.games < 3 && <p className="small muted">{t('decks.smallSample')}</p>}
+            <details>
+                <summary>{t('decks.moreStats')}</summary>
+                <div className="stack-lg" style={{ marginTop: 16 }}>
+                    <Card className={styles.overviewCard}>
+                        <Donut
+                            value={overall.wins}
+                            total={overall.games}
+                            label={`${overall.winRate}%`}
+                            sublabel={t('leaderboard.winRate')}
                         />
-                        <RivalCard
-                            title={t('stats.favourite')}
-                            icon="target"
-                            entry={rivals.favouriteOpponent}
-                            username={player.username}
-                            tone="success"
-                        />
-                        <RivalCard
-                            title={t('stats.mostPlayed')}
-                            icon="swords"
-                            entry={rivals.mostPlayed}
-                            username={player.username}
-                        />
-                    </div>
-                </Section>
-            )}
-
-            {insights.pointsTimeline.length > 1 && (
-                <Section title={t('stats.pointsOverTime')}>
-                    <Card>
-                        <Sparkline points={insights.pointsTimeline} />
+                        <div className="stack grow" style={{ gap: 6 }}>
+                            <div className="spread small">
+                                <span className="muted">{t('leaderboard.record')}</span>
+                                <strong className="tabular">
+                                    {overall.wins}-{overall.losses}-{overall.draws}
+                                </strong>
+                            </div>
+                            <SplitBar
+                                left={overall.wins}
+                                draws={overall.draws}
+                                right={overall.losses}
+                            />
+                            <div className="spread small">
+                                <span className="muted">{t('leaderboard.form')}</span>
+                                <Form results={overall.form} />
+                            </div>
+                            <div className="spread small">
+                                <span className="muted">{t('leaderboard.points')}</span>
+                                <strong className="tabular">{overall.points}</strong>
+                            </div>
+                        </div>
                     </Card>
-                </Section>
-            )}
 
-            <Section title={t('stats.activity')}>
-                <Card>
-                    <Columns
-                        data={insights.monthly}
-                        value={(entry) => entry.games}
-                        label={(entry) => entry.month.slice(5)}
+                    <RecentBadges badges={data.badges} onMore={onBadges} />
+
+                    <StatTiles
+                        items={[
+                            { label: t('leaderboard.games'), value: overall.games },
+                            {
+                                label: t('leaderboard.streak'),
+                                value: streakText(overall.streak, t),
+                            },
+                            { label: t('leaderboard.bestStreak'), value: overall.bestWinStreak },
+                            { label: t('stats.worstStreak'), value: insights.longestLosingStreak },
+                            { label: t('stats.daysPlayed'), value: insights.daysPlayed },
+                            ...(insights.averagePlacement !== null
+                                ? [{ label: t('stats.avgPlace'), value: insights.averagePlacement }]
+                                : []),
+                        ]}
                     />
-                </Card>
-            </Section>
 
-            <Section title={t('stats.byType')}>
-                <Card className="stack">
-                    {Object.entries(insights.byShape).map(([shape, entry]) => (
-                        <Meter
-                            key={shape}
-                            label={`${t(`shape.${shape}`)} · ${entry.wins}/${entry.games}`}
-                            value={entry.winRate}
-                        />
-                    ))}
-                    {Object.keys(insights.byGameType).length > 1 &&
-                        Object.entries(insights.byGameType).map(([gameType, entry]) => (
-                            <Meter
-                                key={gameType}
-                                label={`${label(getGame(gameType)?.name)} · ${entry.wins}/${entry.games}`}
-                                value={entry.winRate}
+                    {(rivals.nemesis || rivals.favouriteOpponent || rivals.mostPlayed) && (
+                        <Section title={t('stats.rivals')}>
+                            <div className={styles.rivalGrid}>
+                                <RivalCard
+                                    title={t('stats.nemesis')}
+                                    icon="skull"
+                                    entry={rivals.nemesis}
+                                    username={player.username}
+                                    tone="danger"
+                                />
+                                <RivalCard
+                                    title={t('stats.favourite')}
+                                    icon="target"
+                                    entry={rivals.favouriteOpponent}
+                                    username={player.username}
+                                    tone="success"
+                                />
+                                <RivalCard
+                                    title={t('stats.mostPlayed')}
+                                    icon="swords"
+                                    entry={rivals.mostPlayed}
+                                    username={player.username}
+                                />
+                            </div>
+                        </Section>
+                    )}
+
+                    {insights.pointsTimeline.length > 1 && (
+                        <Section title={t('stats.pointsOverTime')}>
+                            <Card>
+                                <Sparkline points={insights.pointsTimeline} />
+                            </Card>
+                        </Section>
+                    )}
+
+                    <Section title={t('stats.activity')}>
+                        <Card>
+                            <Columns
+                                data={insights.monthly}
+                                value={(entry) => entry.games}
+                                label={(entry) => entry.month.slice(5)}
                             />
-                        ))}
-                </Card>
-            </Section>
+                        </Card>
+                    </Section>
 
-            {insights.byPodSize.length > 0 && (
-                <Section title={t('stats.podSize')}>
-                    <Card className="stack">
-                        <p className="small muted">{t('stats.podHint')}</p>
-                        {insights.byPodSize.map((pod) => (
-                            <Meter
-                                key={pod.size}
-                                label={`${t('stats.players', { n: pod.size })} · ${pod.wins}/${pod.games} · ${t('stats.avgPlaceShort')} ${pod.averagePlacement}`}
-                                value={pod.winRate}
-                                expected={pod.expectedWinRate}
-                            />
-                        ))}
-                    </Card>
-                </Section>
-            )}
+                    <Section title={t('stats.byType')}>
+                        <Card className="stack">
+                            {Object.entries(insights.byShape).map(([shape, entry]) => (
+                                <Meter
+                                    key={shape}
+                                    label={`${t(`shape.${shape}`)} · ${entry.wins}/${entry.games}`}
+                                    value={entry.winRate}
+                                />
+                            ))}
+                            {Object.keys(insights.byGameType).length > 1 &&
+                                Object.entries(insights.byGameType).map(([gameType, entry]) => (
+                                    <Meter
+                                        key={gameType}
+                                        label={`${label(getGame(gameType)?.name)} · ${entry.wins}/${entry.games}`}
+                                        value={entry.winRate}
+                                    />
+                                ))}
+                        </Card>
+                    </Section>
 
-            {placementTotal > 0 && (
-                <Section title={t('stats.finishes')}>
-                    <Card>
-                        <Columns
-                            data={Object.entries(insights.placements).map(([place, count]) => ({
-                                place,
-                                count,
-                            }))}
-                            value={(entry) => entry.count}
-                            label={(entry) => `#${entry.place}`}
-                        />
-                    </Card>
-                </Section>
-            )}
+                    {insights.byPodSize.length > 0 && (
+                        <Section title={t('stats.podSize')}>
+                            <Card className="stack">
+                                <p className="small muted">{t('stats.podHint')}</p>
+                                {insights.byPodSize.map((pod) => (
+                                    <Meter
+                                        key={pod.size}
+                                        label={`${t('stats.players', { n: pod.size })} · ${pod.wins}/${pod.games} · ${t('stats.avgPlaceShort')} ${pod.averagePlacement}`}
+                                        value={pod.winRate}
+                                        expected={pod.expectedWinRate}
+                                    />
+                                ))}
+                            </Card>
+                        </Section>
+                    )}
+
+                    {placementTotal > 0 && (
+                        <Section title={t('stats.finishes')}>
+                            <Card>
+                                <Columns
+                                    data={Object.entries(insights.placements).map(
+                                        ([place, count]) => ({
+                                            place,
+                                            count,
+                                        })
+                                    )}
+                                    value={(entry) => entry.count}
+                                    label={(entry) => `#${entry.place}`}
+                                />
+                            </Card>
+                        </Section>
+                    )}
+                </div>
+            </details>
         </div>
     );
 };
@@ -325,20 +350,33 @@ export const PlayerProfile = () => {
                             </div>
                         </header>
 
-                        <div className={styles.controls} data-tour="profileActions">
-                            <ButtonLink to={`/vs/${player.username}`} variant="primary">
-                                <Icon name="swords" size={20} />
-                                {t('rivalry.compare')}
-                            </ButtonLink>
-                            {overall && (
-                                <ButtonLink to={`/players/${player.username}/summary`}>
-                                    <Icon name="sparkles" size={20} />
-                                    {t('summary.open')}
+                        {tab !== 'decks' && (
+                            <div className={styles.controls} data-tour="profileActions">
+                                <ButtonLink to={`/vs/${player.username}`} variant="primary">
+                                    <Icon name="swords" size={20} />
+                                    {t('rivalry.compare')}
                                 </ButtonLink>
-                            )}
-                        </div>
+                                {overall && (
+                                    <ButtonLink to={`/players/${player.username}/summary`}>
+                                        <Icon name="sparkles" size={20} />
+                                        {t('summary.open')}
+                                    </ButtonLink>
+                                )}
+                            </div>
+                        )}
 
-                        {!overall ? (
+                        <Tabs
+                            tour="profileSections"
+                            value={tab === 'decks' ? 'decks' : 'profile'}
+                            onChange={(value) => setTab(value === 'decks' ? 'decks' : 'overview')}
+                            tabs={[
+                                { id: 'profile', label: t('player.statsSection') },
+                                { id: 'decks', label: t('decks.title') },
+                            ]}
+                        />
+                        {tab === 'decks' ? (
+                            <PlayerDecks key={player.id} player={player} />
+                        ) : !overall ? (
                             <Empty icon="dice">{t('quick.noGamesYet')}</Empty>
                         ) : (
                             <>

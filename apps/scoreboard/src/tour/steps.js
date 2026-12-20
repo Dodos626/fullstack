@@ -14,6 +14,7 @@
 // version: bump it to show a changed tip again to everyone who has seen it.
 export const TOURS = {
     visitor: {
+        version: 2,
         kind: 'start',
         audience: 'visitor',
         steps: [
@@ -26,7 +27,7 @@ export const TOURS = {
         kind: 'start',
         audience: 'member',
         // Games are recorded inside a leaderboard now; version 2 shows the new tour again.
-        version: 3,
+        version: 4,
         steps: [
             { id: 'record', target: ['leaderboards', 'club'] },
             { id: 'add', target: ['add', 'manage'] },
@@ -52,6 +53,7 @@ export const TOURS = {
         steps: [{ id: 'undo', target: ['undo'] }],
     },
     tournament: {
+        version: 3,
         kind: 'hint',
         audience: 'member',
         // Only once the tournament is running, so every step has something to point at.
@@ -59,17 +61,21 @@ export const TOURS = {
         steps: [
             { id: 'action', target: ['tournamentAction'] },
             { id: 'tables', target: ['tournamentTable'] },
+            // Only Magic 1v1 tables carry this marker.
+            { id: 'colors', target: ['tournamentColors'] },
             { id: 'rounds', target: ['tournamentNext'] },
             { id: 'timer', target: ['tournamentTimer'] },
             { id: 'menu', target: ['pageMenu'] },
         ],
     },
     account: {
+        version: 2,
         kind: 'hint',
         // Visitors come to Account to log in; they can still open it from Guides.
         audience: 'loggedIn',
         requires: 'theme',
         steps: [
+            { id: 'decks', target: ['myDecks'] },
             { id: 'theme', target: ['theme'] },
             { id: 'background', target: ['background'] },
             { id: 'language', target: ['language'] },
@@ -88,11 +94,13 @@ export const TOURS = {
         ],
     },
     profile: {
+        version: 2,
         kind: 'hint',
         audience: 'all',
-        requires: 'profileTabs',
+        requires: 'profileSections',
         steps: [
-            { id: 'tabs', target: ['profileTabs'] },
+            { id: 'tabs', target: ['profileSections'] },
+            { id: 'summary', target: ['profileSummary'] },
             { id: 'actions', target: ['profileActions'] },
         ],
     },
@@ -101,6 +109,34 @@ export const TOURS = {
         audience: 'all',
         requires: 'rivalryPicker',
         steps: [{ id: 'picker', target: ['rivalryPicker'] }],
+    },
+    home: {
+        kind: 'hint',
+        audience: 'all',
+        requires: 'homeLeaderboards',
+        steps: [
+            { id: 'live', target: ['homeLive'] },
+            { id: 'more', target: ['homeMoreLive'] },
+            { id: 'leaderboards', target: ['homeLeaderboards'] },
+        ],
+    },
+    decks: {
+        version: 2,
+        kind: 'hint',
+        audience: 'all',
+        requires: 'playerDecks',
+        steps: [
+            { id: 'collection', target: ['playerDecks'] },
+            { id: 'add', target: ['addDeck'] },
+            { id: 'selection' },
+            { id: 'history' },
+        ],
+    },
+    stats: {
+        kind: 'hint',
+        audience: 'all',
+        requires: 'simpleStats',
+        steps: [{ id: 'summary', target: ['simpleStats'] }, { id: 'more' }],
     },
     rivalryResult: {
         kind: 'hint',

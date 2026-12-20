@@ -108,14 +108,14 @@ const Row = ({ row, mine, unranked, recordLabel, scoreLabel, casual }) => {
                         {row.rank ?? '–'}
                     </span>
                 )}
-                <Movement row={row} />
+                {!casual && <Movement row={row} />}
             </span>
             <span className={styles.who}>
                 <Avatar player={row.player} />
                 <span className={styles.whoText}>
                     <span className={styles.whoName}>
                         {row.player?.displayName || '?'}
-                        {!unranked && <HotStreak streak={row.streak} />}
+                        {!casual && !unranked && <HotStreak streak={row.streak} />}
                         {mine && <span className={styles.youTag}>{t('quick.you')}</span>}
                         {row.dropped && (
                             <span className="small muted"> · {t('tournament.dropped')}</span>
@@ -132,7 +132,11 @@ const Row = ({ row, mine, unranked, recordLabel, scoreLabel, casual }) => {
                         ) : (
                             <>
                                 <span title={t('leaderboard.record')}>
-                                    {recordLabel ? recordLabel(row) : record(row)}
+                                    {casual
+                                        ? t('breakdown.gamesN', { n: row.games })
+                                        : recordLabel
+                                          ? recordLabel(row)
+                                          : record(row)}
                                 </span>
                                 <span>{row.winRate}%</span>
                                 {scoreLabel && row.scoredGames > 0 && (
@@ -146,7 +150,7 @@ const Row = ({ row, mine, unranked, recordLabel, scoreLabel, casual }) => {
                                         ⌀ {row.averageScore} {scoreLabel}
                                     </span>
                                 )}
-                                {row.form?.length > 0 && <Form results={row.form} />}
+                                {!casual && row.form?.length > 0 && <Form results={row.form} />}
                             </>
                         )}
                     </span>
@@ -204,6 +208,7 @@ export const Standings = ({
                         {ahead
                             ? usesPlaces
                                 ? t('quick.behindPlace', {
+                                      n: mine.rank - ahead.rank,
                                       rank: mine.rank - ahead.rank,
                                       name: ahead.player?.firstName || ahead.player?.displayName,
                                   })

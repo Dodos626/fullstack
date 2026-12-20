@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { createContext, useContext, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import styles from './LeaderboardStats.module.css';
-import { Avatar, Chip, ChipRow, Empty, Section, Segmented } from './ui';
+import { Avatar, Button, Chip, ChipRow, Empty, Section, Segmented } from './ui';
 import { MetaValue } from './MetaValue';
 import { useI18n } from '../i18n/I18nContext';
 import { useSearchParam } from '../hooks/useSearchParam';
@@ -9,6 +9,9 @@ import { useSearchParam } from '../hooks/useSearchParam';
 const MIN_GAMES = [1, 3, 5, 10];
 
 const signed = (value) => (value > 0 ? `+${value}` : String(value));
+
+// One "More statistics" switch for the whole Stats tab instead of one per row.
+const Detailed = createContext(false);
 
 const ValueLabel = ({ field, value }) => {
     if (field?.key === 'colors' || field?.key === 'identity') {
@@ -27,6 +30,7 @@ const ValueLabel = ({ field, value }) => {
 // the even-table rate, and the details that game records.
 const ValueRow = ({ entry, field, title }) => {
     const { t } = useI18n();
+    const detailed = useContext(Detailed);
     const expected = entry.expectedWinRate;
     return (
         <li className={styles.row}>
@@ -50,26 +54,35 @@ const ValueRow = ({ entry, field, title }) => {
                 )}
             </div>
             <div className={styles.meta}>
-                <span className="tabular">
-                    {entry.wins}–{entry.draws ? `${entry.draws}–` : ''}
-                    {entry.losses}
-                </span>
+                <span className="tabular">{t('decks.winsN', { n: entry.wins })}</span>
                 <span>{t('breakdown.gamesN', { n: entry.games })}</span>
-                {entry.edge !== null && (
-                    <span
-                        className={`tabular ${entry.edge > 0 ? styles.up : entry.edge < 0 ? styles.down : ''}`}
-                    >
-                        {signed(entry.edge)} {t('breakdown.edgeShort')}
-                    </span>
+                {entry.games < 3 && (
+                    <span title={t('decks.smallSampleNote')}>{t('decks.fewGames')}</span>
                 )}
-                {entry.averagePlacement !== null && (
-                    <span>{t('breakdown.avgPlace', { n: entry.averagePlacement })}</span>
-                )}
-                {entry.averageScore !== null && (
-                    <span>{t('breakdown.avgScore', { n: entry.averageScore })}</span>
-                )}
-                {entry.players > 1 && <span>{t('breakdown.playersN', { n: entry.players })}</span>}
             </div>
+            {detailed && (
+                <div className={styles.meta}>
+                    <span>
+                        {entry.wins}–{entry.losses}–{entry.draws || 0}
+                    </span>
+                    {entry.edge !== null && (
+                        <span
+                            className={`tabular ${entry.edge > 0 ? styles.up : entry.edge < 0 ? styles.down : ''}`}
+                        >
+                            {signed(entry.edge)} {t('breakdown.edgeShort')}
+                        </span>
+                    )}
+                    {entry.averagePlacement !== null && (
+                        <span>{t('breakdown.avgPlace', { n: entry.averagePlacement })}</span>
+                    )}
+                    {entry.averageScore !== null && (
+                        <span>{t('breakdown.avgScore', { n: entry.averageScore })}</span>
+                    )}
+                    {entry.players > 1 && (
+                        <span>{t('breakdown.playersN', { n: entry.players })}</span>
+                    )}
+                </div>
+            )}
         </li>
     );
 };
@@ -314,74 +327,88 @@ export const LeaderboardStats = ({ breakdowns: raw, fields, overview, casual = f
         ...(breakdowns.players.length ? [{ id: 'players', label: t('breakdown.players') }] : []),
     ];
     const current = tabs.find((tab) => tab.id === stat) || tabs[0];
+    const [detailed, setDetailed] = useState(false);
 
     return (
-        <div className="stack-lg">
-            {tabs.length > 1 && (
-                <ChipRow>
-                    {tabs.map((tab) => (
-                        <Chip
-                            key={tab.id}
-                            active={tab.id === current.id}
-                            aria-pressed={tab.id === current.id}
-                            onClick={() => setStat(tab.id === 'overview' ? '' : tab.id)}
-                        >
-                            {tab.label}
-                        </Chip>
-                    ))}
-                </ChipRow>
-            )}
-            {current.id === 'overview' && overview}
-            {current.field && (
-                <ValueList
-                    key={current.id}
-                    casual={casual}
-                    list={breakdowns.fields[current.id]}
-                    field={current.field}
-                />
-            )}
-            {current.id === 'identity' && (
-                <ValueList
-                    casual={casual}
-                    list={breakdowns.identities}
-                    field={{ key: 'identity' }}
-                />
-            )}
-            {current.id === 'matchups' && (
-                <Matchups matchups={breakdowns.matchups} fields={fields} />
-            )}
-            {current.id === 'seats' && (
-                <div className="stack-lg">
-                    {breakdowns.seats.length > 0 && (
-                        <Section title={t('breakdown.seats')}>
-                            <p className="small muted">{t('breakdown.seatHint')}</p>
-                            <ol className={styles.list}>
-                                {breakdowns.seats.map((entry) => (
-                                    <ValueRow
-                                        key={entry.value}
-                                        entry={entry}
-                                        title={t('breakdown.seatN', { n: entry.value })}
-                                    />
-                                ))}
-                            </ol>
-                        </Section>
-                    )}
-                    {breakdowns.tableSizes.length > 1 && (
-                        <Section title={t('breakdown.tableSizes')}>
-                            <ol className={styles.list}>
-                                {breakdowns.tableSizes.map((entry) => (
-                                    <ValueRow
-                                        key={entry.value}
-                                        entry={entry}
-                                        title={t('breakdown.tableSizeN', { n: entry.value })}
-                                    />
-                                ))}
-                            </ol>
-                        </Section>
-                    )}
-                </div>
-            )}
-            {current.id === 'players' && <Players players={breakdowns.players} fields={fields} />}
-        </div>
+        <Detailed.Provider value={detailed}>
+            <div className="stack-lg" data-tour="simpleStats">
+                {tabs.length > 1 && (
+                    <ChipRow>
+                        {tabs.map((tab) => (
+                            <Chip
+                                key={tab.id}
+                                active={tab.id === current.id}
+                                aria-pressed={tab.id === current.id}
+                                onClick={() => setStat(tab.id === 'overview' ? '' : tab.id)}
+                            >
+                                {tab.label}
+                            </Chip>
+                        ))}
+                    </ChipRow>
+                )}
+                {current.id === 'overview' && overview}
+                {current.field && (
+                    <ValueList
+                        key={current.id}
+                        casual={casual}
+                        list={breakdowns.fields[current.id]}
+                        field={current.field}
+                    />
+                )}
+                {current.id === 'identity' && (
+                    <ValueList
+                        casual={casual}
+                        list={breakdowns.identities}
+                        field={{ key: 'identity' }}
+                    />
+                )}
+                {current.id === 'matchups' && (
+                    <Matchups matchups={breakdowns.matchups} fields={fields} />
+                )}
+                {current.id === 'seats' && (
+                    <div className="stack-lg">
+                        {breakdowns.seats.length > 0 && (
+                            <Section title={t('breakdown.seats')}>
+                                <p className="small muted">{t('breakdown.seatHint')}</p>
+                                <ol className={styles.list}>
+                                    {breakdowns.seats.map((entry) => (
+                                        <ValueRow
+                                            key={entry.value}
+                                            entry={entry}
+                                            title={t('breakdown.seatN', { n: entry.value })}
+                                        />
+                                    ))}
+                                </ol>
+                            </Section>
+                        )}
+                        {breakdowns.tableSizes.length > 1 && (
+                            <Section title={t('breakdown.tableSizes')}>
+                                <ol className={styles.list}>
+                                    {breakdowns.tableSizes.map((entry) => (
+                                        <ValueRow
+                                            key={entry.value}
+                                            entry={entry}
+                                            title={t('breakdown.tableSizeN', { n: entry.value })}
+                                        />
+                                    ))}
+                                </ol>
+                            </Section>
+                        )}
+                    </div>
+                )}
+                {current.id === 'players' && (
+                    <Players players={breakdowns.players} fields={fields} />
+                )}
+                {current.id !== 'overview' && current.id !== 'players' && (
+                    <Button
+                        variant="ghost"
+                        aria-pressed={detailed}
+                        onClick={() => setDetailed((value) => !value)}
+                    >
+                        {t(detailed ? 'decks.fewerStats' : 'decks.moreStats')}
+                    </Button>
+                )}
+            </div>
+        </Detailed.Provider>
     );
 };

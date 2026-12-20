@@ -158,7 +158,7 @@
 
 .lbCard {
     display: grid;
-    grid-template-columns: 88px minmax(0, 1fr) auto;
+    grid-template-columns: 48px minmax(0, 1fr);
     align-items: center;
     gap: 12px;
 }

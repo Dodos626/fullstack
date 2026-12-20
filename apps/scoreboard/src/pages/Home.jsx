@@ -25,9 +25,8 @@ import { useSearchParam } from '../hooks/useSearchParam';
 const HOME_LIVE = 3;
 
 const LeaderboardCard = ({ leaderboard }) => {
-    const { t, label, relative } = useI18n();
-    const { getGame, getFormat } = useGames();
-    const game = getGame(leaderboard.gameType);
+    const { t, label } = useI18n();
+    const { getFormat } = useGames();
     const format = getFormat(leaderboard.gameType, leaderboard.format);
     return (
         <Card to={`/${leaderboard.slug}`} className={styles.lbCard} data-tour="leaderboardCard">
@@ -42,8 +41,7 @@ const LeaderboardCard = ({ leaderboard }) => {
                     {leaderboard.name}
                 </strong>
                 <span className="small muted">
-                    {label(game?.shortName || game?.name)} · {label(format?.name)}
-                    {leaderboard.lastPlayedAt ? ` · ${relative(leaderboard.lastPlayedAt)}` : ''}
+                    {label(format?.name)}
                     {!leaderboard.active ? ` · ${t('common.inactive')}` : ''}
                 </span>
                 {leaderboard.mode === 'casual' && (
@@ -51,10 +49,6 @@ const LeaderboardCard = ({ leaderboard }) => {
                         <Badge>{t('leaderboard.casual')}</Badge>
                     </span>
                 )}
-            </span>
-            <span className={styles.lbCount}>
-                <strong>{leaderboard.gameCount}</strong>
-                {t('leaderboard.games').toLowerCase()}
             </span>
         </Card>
     );
@@ -74,7 +68,13 @@ export const Home = () => {
     return (
         <Loadable state={state}>
             {(data) => {
-                const live = data.tournaments.filter((entry) => entry.status === 'live');
+                const live = data.tournaments
+                    .filter((entry) => entry.status === 'live')
+                    .sort(
+                        (a, b) =>
+                            Number(['player', 'bye'].includes(b.personal?.kind)) -
+                            Number(['player', 'bye'].includes(a.personal?.kind))
+                    );
                 const types = games.filter((game) =>
                     data.leaderboards.some((entry) => entry.gameType === game.id)
                 );
@@ -116,103 +116,147 @@ export const Home = () => {
                         <header className={styles.heroCompact}>
                             <h1>{data.club.name}</h1>
                         </header>
-                        <Section title={t('place.live')}>
-                            {live.length ? (
-                                (showAllLive ? live : live.slice(0, HOME_LIVE)).map(
-                                    (tournament) => (
-                                        <Card
-                                            key={tournament.id}
-                                            to={`/tournaments/${tournament.id}`}
-                                            className={styles.liveCard}
-                                        >
-                                            <span className="grow">
-                                                <strong
-                                                    className="ellipsis"
-                                                    style={{ display: 'block' }}
-                                                >
-                                                    {tournament.name}
-                                                </strong>
-                                                <span className="small muted">
-                                                    {tournament.leaderboard.name}
-                                                    {tournament.currentRound > 0 &&
-                                                        ` · ${t('tournament.round', { n: tournament.currentRound })}`}
-                                                </span>
-                                            </span>
-                                            <Badge live>{t('tournament.status.live')}</Badge>
-                                        </Card>
-                                    )
-                                )
-                            ) : (
-                                <Empty icon="swords">{t('home.noLive')}</Empty>
-                            )}
-                            {live.length > HOME_LIVE && (
-                                <Button
-                                    block
-                                    variant="ghost"
-                                    onClick={() => setLiveParam(showAllLive ? '' : 'all')}
-                                    aria-expanded={showAllLive}
-                                    style={{ whiteSpace: 'normal' }}
-                                >
-                                    {showAllLive
-                                        ? t('home.fewerLive')
-                                        : t('home.moreHappening', { n: live.length - HOME_LIVE })}
-                                </Button>
-                            )}
-                        </Section>
-                        <Section title={t('place.leaderboards')}>
-                            {types.length > 1 && (
-                                <ChipRow>
-                                    <Chip
-                                        active={gameType === 'all'}
-                                        aria-pressed={gameType === 'all'}
-                                        onClick={() => setGameType('all')}
-                                    >
-                                        {t('common.all')}
-                                    </Chip>
-                                    {types.map((game) => (
-                                        <Chip
-                                            key={game.id}
-                                            active={gameType === game.id}
-                                            aria-pressed={gameType === game.id}
-                                            onClick={() => setGameType(game.id)}
-                                        >
-                                            <GameMark gameType={game.id} size={16} />
-                                            {label(game.shortName || game.name)}
-                                        </Chip>
-                                    ))}
-                                </ChipRow>
-                            )}
-                            {shown.length ? (
-                                <div className="stack">
-                                    {shown.map((leaderboard) => (
-                                        <LeaderboardCard
-                                            key={leaderboard.id}
-                                            leaderboard={leaderboard}
-                                        />
-                                    ))}
-                                </div>
-                            ) : (
-                                <Empty
-                                    icon="trophy"
-                                    action={
-                                        isAdmin && (
-                                            <Button
-                                                variant="primary"
-                                                onClick={() => openNew('leaderboard')}
+                        {live.length > 0 && (
+                            <Section title={t('place.live')}>
+                                <div data-tour="homeLive">
+                                    {(showAllLive ? live : live.slice(0, HOME_LIVE)).map(
+                                        (tournament) => (
+                                            <Card
+                                                key={tournament.id}
+                                                to={`/tournaments/${tournament.id}`}
+                                                className={styles.liveCard}
                                             >
-                                                {t('place.newLeaderboard')}
-                                            </Button>
+                                                <span className="grow">
+                                                    <strong
+                                                        className="ellipsis"
+                                                        style={{ display: 'block' }}
+                                                    >
+                                                        {tournament.name}
+                                                    </strong>
+                                                    <span className="small muted">
+                                                        {tournament.leaderboard.name}
+                                                        {tournament.currentRound > 0 &&
+                                                            ` · ${t('tournament.round', { n: tournament.currentRound })}`}
+                                                    </span>
+                                                    {tournament.personal?.kind === 'player' && (
+                                                        <span
+                                                            className="stack"
+                                                            style={{ gap: 4, marginTop: 8 }}
+                                                        >
+                                                            <strong className="small">
+                                                                {t('decks.yourTable', {
+                                                                    n:
+                                                                        tournament.personal.table ??
+                                                                        '–',
+                                                                    names: tournament.personal.opponents.join(
+                                                                        ', '
+                                                                    ),
+                                                                })}
+                                                            </strong>
+                                                            <span className="small">
+                                                                {t(
+                                                                    `decks.tableState.${tournament.personal.state}`
+                                                                )}
+                                                            </span>
+                                                        </span>
+                                                    )}
+                                                    {['organiser', 'bye'].includes(
+                                                        tournament.personal?.kind
+                                                    ) && (
+                                                        <strong
+                                                            className="small"
+                                                            style={{
+                                                                display: 'block',
+                                                                marginTop: 8,
+                                                            }}
+                                                        >
+                                                            {t(
+                                                                tournament.personal.kind === 'bye'
+                                                                    ? 'decks.byeRound'
+                                                                    : 'decks.review'
+                                                            )}
+                                                        </strong>
+                                                    )}
+                                                </span>
+                                                <Badge live>{t('tournament.status.live')}</Badge>
+                                            </Card>
                                         )
-                                    }
-                                >
-                                    {t('place.noLeaderboards')}
-                                </Empty>
-                            )}
-                            {data.leaderboards.length > 1 && (
-                                <ButtonLink to="/combined" block>
-                                    {t('place.combinedTitle')}
-                                </ButtonLink>
-                            )}
+                                    )}
+                                    {live.length > HOME_LIVE && (
+                                        <Button
+                                            data-tour="homeMoreLive"
+                                            block
+                                            variant="ghost"
+                                            onClick={() => setLiveParam(showAllLive ? '' : 'all')}
+                                            aria-expanded={showAllLive}
+                                            style={{ whiteSpace: 'normal' }}
+                                        >
+                                            {showAllLive
+                                                ? t('home.fewerLive')
+                                                : t('home.moreHappening', {
+                                                      n: live.length - HOME_LIVE,
+                                                  })}
+                                        </Button>
+                                    )}
+                                </div>
+                            </Section>
+                        )}
+                        <Section title={t('place.leaderboards')}>
+                            <div className="stack" data-tour="homeLeaderboards">
+                                {types.length > 1 && (
+                                    <ChipRow>
+                                        <Chip
+                                            active={gameType === 'all'}
+                                            aria-pressed={gameType === 'all'}
+                                            onClick={() => setGameType('all')}
+                                        >
+                                            {t('common.all')}
+                                        </Chip>
+                                        {types.map((game) => (
+                                            <Chip
+                                                key={game.id}
+                                                active={gameType === game.id}
+                                                aria-pressed={gameType === game.id}
+                                                onClick={() => setGameType(game.id)}
+                                            >
+                                                <GameMark gameType={game.id} size={16} />
+                                                {label(game.shortName || game.name)}
+                                            </Chip>
+                                        ))}
+                                    </ChipRow>
+                                )}
+                                {shown.length ? (
+                                    <div className="stack">
+                                        {shown.map((leaderboard) => (
+                                            <LeaderboardCard
+                                                key={leaderboard.id}
+                                                leaderboard={leaderboard}
+                                            />
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <Empty
+                                        icon="trophy"
+                                        action={
+                                            isAdmin && (
+                                                <Button
+                                                    variant="primary"
+                                                    onClick={() => openNew('leaderboard')}
+                                                >
+                                                    {t('place.newLeaderboard')}
+                                                </Button>
+                                            )
+                                        }
+                                    >
+                                        {t('place.noLeaderboards')}
+                                    </Empty>
+                                )}
+                                {data.leaderboards.length > 1 && (
+                                    <ButtonLink to="/combined" block>
+                                        {t('place.combinedTitle')}
+                                    </ButtonLink>
+                                )}
+                            </div>
                         </Section>
                         {isAdmin && (
                             <ClubForm

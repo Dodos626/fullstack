@@ -201,7 +201,11 @@ export const rematchState = (start, rematch) => ({
     ...start,
     shape: rematch.shape,
     players: rematch.participants.map((entry) => entry.player),
-    participantMeta: byPlayer(rematch.participants, (entry) => entry.meta || {}),
+    participantMeta: byPlayer(rematch.participants, (entry) =>
+        Object.fromEntries(
+            Object.entries(entry.meta || {}).filter(([key]) => key !== 'savedDeckId')
+        )
+    ),
     prefilled: byPlayer(
         rematch.participants,
         () => true,

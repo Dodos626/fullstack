@@ -13,6 +13,7 @@ import { useGames } from '../games/GamesContext';
 import { useApi } from '../hooks/useApi';
 import { StepBar } from '../components/Steps';
 import { MetaValue } from '../components/MetaValue';
+import { tournamentColors } from '../games/tournamentDetails';
 
 // Result of a paired 1v1 tournament table. Best of 1 (and Flesh and Blood, always a
 // single game) is one tap: who won, or a draw. Best of 3 or 5 records the winner of each
@@ -23,6 +24,7 @@ const MatchResultSheetBody = ({
     open,
     game,
     leaderboard,
+    rounds = [],
     bestOf = 1,
     report,
     needsWinner,
@@ -39,16 +41,25 @@ const MatchResultSheetBody = ({
     const suggestions = useApi(`/scoreboard/leaderboards/${leaderboard.id}/suggestions`);
     const [step, setStep] = useState(0);
     const [results, setResults] = useState(() => game.participants.map((entry) => entry.result));
-    const [details, setDetails] = useState(() => ({
-        shape: '1v1',
-        meta: game.meta || {},
-        participantMeta: Object.fromEntries(
-            game.participants.map((entry) => [entry.playerId, entry.meta || {}])
-        ),
-        prefilled: {},
-        cleared: {},
-        scores: {},
-    }));
+    const [details, setDetails] = useState(() => {
+        const carried = leaderboard.gameType === 'mtg' ? tournamentColors(game, rounds) : {};
+        return {
+            shape: '1v1',
+            meta: game.meta || {},
+            participantMeta: Object.fromEntries(
+                game.participants.map((entry) => [
+                    entry.playerId,
+                    {
+                        ...(entry.meta || {}),
+                        ...(carried[entry.playerId] ? { colors: carried[entry.playerId] } : {}),
+                    },
+                ])
+            ),
+            prefilled: Object.fromEntries(Object.keys(carried).map((id) => [id, true])),
+            cleared: {},
+            scores: {},
+        };
+    });
     const updateDetails = (patch) =>
         setDetails((current) => ({
             ...current,

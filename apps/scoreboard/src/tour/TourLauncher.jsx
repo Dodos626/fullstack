@@ -9,6 +9,7 @@ import { START_TOURS, TOURS } from './steps';
 import { LATEST_VERSION, RELEASES, compareVersions } from './releases';
 import { findTarget } from './target';
 import { isPhone, isStandalone, promptInstall } from './install';
+import { guideDestination } from './destinations';
 
 // Tips and What's new only download when one is due.
 const Tour = lazy(() => import('./Tour').then((module) => ({ default: module.Tour })));
@@ -39,7 +40,7 @@ export const releaseItems = (since, { canEdit, isAdmin }) =>
 // most one tip per page visit unless it follows from what the user just did.
 export const TourLauncher = ({ startPage, hintsOnly }) => {
     const { t } = useI18n();
-    const { loading, isLoggedIn, canEdit, isAdmin } = useAuth();
+    const { loading, isLoggedIn, canEdit, isAdmin, me } = useAuth();
     const { club, canRecord } = useActions();
     const navigate = useNavigate();
     const toast = useToast();
@@ -115,6 +116,7 @@ export const TourLauncher = ({ startPage, hintsOnly }) => {
                     return closedOn !== visit;
                 }
                 const tour = TOURS[group.ids[0]];
+                if (tour.requires && !findTarget([tour.requires])) return false;
                 if (!group.replay && closedOn === visit && !tour.followUp) {
                     return false;
                 }
@@ -165,9 +167,13 @@ export const TourLauncher = ({ startPage, hintsOnly }) => {
                     onShow={(item) => {
                         close();
                         replayTips(item.guide);
-                        if (item.to) {
-                            navigate(item.to);
-                        }
+                        if (!item.to) return;
+                        const { to, note } = guideDestination(item.to, {
+                            me,
+                            leaderboards: club.data?.leaderboards,
+                        });
+                        if (to) navigate(to);
+                        if (note) toast(t(note));
                     }}
                 />
             </Suspense>

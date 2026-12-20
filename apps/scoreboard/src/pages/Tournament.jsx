@@ -46,14 +46,7 @@ import { shareOrDownload, slugify } from '../share/share';
 import { tournamentResultImage } from '../share/images';
 import { ReportSheet } from '../forms/ReportSheet';
 import { useCountdown } from '../hooks/useCountdown';
-import {
-    myTableIn,
-    openTables,
-    reportOf,
-    reportStateFor,
-    reporterName,
-    seatOf,
-} from '../games/report';
+import { myTableIn, reportOf, reportStateFor, reporterName, seatOf } from '../games/report';
 
 // The one main action for the tournament's current state, plus the round timer.
 // Less common actions (re-pair, end early, reopen) live in the page's "⋯" menu.
@@ -197,7 +190,7 @@ const Controls = ({ data, busy, update, pair, finish }) => {
 // One paired table: players in seat order with the result once entered. In 1v1 the first
 // player listed is the higher-ranked one, who chooses to play or draw; in pods Seat 1
 // starts. Members tap a table to enter its result; players tap their own to report it.
-const PairingCard = ({ game, round, canEdit, playerId, live, tag, onOpen }) => {
+const PairingCard = ({ game, round, canEdit, playerId, live, tag, colors, onOpen }) => {
     const { t } = useI18n();
     const done = game.status === 'completed';
     const report = reportOf(game);
@@ -214,7 +207,14 @@ const PairingCard = ({ game, round, canEdit, playerId, live, tag, onOpen }) => {
                 <strong>{game.tableNumber}</strong>
                 {tag && <span className={tstyles.matchTag}>{tag}</span>}
             </span>
-            <span className={tstyles.tablePlayers}>
+            <span
+                className={tstyles.tablePlayers}
+                data-tour={
+                    colors && game.shape === '1v1' && (canEdit || reportable)
+                        ? 'tournamentColors'
+                        : undefined
+                }
+            >
                 {game.shape === '1v1' ? (
                     <span className={tstyles.versus}>
                         {game.participants.map((entry, index) => (
@@ -401,35 +401,6 @@ const YourTable = ({ game, tournament, serverTime, playerId, onOpen }) => {
     );
 };
 
-// Organiser's view of the current round: how many tables still need a result, with a
-// tap to show only those.
-const OpenTablesSummary = ({ round, filtered, onToggle }) => {
-    const { t } = useI18n();
-    const { open, unreported, waiting, disputed } = openTables(round);
-    if (!open.length && !filtered) {
-        return null;
-    }
-    const parts = [
-        unreported && t('report.countUnreported', { n: unreported }),
-        waiting && t('report.countWaiting', { n: waiting }),
-        disputed && t('report.countDisputed', { n: disputed }),
-    ].filter(Boolean);
-    return (
-        <button
-            type="button"
-            className={`${tstyles.openSummary} ${disputed ? tstyles.openSummaryAlert : ''}`}
-            aria-pressed={filtered}
-            onClick={onToggle}
-        >
-            <Icon name={disputed ? 'shield' : 'hourglass'} size={18} />
-            <span>{parts.join(' · ') || t('report.noOpenTables')}</span>
-            <span className={tstyles.openSummaryAction}>
-                {filtered ? t('report.showAll') : t('report.showOpen')}
-            </span>
-        </button>
-    );
-};
-
 // Opens the live screen: full-screen TV mode on a big screen, the live view on a phone.
 const LiveScreenLink = ({ id }) => {
     const { t } = useI18n();
@@ -543,7 +514,6 @@ export const Tournament = () => {
     const [openGame, setOpenGame] = useState(null);
     // A player's own table: { game, mode: 'report' | 'review' }; organisers review reports too.
     const [reporting, setReporting] = useState(null);
-    const [onlyOpen, setOnlyOpen] = useState(false);
     const [busy, setBusy] = useState(false);
     usePageLeaderboard(state.data?.leaderboard.id);
     useTitle(state.data?.tournament.name || '');
@@ -852,24 +822,6 @@ export const Tournament = () => {
                             />
                         )}
 
-                        {canEdit && auto && live && currentRound && (
-                            <>
-                                <OpenTablesSummary
-                                    round={currentRound}
-                                    filtered={onlyOpen}
-                                    onToggle={() => {
-                                        setOnlyOpen((value) => !value);
-                                        setTab('rounds');
-                                    }}
-                                />
-                                {onlyOpen && (
-                                    <Button size="small" onClick={() => setOnlyOpen(false)}>
-                                        {t('report.showAll')}
-                                    </Button>
-                                )}
-                            </>
-                        )}
-
                         {auto && tournament.status !== 'draft' && (
                             <StageFlow
                                 bracket={data.bracket}
@@ -927,20 +879,7 @@ export const Tournament = () => {
                                     <Empty icon="swords">{t('tournament.noTables')}</Empty>
                                 )}
                                 {[...data.rounds].reverse().map((round) => {
-                                    const shown =
-                                        onlyOpen && canEdit
-                                            ? round.games.filter(
-                                                  (game) => game.status !== 'completed'
-                                              )
-                                            : round.games;
-                                    if (
-                                        onlyOpen &&
-                                        canEdit &&
-                                        !shown.length &&
-                                        round.games.some((game) => game.status !== 'completed')
-                                    ) {
-                                        return null;
-                                    }
+                                    const shown = round.games;
                                     const done = round.games.filter(
                                         (game) => game.status === 'completed'
                                     ).length;
@@ -988,6 +927,7 @@ export const Tournament = () => {
                                                                 t
                                                             )
                                                         }
+                                                        colors={leaderboard.gameType === 'mtg'}
                                                         onOpen={openTable}
                                                     />
                                                 ) : (
@@ -1014,11 +954,6 @@ export const Tournament = () => {
                                         </Section>
                                     );
                                 })}
-                                {onlyOpen &&
-                                    data.rounds.length > 0 &&
-                                    data.rounds.every((round) =>
-                                        round.games.every((game) => game.status === 'completed')
-                                    ) && <Empty>{t('report.noOpenTables')}</Empty>}
                                 {canEdit &&
                                     !auto &&
                                     unseated.length > 0 &&
@@ -1102,6 +1037,7 @@ export const Tournament = () => {
                                 report
                                 game={reportGame}
                                 bestOf={data.structure.bestOf || 1}
+                                rounds={data.rounds}
                                 leaderboard={leaderboard}
                                 needsWinner={needsWinner(reportGame)}
                                 onClose={() => setReporting(null)}
@@ -1146,6 +1082,7 @@ export const Tournament = () => {
                                         open
                                         game={openGame}
                                         bestOf={data.structure.bestOf || 1}
+                                        rounds={data.rounds}
                                         leaderboard={leaderboard}
                                         needsWinner={needsWinner(openGame)}
                                         onClose={() => setOpenGame(null)}

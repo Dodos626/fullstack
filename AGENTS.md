@@ -18,3 +18,17 @@ number yourself. Then:
    cached app.
 
 Account → Versions lists every version and its changes.
+
+## Scoreboard tutorials
+
+For every new feature or changed user flow, review the tutorials as part of the release:
+
+1. Update affected guides in `apps/scoreboard/src/tour/steps.js`, or create a guide when
+   the feature needs a new explanation. Bump an existing guide's `version` when its flow changes.
+2. Add or update tutorial text in English and Greek in `src/i18n/messages.js`.
+3. Keep `data-tour` targets accurate, including empty states and mobile layouts. Never
+   start a contextual guide on a page where its required target is missing.
+4. Make guides replayable from Account → Guides. Link relevant What's new items to
+   guides with working destinations; player-specific destinations must resolve for the viewer.
+5. Verify the announcement, guide launch/replay, and dismissal. Explain the new feature
+   in the release notes even when a separate tutorial is unnecessary.

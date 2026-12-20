@@ -6,6 +6,7 @@ const {
     ScoreboardLeaderboard,
     ScoreboardPlayer,
     ScoreboardTournament,
+    ScoreboardDeck,
 } = require('../../../models');
 const { getGame, getFormat, parseMeta, exclusiveErrors, shapesFor } = require('../games');
 const { normalizeResults, placeByScore, validateLineup } = require('../scoreboard.results');
@@ -14,6 +15,7 @@ const { HttpError, notFound } = require('../scoreboard.errors');
 const { assertReport, reportPayload } = require('../scoreboard.report');
 const { serializeGame, gameIncludes, audit, canManage, isScoreboardAdmin } = require('./shared');
 const { newBadgesForGame } = require('./badges.service');
+const { assertDeckSelection } = require('../scoreboard.decks');
 
 const loadGame = (id, options = {}) =>
     ScoreboardGame.findByPk(id, { include: gameIncludes(), ...options });
@@ -33,7 +35,7 @@ const prepareGame = async (
     leaderboard,
     input,
     transaction,
-    { tournament = null, previousShape } = {}
+    { tournament = null, previousShape, previousParticipants = [] } = {}
 ) => {
     const inTournament = Boolean(tournament);
     const definition = getGame(leaderboard.gameType);
@@ -80,6 +82,31 @@ const prepareGame = async (
             meta: parsed.meta,
         };
     });
+
+    // Validate ownership and format, retaining the submitted historical snapshot.
+    const deckIds = input.participants.map((entry) => entry.meta?.savedDeckId ?? null);
+    if (deckIds.some((deckId) => deckId !== null && (!Number.isInteger(deckId) || deckId <= 0)))
+        throw new HttpError(400, 'Invalid saved deck');
+    const wanted = [...new Set(deckIds.filter((deckId) => deckId !== null))];
+    if (wanted.length) {
+        const decks = new Map(
+            (await ScoreboardDeck.findAll({ where: { id: wanted }, transaction })).map((deck) => [
+                deck.id,
+                deck,
+            ])
+        );
+        for (const [index, participant] of participants.entries()) {
+            const savedDeckId = deckIds[index];
+            if (savedDeckId === null) continue;
+            assertDeckSelection(
+                decks.get(savedDeckId),
+                participant,
+                leaderboard,
+                previousParticipants
+            );
+            participant.meta.savedDeckId = savedDeckId;
+        }
+    }
 
     errors.push(
         ...exclusiveErrors(
@@ -301,6 +328,7 @@ const writeGame = async (req, game, input, transaction, { action = 'update', ext
     const prepared = await prepareGame(game.leaderboard, input, transaction, {
         tournament,
         previousShape: game.shape,
+        previousParticipants: action === 'confirm' ? input.participants : game.participants,
     });
     if (extraMeta) {
         Object.assign(prepared.meta, extraMeta);

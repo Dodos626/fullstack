@@ -21,6 +21,8 @@ import { useSubmit } from '../forms/useSubmit';
 import { BACKGROUNDS, THEMES, useTheme } from '../theme/ThemeContext';
 import { Icon } from '../components/Icon';
 import { replayTips, resetTips } from '../tour/storage';
+import { guideDestination } from '../tour/destinations';
+import { useActions } from '../actions/ActionsContext';
 import { isPhone, isStandalone } from '../tour/install';
 import { LATEST_VERSION, RELEASES } from '../tour/releases';
 
@@ -157,6 +159,7 @@ const Guides = () => {
     const toast = useToast();
     const navigate = useNavigate();
     const { me, canEdit, isAdmin } = useAuth();
+    const { club } = useActions();
     // Replays the guide and goes to where it shows; page guides start the next time the
     // page is opened.
     const go = (ids, to) => {
@@ -169,7 +172,17 @@ const Guides = () => {
         replayTips(...ids);
         toast(t(message));
     };
+    const goTo = (ids, target) => {
+        const { to, note } = guideDestination(target, {
+            me,
+            leaderboards: club.data?.leaderboards,
+        });
+        return to ? go(ids, to) : later(ids, note);
+    };
     const guides = [
+        { id: 'home', icon: 'trophy', run: () => go(['home'], '/') },
+        { id: 'decks', icon: 'cards', run: () => goTo(['decks'], 'my-decks') },
+        { id: 'stats', icon: 'chart', run: () => goTo(['stats'], 'leaderboard-stats') },
         { id: 'app', icon: 'compass', run: () => go([canEdit ? 'member' : 'visitor'], '/') },
         { id: 'account', icon: 'palette', run: () => go(['account']) },
         {
@@ -474,7 +487,17 @@ export const Account = () => {
                     {!canEdit && <p className="small muted">{t('auth.notMember')}</p>}
                     {me.player && (
                         <Link to={`/players/${me.player.username}`} className="small">
-                            @{me.player.username}
+                            {t('decks.myProfile')}
+                            <Icon name="arrowRight" size={16} />
+                        </Link>
+                    )}
+                    {me.player && (
+                        <Link
+                            data-tour="myDecks"
+                            to={`/players/${me.player.username}?tab=decks`}
+                            className="small"
+                        >
+                            {t('decks.myDecks')}
                             <Icon name="arrowRight" size={16} />
                         </Link>
                     )}
