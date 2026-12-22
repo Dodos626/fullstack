@@ -14,6 +14,8 @@ module.exports = {
             defaultShape: '1v1',
             points: matchPoints,
             deck: { fields: ['hero'], label: ['hero'] },
+            // Life counter: until a hero is picked; then the hero's own life.
+            life: { start: 40, seats: 2, fromHero: true },
         },
         {
             id: 'blitz',
@@ -22,6 +24,7 @@ module.exports = {
             defaultShape: '1v1',
             points: matchPoints,
             deck: { fields: ['hero'], label: ['hero'] },
+            life: { start: 20, seats: 2, fromHero: true },
         },
     ],
     tournamentKinds: [

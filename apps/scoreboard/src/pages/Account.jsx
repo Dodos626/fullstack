@@ -250,6 +250,11 @@ const Guides = () => {
         },
         { id: 'rivalry', icon: 'swords', run: () => go(['rivalry', 'rivalryResult'], '/vs') },
         canEdit && {
+            id: 'lifeCounter',
+            icon: 'heart',
+            run: () => goTo(['lifeCounter'], 'life-counter'),
+        },
+        canEdit && {
             id: 'tournament',
             icon: 'flame',
             run: () => goTo(['tournament'], 'live-tournament'),

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import styles from '../pages.module.css';
 import tstyles from '../Tournament.module.css';
@@ -30,6 +30,10 @@ import { RoundsTab } from './RoundsTab';
 import { Tiebreakers } from './Tiebreakers';
 import { TournamentSheets } from './TournamentSheets';
 import { useTournamentActions } from './useTournamentActions';
+import { useActions } from '../../actions/ActionsContext';
+import { useLife } from '../../life/LifeContext';
+import { lifeSetup, tableMeta, tableSeats } from '../../life/setup';
+import { useTableHandoff } from '../../life/useTableHandoff';
 
 const DRAFT_CLASSES = { pods: tstyles.pods, pod: tstyles.podCard, seat: tstyles.seat };
 
@@ -88,6 +92,48 @@ export const Tournament = () => {
     const [sheet, setSheet] = useState(null);
     const actions = useTournamentActions(id, state);
     const { busy, setBusy, update, pair, finish } = actions;
+    const life = useLife();
+    const { leaderboards } = useActions();
+    const loaded = state.data;
+    const canEditLoaded = loaded ? canManageEntity(loaded.tournament) : false;
+    const { setOpenGame, setReporting } = actions;
+    useTableHandoff(loaded, {
+        canEdit: canEditLoaded,
+        openResult: setOpenGame,
+        openReport: useCallback((game) => setReporting({ game, mode: 'report' }), [setReporting]),
+        openReview: useCallback((game) => setReporting({ game, mode: 'review' }), [setReporting]),
+    });
+    // Rules of a life counter game at a table, or null (board games, team tables).
+    const lifeForTable = (data, game) => {
+        const board =
+            leaderboards.find((entry) => entry.id === data.leaderboard.id) || data.leaderboard;
+        return game
+            ? lifeSetup(board, getFormat(data.leaderboard.gameType, data.leaderboard.format), {
+                  table: game,
+                  bestOf: data.structure.bestOf || 1,
+              })
+            : null;
+    };
+    const playTable = (data, game) => {
+        const setup = lifeForTable(data, game);
+        if (!setup) return;
+        const seats = tableSeats(game);
+        // The open result sheet closes; the counter takes over.
+        actions.setOpenGame(null);
+        actions.setReporting(null);
+        life.start({
+            leaderboard: data.leaderboard,
+            ...setup,
+            players: seats.map((entry) => entry.player),
+            metas: seats.map(tableMeta),
+            tournament: data.tournament,
+            game,
+            needsWinner:
+                ['elim', 'cut'].includes(
+                    data.rounds.find((entry) => entry.round === game.round)?.phase
+                ) && game.shape === '1v1',
+        });
+    };
     usePageLeaderboard(state.data?.leaderboard.id);
     useTitle(state.data?.tournament.name || '');
 
@@ -316,6 +362,11 @@ export const Tournament = () => {
                                 view={view}
                                 onOpenTable={openTable}
                                 onAddTable={() => setSheet('table')}
+                                onLifeCounter={
+                                    view.myTable && lifeForTable(data, view.myTable)
+                                        ? () => playTable(data, view.myTable)
+                                        : null
+                                }
                             />
                         )}
                         {tab === 'bracket' && (
@@ -383,6 +434,8 @@ export const Tournament = () => {
                             sheet={sheet}
                             setSheet={setSheet}
                             actions={actions}
+                            onLifeCounter={live ? (game) => playTable(data, game) : null}
+                            canLifeCounter={(game) => Boolean(lifeForTable(data, game))}
                         />
                     </div>
                 );

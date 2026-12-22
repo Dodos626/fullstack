@@ -20,6 +20,7 @@ export const RoundsTab = ({
     view: { auto, canEdit, live, playerId, myTable, currentRound, unseated },
     onOpenTable,
     onAddTable,
+    onLifeCounter,
 }) => {
     const { t } = useI18n();
     const { tournament, leaderboard } = data;
@@ -37,6 +38,7 @@ export const RoundsTab = ({
                     serverTime={data.serverTime}
                     playerId={playerId}
                     onOpen={onOpenTable}
+                    onLifeCounter={onLifeCounter}
                 />
             )}
             {canEdit && tournament.status !== 'finished' && !auto && (

@@ -9,6 +9,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Arakni, 5L!p3d 7hRu 7h3 cR4X',
@@ -18,6 +19,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 38,
     },
     {
         name: 'Arakni, Huntsman',
@@ -27,6 +29,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 40,
     },
     {
         name: 'Arakni, Marionette',
@@ -36,6 +39,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: true,
+        health: 40,
     },
     {
         name: 'Arakni, Solitary Confinement',
@@ -45,6 +49,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 19,
     },
     {
         name: 'Arakni, Web of Deceit',
@@ -54,6 +59,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Aurora',
@@ -63,6 +69,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Aurora, Emissary of Lightning',
@@ -72,6 +79,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Aurora, Legacy of Tempest',
@@ -81,6 +89,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 40,
     },
     {
         name: 'Aurora, Shooting Star',
@@ -90,6 +99,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: true,
+        health: 40,
     },
     {
         name: 'Azalea',
@@ -99,6 +109,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Azalea, Ace in the Hole',
@@ -108,6 +119,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: true,
+        health: 40,
     },
     {
         name: 'Baalghor, Omen of the End',
@@ -117,6 +129,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 33,
     },
     {
         name: 'Benji, the Piercing Wind',
@@ -126,6 +139,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 17,
     },
     {
         name: 'Betsy',
@@ -135,6 +149,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Betsy, Skin in the Game',
@@ -144,6 +159,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 40,
     },
     {
         name: 'Blaze, Firemind',
@@ -153,6 +169,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 17,
     },
     {
         name: 'Bolfar, Bear Hands',
@@ -162,6 +179,7 @@ module.exports = [
         cc: false,
         blitz: false,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Boltyn',
@@ -171,6 +189,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Bravo',
@@ -180,6 +199,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Bravo, Flattering Showman',
@@ -189,6 +209,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Bravo, Showstopper',
@@ -198,6 +219,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 40,
     },
     {
         name: 'Bravo, Star of the Show',
@@ -207,6 +229,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: true,
+        health: 40,
     },
     {
         name: 'Brevant, Civic Protector',
@@ -216,6 +239,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Briar',
@@ -225,6 +249,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: true,
+        health: 20,
     },
     {
         name: 'Briar, Warden of Thorns',
@@ -234,6 +259,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: true,
+        health: 40,
     },
     {
         name: 'Brutus, Summa Rudis',
@@ -243,6 +269,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Chane',
@@ -252,6 +279,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: true,
+        health: 20,
     },
     {
         name: 'Chane, Bound by Shadow',
@@ -261,6 +289,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: true,
+        health: 40,
     },
     {
         name: 'Cindra',
@@ -270,6 +299,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Cindra, Dracai of Retribution',
@@ -279,6 +309,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: true,
+        health: 40,
     },
     {
         name: 'Dash',
@@ -288,6 +319,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: true,
+        health: 20,
     },
     {
         name: 'Dash I/O',
@@ -297,6 +329,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: true,
+        health: 36,
     },
     {
         name: 'Dash, Database',
@@ -306,6 +339,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 18,
     },
     {
         name: 'Dash, Inventor Extraordinaire',
@@ -315,6 +349,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: true,
+        health: 40,
     },
     {
         name: 'Data Doll MKII',
@@ -324,6 +359,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Dorinthea',
@@ -333,6 +369,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Dorinthea Ironsong',
@@ -342,6 +379,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 40,
     },
     {
         name: 'Dorinthea, Quicksilver Prodigy',
@@ -351,6 +389,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Dr. Mortimer',
@@ -360,6 +399,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Dr. Mortimer, Blight of the Pits',
@@ -369,6 +409,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 40,
     },
     {
         name: 'Dromai',
@@ -378,6 +419,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Dromai, Ash Artist',
@@ -387,6 +429,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: true,
+        health: 40,
     },
     {
         name: 'Emperor, Dracai of Aesir',
@@ -396,6 +439,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 15,
     },
     {
         name: 'Enigma',
@@ -405,6 +449,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Enigma, Ledger of Ancestry',
@@ -414,6 +459,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: true,
+        health: 40,
     },
     {
         name: 'Enigma, New Moon',
@@ -423,6 +469,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Fai',
@@ -432,6 +479,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Fai, Rising Rebellion',
@@ -441,6 +489,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: true,
+        health: 40,
     },
     {
         name: 'Fang',
@@ -450,6 +499,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Fang, Dracai of Blades',
@@ -459,6 +509,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 40,
     },
     {
         name: 'Fightmaster Kox',
@@ -468,6 +519,7 @@ module.exports = [
         cc: false,
         blitz: false,
         livingLegend: false,
+        health: 19,
     },
     {
         name: 'Florian',
@@ -477,6 +529,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Florian, Rotwood Harbinger',
@@ -486,6 +539,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: true,
+        health: 40,
     },
     {
         name: 'Frankie, Make Ends Meat',
@@ -495,6 +549,7 @@ module.exports = [
         cc: false,
         blitz: false,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Genis Wotchuneed',
@@ -504,6 +559,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Gravy Bones',
@@ -513,6 +569,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Gravy Bones, Shipwrecked Looter',
@@ -522,6 +579,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 40,
     },
     {
         name: 'Groundbreaker Crix',
@@ -531,6 +589,7 @@ module.exports = [
         cc: false,
         blitz: false,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Hala',
@@ -540,6 +599,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Hala, Bladesaint of the Vow',
@@ -549,6 +609,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 40,
     },
     {
         name: 'Ira, Crimson Haze',
@@ -558,6 +619,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: true,
+        health: 20,
     },
     {
         name: 'Ira, Scarlet Revenger',
@@ -567,6 +629,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 40,
     },
     {
         name: 'Iyslander',
@@ -576,6 +639,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: true,
+        health: 18,
     },
     {
         name: 'Iyslander, Stormbind',
@@ -585,6 +649,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: true,
+        health: 36,
     },
     {
         name: 'Jarl Vetreiði',
@@ -594,6 +659,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 40,
     },
     {
         name: 'Kano',
@@ -603,6 +669,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: true,
+        health: 15,
     },
     {
         name: 'Kano, Dracai of Aether',
@@ -612,6 +679,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: true,
+        health: 30,
     },
     {
         name: 'Kassai',
@@ -621,6 +689,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Kassai of the Golden Sand',
@@ -630,6 +699,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: true,
+        health: 40,
     },
     {
         name: 'Kassai, Cintari Sellsword',
@@ -639,6 +709,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: true,
+        health: 20,
     },
     {
         name: 'Katsu',
@@ -648,6 +719,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Katsu, the Wanderer',
@@ -657,6 +729,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 40,
     },
     {
         name: 'Kavdaen, Trader of Skins',
@@ -666,6 +739,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Kayo',
@@ -675,6 +749,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Kayo, Armed and Dangerous',
@@ -684,6 +759,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: true,
+        health: 40,
     },
     {
         name: 'Kayo, Berserker Runt',
@@ -693,6 +769,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 19,
     },
     {
         name: 'Kayo, Strong-arm',
@@ -702,6 +779,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Kayo, Underhanded Cheat',
@@ -711,6 +789,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 40,
     },
     {
         name: 'Killjoy, the Crooked Blade',
@@ -720,6 +799,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Levia',
@@ -729,6 +809,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Levia, Shadowborn Abomination',
@@ -738,6 +819,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 40,
     },
     {
         name: 'Lexi',
@@ -747,6 +829,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Lexi, Livewire',
@@ -756,6 +839,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: true,
+        health: 40,
     },
     {
         name: 'Lyath Goldmane',
@@ -765,6 +849,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Lyath Goldmane, Vile Savant',
@@ -774,6 +859,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 40,
     },
     {
         name: 'Marlynn',
@@ -783,6 +869,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Marlynn, Treasure Hunter',
@@ -792,6 +879,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 40,
     },
     {
         name: "Maxx 'The Hype' Nitro",
@@ -801,6 +889,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 40,
     },
     {
         name: 'Maxx Nitro',
@@ -810,6 +899,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Melody, Sing-along',
@@ -819,6 +909,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Nuu',
@@ -828,6 +919,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Nuu, Alluring Desire',
@@ -837,6 +929,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: true,
+        health: 40,
     },
     {
         name: 'Oldhim',
@@ -846,6 +939,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: true,
+        health: 20,
     },
     {
         name: 'Oldhim, Grandfather of Eternity',
@@ -855,6 +949,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: true,
+        health: 40,
     },
     {
         name: 'Olympia',
@@ -864,6 +959,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Olympia, Prized Fighter',
@@ -873,6 +969,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 40,
     },
     {
         name: 'Oscilio',
@@ -882,6 +979,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 18,
     },
     {
         name: 'Oscilio, Constella Intelligence',
@@ -891,6 +989,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: true,
+        health: 36,
     },
     {
         name: 'Oscilio, Forked Continuum',
@@ -900,6 +999,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 38,
     },
     {
         name: 'Oscilio, Scion of the Third Age',
@@ -909,6 +1009,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 19,
     },
     {
         name: 'Pleiades',
@@ -918,6 +1019,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Pleiades, Superstar',
@@ -927,6 +1029,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 40,
     },
     {
         name: 'Prism',
@@ -936,6 +1039,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Prism, Advent of Thrones',
@@ -945,6 +1049,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 16,
     },
     {
         name: 'Prism, Awakener of Sol',
@@ -954,6 +1059,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: true,
+        health: 32,
     },
     {
         name: 'Prism, Sculptor of Arc Light',
@@ -963,6 +1069,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: true,
+        health: 40,
     },
     {
         name: 'Professor Teklovossen',
@@ -972,6 +1079,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Puffin',
@@ -981,6 +1089,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Puffin, Hightail',
@@ -990,6 +1099,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 40,
     },
     {
         name: 'Reya, the Unyielding',
@@ -999,6 +1109,7 @@ module.exports = [
         cc: false,
         blitz: false,
         livingLegend: false,
+        health: 21,
     },
     {
         name: 'Rhinar',
@@ -1008,6 +1119,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: true,
+        health: 20,
     },
     {
         name: 'Rhinar, Reckless Rampage',
@@ -1017,6 +1129,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 40,
     },
     {
         name: 'Riptide',
@@ -1026,6 +1139,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 19,
     },
     {
         name: 'Riptide, Lurker of the Deep',
@@ -1035,6 +1149,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 38,
     },
     {
         name: "Ruu'di, Gem Keeper",
@@ -1044,6 +1159,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 40,
     },
     {
         name: 'Scurv, Stowaway',
@@ -1053,6 +1169,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Ser Boltyn, Breaker of Dawn',
@@ -1062,6 +1179,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 40,
     },
     {
         name: 'Shiyana, Diamond Gemini',
@@ -1071,6 +1189,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Squizzy & Floof',
@@ -1080,6 +1199,7 @@ module.exports = [
         cc: false,
         blitz: false,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Taipanis, Dracai of Judgement',
@@ -1089,6 +1209,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Taylor',
@@ -1098,6 +1219,7 @@ module.exports = [
         cc: false,
         blitz: false,
         livingLegend: false,
+        health: 18,
     },
     {
         name: 'Teklovossen',
@@ -1107,6 +1229,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Teklovossen, Esteemed Magnate',
@@ -1116,6 +1239,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 40,
     },
     {
         name: 'Terra',
@@ -1125,6 +1249,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'The Librarian, Magister of History',
@@ -1134,6 +1259,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Theryon, Magister of Justice',
@@ -1143,6 +1269,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Tuffnut',
@@ -1152,6 +1279,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Tuffnut, Bumbling Hulkster',
@@ -1161,6 +1289,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 40,
     },
     {
         name: 'Uzuri',
@@ -1170,6 +1299,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Uzuri, Switchblade',
@@ -1179,6 +1309,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 40,
     },
     {
         name: 'Valda Brightaxe',
@@ -1188,6 +1319,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 21,
     },
     {
         name: 'Valda, Seismic Impact',
@@ -1197,6 +1329,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 40,
     },
     {
         name: 'Verdance',
@@ -1206,6 +1339,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Verdance, Thorn of the Rose',
@@ -1215,6 +1349,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: true,
+        health: 40,
     },
     {
         name: 'Victor Goldmane',
@@ -1224,6 +1359,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: true,
+        health: 20,
     },
     {
         name: 'Victor Goldmane, High and Mighty',
@@ -1233,6 +1369,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: true,
+        health: 40,
     },
     {
         name: 'Victor Goldmane, Match Fixer',
@@ -1242,6 +1379,7 @@ module.exports = [
         cc: false,
         blitz: false,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Viserai',
@@ -1251,6 +1389,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: true,
+        health: 20,
     },
     {
         name: 'Viserai, Rune Blood',
@@ -1260,6 +1399,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: true,
+        health: 40,
     },
     {
         name: 'Vynnset',
@@ -1269,6 +1409,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Vynnset, Iron Maiden',
@@ -1278,6 +1419,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 40,
     },
     {
         name: 'Yoji, Royal Protector',
@@ -1287,6 +1429,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 22,
     },
     {
         name: 'Yorick, Weaver of Tales',
@@ -1296,6 +1439,7 @@ module.exports = [
         cc: false,
         blitz: false,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Zane, Broadly Beloved',
@@ -1305,6 +1449,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Zen',
@@ -1314,6 +1459,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Zen, Tamer of Purpose',
@@ -1323,6 +1469,7 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: true,
+        health: 40,
     },
     {
         name: 'Zyggy',
@@ -1332,6 +1479,7 @@ module.exports = [
         cc: false,
         blitz: true,
         livingLegend: false,
+        health: 20,
     },
     {
         name: 'Zyggy Starlight',
@@ -1341,5 +1489,6 @@ module.exports = [
         cc: true,
         blitz: false,
         livingLegend: false,
+        health: 40,
     },
 ];

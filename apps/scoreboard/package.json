@@ -1,13 +1,14 @@
 {
     "name": "scoreboard-app",
     "private": true,
-    "version": "0.0.11",
+    "version": "0.2.0",
     "type": "module",
     "scripts": {
         "dev": "vite --host 0.0.0.0 --port 5176",
         "build": "vite build",
         "preview": "vite preview --host 0.0.0.0 --port 5176",
         "lint": "eslint .",
+        "test": "node --test src/**/*.test.js",
         "format": "prettier --write ."
     },
     "dependencies": {

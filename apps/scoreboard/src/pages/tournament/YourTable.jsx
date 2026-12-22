@@ -9,7 +9,7 @@ import { firstNameOf } from '../../games/players';
 // The viewer's own table in a live round, pinned above the rounds: where to sit, who
 // they play, and the report / confirm action. Once the round timer runs out it reminds
 // them to report.
-export const YourTable = ({ game, tournament, serverTime, playerId, onOpen }) => {
+export const YourTable = ({ game, tournament, serverTime, playerId, onOpen, onLifeCounter }) => {
     const { t } = useI18n();
     const countdown = useCountdown(tournament.roundEndsAt, serverTime);
     const me = seatOf(game, playerId);
@@ -76,6 +76,12 @@ export const YourTable = ({ game, tournament, serverTime, playerId, onOpen }) =>
                           : t('report.view')}
                 </Button>
             </section>
+            {onLifeCounter && state === 'open' && (
+                <Button block onClick={onLifeCounter} data-tour="tableLifeCounter">
+                    <Icon name="heart" />
+                    {t('life.openCounter')}
+                </Button>
+            )}
         </div>
     );
 };

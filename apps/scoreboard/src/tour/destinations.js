@@ -24,6 +24,17 @@ export const guideDestination = (
             ? { to: `/players/${me.player.username}?tab=decks` }
             : { note: 'auth.guides.decksNext' };
     }
+    // The first active leaderboard with Play game (Magic or Flesh and Blood).
+    if (target === 'life-counter') {
+        const board = leaderboards.find(
+            (entry) =>
+                entry.active &&
+                ['mtg', 'fab'].includes(entry.gameType) &&
+                entry.format !== 'two-headed-giant' &&
+                ['1v1', 'ffa'].includes(entry.shapes?.[0] ?? entry.defaultShape)
+        );
+        return board ? { to: `/${board.slug}` } : { note: 'auth.guides.lifeCounterNext' };
+    }
     if (target === 'leaderboard-stats') {
         const board = leaderboards.find((entry) => entry.active);
         return board ? { to: `/${board.slug}?tab=stats` } : { note: 'auth.guides.statsNext' };

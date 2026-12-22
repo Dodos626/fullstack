@@ -38,7 +38,7 @@ export const GameDetail = () => {
     const navigate = useNavigate();
     const toast = useToast();
     const confirm = useConfirm();
-    const { openRecord, leaderboards } = useActions();
+    const { openRecord, leaderboards, playGame, lifeFor } = useActions();
     const state = useApi(`/scoreboard/games/${id}`);
     const [editing, setEditing] = useState(false);
     usePageLeaderboard(state.data?.leaderboard.id);
@@ -80,6 +80,10 @@ export const GameDetail = () => {
                 const leaderboard = game.leaderboard;
                 const gFields = gameFields(leaderboard);
                 const pFields = participantFields(leaderboard);
+                const activeBoard = leaderboards.find(
+                    (entry) => entry.id === leaderboard.id && entry.active
+                );
+                const rematchable = !game.tournamentId && Boolean(activeBoard);
                 const mine =
                     canManage(game) ||
                     (canEdit &&
@@ -95,13 +99,14 @@ export const GameDetail = () => {
                                         {
                                             label: t('quick.rematch'),
                                             icon: 'repeat',
-                                            hidden:
-                                                Boolean(game.tournamentId) ||
-                                                !leaderboards.some(
-                                                    (entry) =>
-                                                        entry.id === leaderboard.id && entry.active
-                                                ),
+                                            hidden: !rematchable,
                                             onClick: () => openRecord({ rematch: game }),
+                                        },
+                                        {
+                                            label: t('life.playRematch'),
+                                            icon: 'heart',
+                                            hidden: !rematchable || !lifeFor(activeBoard),
+                                            onClick: () => playGame(activeBoard, { rematch: game }),
                                         },
                                         {
                                             label: t('common.edit'),

@@ -15,6 +15,7 @@ import { StepBar } from '../components/Steps';
 import { MetaValue } from '../components/MetaValue';
 import { tournamentColors } from '../games/tournamentDetails';
 import { firstNameOf } from '../games/players';
+import { Icon } from '../components/Icon';
 
 // Result of a paired 1v1 tournament table. Best of 1 (and Flesh and Blood, always a
 // single game) is one tap: who won, or a draw. Best of 3 or 5 records the winner of each
@@ -29,6 +30,8 @@ const MatchResultSheetBody = ({
     bestOf = 1,
     report,
     needsWinner,
+    lifeResult,
+    onLifeCounter,
     onClose,
     onSaved,
 }) => {
@@ -40,8 +43,19 @@ const MatchResultSheetBody = ({
         (field) => !field.shapes || field.shapes.includes('1v1')
     );
     const suggestions = useApi(`/scoreboard/leaderboards/${leaderboard.id}/suggestions`);
-    const [step, setStep] = useState(0);
-    const [results, setResults] = useState(() => game.participants.map((entry) => entry.result));
+    // A life counter result is complete: start at the recap.
+    const [step, setStep] = useState(lifeResult ? 2 : 0);
+    const [results, setResults] = useState(() =>
+        lifeResult && !lifeResult.games
+            ? game.participants.map((entry) =>
+                  lifeResult.draw
+                      ? 'draw'
+                      : lifeResult.placements?.[entry.playerId] === 1
+                        ? 'win'
+                        : 'loss'
+              )
+            : game.participants.map((entry) => entry.result)
+    );
     const [details, setDetails] = useState(() => {
         const carried = leaderboard.gameType === 'mtg' ? tournamentColors(game, rounds) : {};
         return {
@@ -53,6 +67,8 @@ const MatchResultSheetBody = ({
                     {
                         ...(entry.meta || {}),
                         ...(carried[entry.playerId] ? { colors: carried[entry.playerId] } : {}),
+                        // Decks picked at the table in the life counter.
+                        ...(lifeResult?.participantMeta?.[entry.playerId] || {}),
                     },
                 ])
             ),
@@ -69,6 +85,9 @@ const MatchResultSheetBody = ({
     const [a, b] = game.participants;
     const players = [a.player, b.player];
     const [match, setMatch] = useState(() => {
+        if (lifeResult?.games) {
+            return { games: lifeResult.games, matchEnded: Boolean(lifeResult.matchEnded) };
+        }
         const games = game.meta?.games || [];
         const flipped = game.meta?.sides && game.meta.sides[0] !== a.playerId;
         return {
@@ -207,6 +226,12 @@ const MatchResultSheetBody = ({
                     }}
                 />
                 {report && <p className="small muted">{t('report.hint')}</p>}
+                {step === 0 && onLifeCounter && (
+                    <Button onClick={onLifeCounter}>
+                        <Icon name="heart" />
+                        {t('life.openCounter')}
+                    </Button>
+                )}
                 {step === 1 && (
                     <Details
                         state={{ ...details, players }}

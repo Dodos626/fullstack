@@ -134,6 +134,19 @@ export const RELEASES = [
             { id: 'smoother', icon: 'check' },
         ],
     },
+    {
+        version: '0.2.0',
+        date: '2026-12-22',
+        items: [
+            {
+                id: 'lifeCounter',
+                icon: 'heart',
+                audience: 'member',
+                guide: 'lifeCounter',
+                to: 'life-counter',
+            },
+        ],
+    },
 ];
 
 export const LATEST_VERSION = RELEASES[RELEASES.length - 1].version;

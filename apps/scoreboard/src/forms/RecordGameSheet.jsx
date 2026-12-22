@@ -20,6 +20,7 @@ import {
     missingStep,
     rematchState,
     resultSummary,
+    withLifeResult,
     withScoredPlaces,
 } from './record/state';
 import { ResultPicker } from './record/ResultPicker';
@@ -66,6 +67,8 @@ const RecordGameSheetBody = ({
     allowPending,
     rematch,
     report,
+    lifeResult,
+    onLifeCounter,
     onClose,
     onSaved,
     onRematch,
@@ -74,11 +77,16 @@ const RecordGameSheetBody = ({
     const { getGame, getFormat, gameFields, participantFields } = useGames();
     const toast = useToast();
     const bodyRef = useRef(null);
-    const [stepIndex, setStepIndex] = useState(0);
     const [state, setState] = useState(() => {
         const start = initialState(game, leaderboard, Boolean(tournament));
+        if (lifeResult) {
+            return withLifeResult(start, lifeResult);
+        }
         return rematch && !game ? rematchState(start, rematch) : start;
     });
+    // A life counter result is complete: start at the recap (the details step opens it
+    // when something is still missing).
+    const [stepIndex, setStepIndex] = useState(lifeResult ? 99 : 0);
     // Accepts a patch object, or a function of the current state returning one.
     const update = (patch) =>
         setState((current) => ({
@@ -343,7 +351,8 @@ const RecordGameSheetBody = ({
                 : isLast
                   ? missing
                   : null;
-    const dirty = !game && state.players.length > 0;
+    // Closing a life counter result goes back to the game, so nothing is lost.
+    const dirty = !game && !lifeResult && state.players.length > 0;
 
     return (
         <Sheet
@@ -437,6 +446,12 @@ const RecordGameSheetBody = ({
             <div className="stack-lg" ref={bodyRef}>
                 <StepBar steps={steps} current={current} onGo={goTo} />
                 {!game && current === 0 && <RecordTip />}
+                {onLifeCounter && step.id === 'result' && (
+                    <Button onClick={onLifeCounter}>
+                        <Icon name="heart" />
+                        {t('life.openCounter')}
+                    </Button>
+                )}
 
                 {step.id === 'setup' && (
                     <div className="stack">

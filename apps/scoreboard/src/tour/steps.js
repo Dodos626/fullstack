@@ -181,6 +181,19 @@ export const TOURS = {
         requires: 'manageTabs',
         steps: [{ id: 'tabs', target: ['manageTabs'] }, { id: 'logins' }, { id: 'audit' }],
     },
+    // A Magic or Flesh and Blood leaderboard with Play game; the counter steps are text only,
+    // and the table step shows only at a player's own tournament table.
+    lifeCounter: {
+        kind: 'hint',
+        audience: 'member',
+        requires: 'playGame',
+        steps: [
+            { id: 'play', target: ['playGame'] },
+            { id: 'tap' },
+            { id: 'conclude' },
+            { id: 'table', target: ['tableLifeCounter'] },
+        ],
+    },
     install: {
         kind: 'hint',
         audience: 'all',

@@ -1,0 +1,427 @@
+/* Full-screen counter: below its own sheets (50), dialogs (90) and toasts (100), above
+   the tab bar (30) and menus (40). */
+.screen {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    display: flex;
+    flex-direction: column;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0
+        env(safe-area-inset-left, 0px);
+    background: var(--bg-2);
+    color: var(--text);
+    outline: none;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    animation: rise 180ms var(--ease);
+}
+
+:global(html.life-open) {
+    overscroll-behavior: none;
+}
+
+.board {
+    display: grid;
+    flex: 1;
+    grid-auto-rows: minmax(0, 1fr);
+    gap: 6px;
+    min-height: 0;
+    padding: 6px;
+}
+
+.seat {
+    --seat-color: var(--surface-2);
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--seat-color) 38%, var(--surface-solid));
+    container-type: size;
+    transition: opacity 200ms var(--ease);
+}
+
+.seatOut {
+    opacity: 0.45;
+    background: var(--surface-solid);
+}
+
+/* The panel's content turns to face its player; sideways panels swap width and height. */
+.seatInner {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 100cqw;
+    height: 100cqh;
+    container-type: size;
+    transform: translate(-50%, -50%);
+}
+
+.seatInner[data-rotation='180'] {
+    transform: translate(-50%, -50%) rotate(180deg);
+}
+
+.seatInner[data-rotation='90'],
+.seatInner[data-rotation='270'] {
+    width: 100cqh;
+    height: 100cqw;
+}
+
+.seatInner[data-rotation='90'] {
+    transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.seatInner[data-rotation='270'] {
+    transform: translate(-50%, -50%) rotate(-90deg);
+}
+
+.lifeRow {
+    position: absolute;
+    inset: 0;
+}
+
+.half {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    width: 50%;
+    padding: 0 max(10px, 5cqw);
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 90ms ease-out;
+}
+
+.half:active {
+    background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+.half:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: -3px;
+}
+
+.minus {
+    left: 0;
+    justify-content: flex-start;
+}
+
+.plus {
+    right: 0;
+    justify-content: flex-end;
+}
+
+.life {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: clamp(2.5rem, min(46cqh, 30cqw), 11rem);
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    line-height: 1;
+    pointer-events: none;
+}
+
+.seatName {
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: calc(100% - 24px);
+    min-height: 44px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--bg-2) 55%, transparent);
+    color: var(--text);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transform: translateX(-50%);
+}
+
+.seatName > svg {
+    flex: none;
+    color: var(--muted);
+}
+
+.seatDeck {
+    overflow: hidden;
+    max-width: 40cqw;
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.seatFoot {
+    position: absolute;
+    bottom: 10px;
+    left: 0;
+    right: 0;
+    min-height: 1.4em;
+    color: var(--muted);
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    text-align: center;
+    pointer-events: none;
+}
+
+.deltaUp,
+.deltaDown {
+    font-size: 1.3rem;
+    font-weight: 800;
+}
+
+.deltaUp {
+    color: var(--success-text);
+}
+
+.deltaDown {
+    color: var(--danger-text);
+}
+
+/* Big pods: compact panels with smaller names. */
+.boardGrid .seatName {
+    top: 4px;
+    min-height: 40px;
+    font-size: 0.9rem;
+}
+
+.boardGrid .seatDeck {
+    display: none;
+}
+
+.boardGrid .seatFoot {
+    bottom: 4px;
+}
+
+.bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--border);
+    background: var(--chrome);
+}
+
+.barButton {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+}
+
+.barButton:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.barInfo {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.barInfo strong {
+    color: var(--accent-text);
+    font-size: 1.1rem;
+}
+
+.timer {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+}
+
+.timerUp {
+    background: var(--danger);
+    color: #fff;
+}
+
+.conclude {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    min-height: 48px;
+    padding: 0 16px;
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* One player left: the conclude button asks to be tapped. */
+.concludeReady {
+    border-color: transparent;
+    background: var(--accent);
+    color: var(--on-accent);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 30%, transparent);
+    animation: pulse 1.8s var(--ease) infinite;
+}
+
+@media (max-width: 380px) {
+    .barInfo .small {
+        display: none;
+    }
+}
+
+.stepper {
+    display: grid;
+    grid-template-columns: 56px 1fr 56px;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+    font-size: 1.4rem;
+}
+
+.endPicks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.endList {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.endList > li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 4px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+}
+
+.endWinner {
+    border-color: var(--accent) !important;
+    background: color-mix(in srgb, var(--accent) 14%, var(--surface-2)) !important;
+}
+
+.endPlace {
+    display: grid;
+    flex: none;
+    place-items: center;
+    min-width: 36px;
+    color: var(--accent-text);
+    font-weight: 800;
+}
+
+.jointBox {
+    display: grid;
+    gap: 8px;
+    padding: 12px;
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+.jointBox > button {
+    justify-self: start;
+}
+
+/* A minimised game, one tap from coming back. */
+.resume {
+    position: fixed;
+    bottom: calc(var(--tabbar) + 12px);
+    left: 12px;
+    z-index: 35;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    max-width: min(320px, calc(100vw - 24px));
+    min-height: 52px;
+    padding: 6px 16px 6px 14px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font: inherit;
+    text-align: left;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+}
+
+.resume > span {
+    display: grid;
+    line-height: 1.2;
+}
+
+.resumeDetail {
+    font-size: 0.8rem;
+    opacity: 0.85;
+}
+
+@media (min-width: 1024px) {
+    .resume {
+        bottom: 20px;
+        left: calc(var(--sidebar) + 20px);
+    }
+}
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(24px);
+    }
+}
+
+@keyframes pulse {
+    50% {
+        box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 12%, transparent);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .screen,
+    .concludeReady {
+        animation: none;
+    }
+
+    .half,
+    .seat {
+        transition: none;
+    }
+}

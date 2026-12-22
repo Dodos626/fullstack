@@ -37,6 +37,22 @@ test('flesh and blood formats and hero search', () => {
     );
 });
 
+test('every hero has a starting life for the life counter', () => {
+    assert.ok(heroes.every((hero) => Number.isInteger(hero.health) && hero.health > 0));
+    const byName = (name) => heroes.find((hero) => hero.name === name);
+    assert.equal(byName('Dorinthea Ironsong').health, 40);
+    assert.equal(byName('Kano').health, 15);
+    assert.ok(searchFabHeroes('kano', 'blitz').every((hero) => 'health' in hero));
+});
+
+test('life counter defaults: Commander 40 with four seats, other Magic 20, FaB by format', () => {
+    assert.deepEqual(getFormat('mtg', 'commander').life, { start: 40, seats: 4 });
+    assert.deepEqual(getFormat('mtg', 'duel').life, { start: 20, seats: 2 });
+    assert.equal(getFormat('mtg', 'two-headed-giant').life, undefined);
+    assert.deepEqual(getFormat('fab', 'cc').life, { start: 40, seats: 2, fromHero: true });
+    assert.deepEqual(getFormat('fab', 'blitz').life, { start: 20, seats: 2, fromHero: true });
+});
+
 test('card fields accept names and commander brackets validate', () => {
     const mtg = getGame('mtg');
     const { meta, errors } = parseMeta(mtg.participantFields, 'commander', {

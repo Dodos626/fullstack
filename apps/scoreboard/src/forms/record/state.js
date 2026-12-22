@@ -215,6 +215,22 @@ export const rematchState = (start, rematch) => ({
     meta: rematch.meta?.title ? { title: rematch.meta.title } : {},
 });
 
+// A result from the life counter: players, places (or a best-of match's games) and the
+// decks picked at the table. Decks the table left empty keep what the sheet already has.
+export const withLifeResult = (start, prefill) => ({
+    ...start,
+    players: prefill.players,
+    participantMeta: { ...start.participantMeta, ...prefill.participantMeta },
+    prefilled: { ...start.prefilled, ...prefill.prefilled },
+    ...(prefill.games
+        ? { games: prefill.games, matchEnded: Boolean(prefill.matchEnded), placements: {} }
+        : {
+              placements: prefill.placements,
+              draw: start.shape === '1v1' && Boolean(prefill.draw),
+              placeMode: prefill.placeMode,
+          }),
+});
+
 // Players allowed in a lineup: 1v1 is two; formats can narrow it (TI4 3-8, Uprising 3v3).
 export const lineupLimit = (shape, format) => {
     const limits = format?.players?.[shape];

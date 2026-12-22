@@ -128,7 +128,7 @@ export const Leaderboard = () => {
     const { t, label } = useI18n();
     const { canEdit, isAdmin } = useAuth();
     const { getGame, getFormat, gameFields, allFields } = useGames();
-    const { openNew, openRecord } = useActions();
+    const { openNew, openRecord, playGame, lifeFor } = useActions();
     const navigate = useNavigate();
     const [searchParams, patchSearch] = useSearchParamsPatch();
     const tab = searchParams.get('tab') || 'standings';
@@ -209,8 +209,18 @@ export const Leaderboard = () => {
                             )}
                             {canEdit && leaderboard.active && (
                                 <div className={styles.heroActions}>
+                                    {lifeFor(leaderboard) && (
+                                        <Button
+                                            variant="primary"
+                                            data-tour="playGame"
+                                            onClick={() => playGame(leaderboard)}
+                                        >
+                                            <Icon name="heart" />
+                                            {t('life.play')}
+                                        </Button>
+                                    )}
                                     <Button
-                                        variant="primary"
+                                        variant={lifeFor(leaderboard) ? undefined : 'primary'}
                                         onClick={() =>
                                             openRecord({ leaderboardId: leaderboard.id })
                                         }

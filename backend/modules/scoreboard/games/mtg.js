@@ -25,6 +25,8 @@ const limited = ['draft', 'sealed', 'cube'];
 // Saved decks: constructed Magic decks are a name and colours.
 const constructedDeck = { fields: ['deck', 'colors'], label: ['deck'] };
 const nonCommander = ['duel', ...constructed, ...limited, 'two-headed-giant', 'other'];
+// Life counter: starting life and how many seats a new game opens with.
+const duelLife = { start: 20, seats: 2 };
 
 module.exports = {
     id: 'mtg',
@@ -38,6 +40,7 @@ module.exports = {
             name: label('1v1', '1v1'),
             shapes: ['1v1'],
             defaultShape: '1v1',
+            life: duelLife,
             points: matchPoints,
             // Matches are best of 3 unless the leaderboard or tournament says otherwise.
             bestOf: 3,
@@ -48,6 +51,7 @@ module.exports = {
             name: label('Commander'),
             shapes: ['ffa', 'teams', '1v1'],
             defaultShape: 'ffa',
+            life: { start: 40, seats: 4 },
             points: { win: 3, draw: 1, loss: 0, participation: 1, placement: [3, 0, 0, 0] },
             // Pods are one game; a Commander event paired 1v1 can play longer matches.
             bestOf: 1,
@@ -59,6 +63,7 @@ module.exports = {
             name: label('Draft'),
             shapes: ['1v1'],
             defaultShape: '1v1',
+            life: duelLife,
             points: matchPoints,
             bestOf: 3,
         },
@@ -68,6 +73,7 @@ module.exports = {
             name: label('Sealed'),
             shapes: ['1v1'],
             defaultShape: '1v1',
+            life: duelLife,
             points: matchPoints,
             bestOf: 3,
         },
@@ -77,6 +83,7 @@ module.exports = {
             name: label('Cube'),
             shapes: ['1v1', 'ffa'],
             defaultShape: '1v1',
+            life: duelLife,
             points: matchPoints,
             bestOf: 3,
         },
@@ -86,6 +93,7 @@ module.exports = {
             name: label('Modern'),
             shapes: ['1v1'],
             defaultShape: '1v1',
+            life: duelLife,
             points: matchPoints,
             bestOf: 3,
             deck: constructedDeck,
@@ -96,6 +104,7 @@ module.exports = {
             name: label('Standard'),
             shapes: ['1v1'],
             defaultShape: '1v1',
+            life: duelLife,
             points: matchPoints,
             bestOf: 3,
             deck: constructedDeck,
@@ -106,6 +115,7 @@ module.exports = {
             name: label('Pioneer'),
             shapes: ['1v1'],
             defaultShape: '1v1',
+            life: duelLife,
             points: matchPoints,
             bestOf: 3,
             deck: constructedDeck,
@@ -116,6 +126,7 @@ module.exports = {
             name: label('Legacy'),
             shapes: ['1v1'],
             defaultShape: '1v1',
+            life: duelLife,
             points: matchPoints,
             bestOf: 3,
             deck: constructedDeck,
@@ -126,6 +137,7 @@ module.exports = {
             name: label('Pauper'),
             shapes: ['1v1'],
             defaultShape: '1v1',
+            life: duelLife,
             points: matchPoints,
             bestOf: 3,
             deck: constructedDeck,
@@ -145,6 +157,7 @@ module.exports = {
             name: label('Other', 'Άλλο'),
             shapes: ['1v1', 'ffa', 'teams'],
             defaultShape: '1v1',
+            life: duelLife,
             points: matchPoints,
             bestOf: 3,
             deck: constructedDeck,

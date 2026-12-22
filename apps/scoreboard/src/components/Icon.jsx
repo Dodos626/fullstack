@@ -2,6 +2,8 @@
 // Decorative by default; pass `label` when the icon is the only content.
 const PATHS = {
     plus: ['M5 12h14', 'M12 5v14'],
+    minus: ['M5 12h14'],
+    rotate: ['M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8', 'M3 3v5h5'],
     x: ['M18 6 6 18', 'm6 6 12 12'],
     check: ['M20 6 9 17l-5-5'],
     back: ['m15 18-6-6 6-6'],

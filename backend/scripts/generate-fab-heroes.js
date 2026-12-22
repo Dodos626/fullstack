@@ -49,6 +49,8 @@ const toHero = (card) => ({
     cc: card.cc_legal === true,
     blitz: card.blitz_legal === true,
     livingLegend: Boolean(card.cc_living_legend || card.blitz_living_legend),
+    // Starting life, for the life counter.
+    health: Number(card.health),
 });
 
 const buildHeroes = (cards) => {
